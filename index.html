@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
-<meta name="application-version" content="46.0-web">
+<meta name="application-version" content="49.0-web">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>المتميز الأصيل للفلافل</title>
-  <meta name="application-name" content="المتميز الأصيل للفلافل - الإصدار 46.0">
+  <meta name="application-name" content="المتميز الأصيل للفلافل - الإصدار 48.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -278,6 +278,7 @@ body.extra20-chat-mode{overflow:hidden!important}
 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>if(!window.supabase||typeof window.supabase.createClient!=="function"){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js"></scr'+'ipt>');}</script>
 <script id="v45-supabase-bootstrap">
 const SUPABASE_URL = "https://cvoicturjwrzqnqufjwu.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_5LjJ0hsfu97w_eBhwpho2g_hpY-4X4i";
@@ -1506,10 +1507,10 @@ window.__V46_SUPABASE_LIBRARY_READY__ = !!supabase;
       <div class="v21-section space-y-3 text-xs">
         <h3 class="font-black text-blue-300 text-sm">إدارة إصدار التطبيق</h3>
         <input id="owner-release-app-name-v21" class="v21-admin-field" type="text" value="المتميز الأصيل للفلافل" placeholder="اسم التطبيق">
-        <input id="owner-release-version-v21" class="v21-admin-field" type="text" placeholder="رقم إصدار V24 أو الأحدث">
-        <select id="owner-release-platform-v21" class="v21-admin-field"><option value="android">Android — أندرويد</option><option value="ios">Apple / iPhone — آيفون</option><option value="windows">Windows — ويندوز</option><option value="web">Web — الويب</option></select>
+        <input id="owner-release-version-v21" class="v21-admin-field" type="text" value="49.0-web" placeholder="رقم إصدار الويب الحالي">
+        <select id="owner-release-platform-v21" class="v21-admin-field"><option value="web" selected>Web — إصدار الويب الحالي</option><option value="android">Android — أندرويد</option><option value="ios">Apple / iPhone — آيفون</option><option value="windows">Windows — ويندوز</option></select>
         
-        <input id="owner-release-url-v21" class="v21-admin-field" type="url" placeholder="رابط تنزيل الإصدار المنشور مسبقاً (HTTPS)">
+        <input id="owner-release-url-v21" class="v21-admin-field" type="url" placeholder="رابط HTTPS — للويب: اتركه فارغاً لاستخدام رابط الموقع الحالي">
         <textarea id="owner-release-notes-v27" class="v21-admin-field" rows="3" placeholder="ملاحظات هذا الإصدار وما الجديد فيه"></textarea>
         <p class="text-[11px] text-slate-300 leading-6">اختر نظاماً واحداً، ثم ضع رابط تنزيله المنشور. هذا النموذج يسجل الرابط واسم الملف وملاحظات الإصدار؛ لا يرفع APK أو IPA أو EXE من الهاتف تلقائياً.</p>
         <button type="button" onclick="publishAppReleaseV21()" class="v21-primary w-full py-3 rounded-xl font-black">نشر نسخة</button>
@@ -1815,12 +1816,12 @@ window.__V46_SUPABASE_LIBRARY_READY__ = !!supabase;
     <div id="tab-updates" class="tab-section space-y-4 bg-[#111927] p-5.5 rounded-2xl border-2 border-blue-500/60 text-xs shadow-xl">
       <div class="flex items-center justify-between border-b border-gray-800 pb-3 gap-2">
         <h3 class="text-base font-black text-blue-300 flex items-center gap-2"><i class="fa fa-sync-alt"></i> التحديثات وتحميل التطبيق</h3>
-        <span id="current-app-ver-badge" class="bg-blue-600 text-white px-2.5 py-0.5 rounded-full font-black text-[11px]">الإصدار 45.0</span>
+        <span id="current-app-ver-badge" class="bg-blue-600 text-white px-2.5 py-0.5 rounded-full font-black text-[11px]">الإصدار 49.0-web</span>
       </div>
       <div class="bg-black border border-blue-500/40 rounded-xl p-4 space-y-3">
         <p class="font-bold text-blue-300 text-sm">حالة التطبيق والتحديثات</p>
-        <p id="update-status-text" class="text-gray-300 leading-relaxed">الإصدار الحالي: 43.0. فحص الإصدارات المنشورة على الأجهزة الأخرى يتطلب ربط بيانات الإصدارات بمشروع Supabase.</p>
-        <div class="grid grid-cols-2 gap-2 text-[11px]"><div class="bg-gray-900 rounded-lg p-2"><span class="text-gray-400 block">الإصدار الحالي</span><b id="update-current-v21" class="text-white">43.0</b></div><div class="bg-gray-900 rounded-lg p-2"><span class="text-gray-400 block">الإصدار الجديد</span><b id="update-latest-v21" class="text-white">غير متاح دون اتصال الإصدار السحابي</b></div></div>
+        <p id="update-status-text" class="text-gray-300 leading-relaxed">الإصدار الحالي: 49.0-web. تظهر هنا أحدث نسخة ويب منشورة، وتبقى إصدارات Android وiPhone في خاناتها المستقلة.</p>
+        <div class="grid grid-cols-2 gap-2 text-[11px]"><div class="bg-gray-900 rounded-lg p-2"><span class="text-gray-400 block">الإصدار الحالي</span><b id="update-current-v21" class="text-white">49.0-web</b></div><div class="bg-gray-900 rounded-lg p-2"><span class="text-gray-400 block">الإصدار الجديد</span><b id="update-latest-v21" class="text-white">غير متاح دون اتصال الإصدار السحابي</b></div></div>
         <button type="button" onclick="checkForUpdates()" class="w-full v21-primary py-2.5 rounded-xl font-black shadow flex items-center justify-center gap-2"><i class="fa fa-search"></i> بحث عن تحديث</button>
         <a id="latest-release-link-v21" href="#" target="_blank" rel="noopener" class="hidden w-full text-center bg-emerald-700 text-white py-2.5 rounded-xl font-black">تنزيل الإصدار المنشور</a>
       </div>
@@ -3615,7 +3616,7 @@ window.__V46_SUPABASE_LIBRARY_READY__ = !!supabase;
 
 
     /* ======================== الإصدار 21 ======================== */
-    const EXTRA21_VERSION = '43.0';
+    const EXTRA21_VERSION = '49.0-web';
     const EXTRA21_POLICY_VERSION = '43.0';
     const EXTRA21_POLICY_KEY = 'almutamayiz_policy_consent_v21';
     const EXTRA21_RELEASE_KEY = 'almutamayiz_release_v21';
@@ -4766,7 +4767,7 @@ window.__V46_SUPABASE_LIBRARY_READY__ = !!supabase;
         second_verified_until: Number(verifiedUntil) || (Date.now() + 12 * 60 * 60 * 1000)
       };
       v21OwnerSecondVerified = true;
-      sessionStorage.setItem(V21_OWNER_SESSION_KEY, JSON.stringify(v21OwnerSession));
+      try { sessionStorage.setItem(V21_OWNER_SESSION_KEY, JSON.stringify(v21OwnerSession)); } catch (storageError) { console.warn('Owner session remains active in memory; sessionStorage could not persist it:', storageError); }
       if (!v21OwnerIsVerifiedInternal()) throw new Error('لم يتم تفعيل جلسة المالك داخل موصل الإدارة.');
       return true;
     };
@@ -5209,17 +5210,28 @@ window.publishAppReleaseV21=async()=>{
  if(!v24OwnerRequired())return;
  const version=document.getElementById('owner-release-version-v21')?.value.trim()||'';
  const appType=document.getElementById('owner-release-platform-v21')?.value||'web';
- const url=document.getElementById('owner-release-url-v21')?.value.trim()||'';
+ let url=document.getElementById('owner-release-url-v21')?.value.trim()||'';
  const name=(document.getElementById('owner-release-app-name-v21')?.value.trim()||'المتميز الأصيل للفلافل').trim();
  const notes=document.getElementById('owner-release-notes-v27')?.value.trim()||'';
+ if(appType==='web'&&!url)url=location.origin+location.pathname;
  if(!version||!url){alert('أدخل رقم الإصدار ورابط HTTPS صالحاً.');return;}
  if(!['android','ios','windows','web'].includes(appType)){alert('اختر منصة واحدة صحيحة.');return;}
  try{if(new URL(url).protocol!=='https:')throw new Error('الرابط يجب أن يبدأ بـ HTTPS');}catch(e){alert('رابط التحميل غير صحيح: '+e.message);return;}
  const status=document.getElementById('owner-release-status-v21');if(status)status.textContent='جارٍ نشر سجل الإصدار في app_updates...';
  try{
-  await v24Rest('app_updates','',{method:'POST',owner:true,json:{version,app_type:appType,file_name:name,download_url:url,release_notes:notes||null},headers:{Prefer:'return=representation'}});
+  if(!url||!/^https:\/\//i.test(url))throw new Error('رابط HTTPS غير صالح.');
+  const payload={version,app_type:appType,file_name:name,download_url:url,release_notes:notes||null,created_at:new Date().toISOString()};
+  if(appType==='web'){
+   const currentRows=await v24Read('app_updates','id,app_type,created_at','app_type=eq.web',true,'created_at.desc');
+   const current=Array.isArray(currentRows)?currentRows[0]:null;
+   if(current?.id)await v24Rest('app_updates','id=eq.'+encodeURIComponent(current.id),{method:'PATCH',owner:true,json:payload,headers:{Prefer:'return=representation'}});
+   else await v24Rest('app_updates','',{method:'POST',owner:true,json:payload,headers:{Prefer:'return=representation'}});
+  }else{
+   await v24Rest('app_updates','',{method:'POST',owner:true,json:payload,headers:{Prefer:'return=representation'}});
+  }
+  const webUrlField=document.getElementById('owner-release-url-v21');if(webUrlField)webUrlField.value=url;
   await v24LoadPublicCloud();
-  if(status)status.textContent='تم تسجيل '+version+' لمنصة '+appType+' في app_updates.';
+  if(status)status.textContent=appType==='web'?'تم تحديث خانة إصدار الويب إلى '+version+'، ولم يتم تغيير خانات Android أو iPhone.':'تم تسجيل '+version+' لمنصة '+appType+' دون تغيير إصدار الويب.';
   const urlEl=document.getElementById('owner-release-url-v21');if(urlEl)urlEl.value='';
   alert('تم حفظ سجل الإصدار للمنصة المحددة.');
  }catch(e){if(status)status.textContent='لم يُنشر الإصدار: '+e.message;alert('تعذر نشر الإصدار: '+e.message);}
@@ -5998,13 +6010,13 @@ window.v29OpenFollow=function(){switchTab('menu');};
 window.v29ContinueAfterFollow=function(){switchTab('menu');};
 // Cash payment: no transfer receipt/transaction fields. Transfers require both.
 const oldSelectWallet=window.selectWallet;
-window.selectWallet=function(w){oldSelectWallet?.(w);const cash=/كاش|cash|delivery/i.test(String(w||''));const details=document.getElementById('wallet-details');if(details){details.classList.toggle('hidden',cash);details.dataset.cash=cash?'1':'0';}const tx=document.getElementById('tx-id'),file=document.getElementById('receipt-img-file');if(cash){if(tx)tx.value='';if(file)file.value='';}};
+window.selectWallet=function(w){oldSelectWallet?.(w);const cash=window.v48IsCashOnDelivery?window.v48IsCashOnDelivery(w):/^(?:كاش\s*عند\s*التوصيل|cash\s*on\s*delivery)$/i.test(String(w||'').trim());const details=document.getElementById('wallet-details');if(details){details.classList.toggle('hidden',cash);details.dataset.cash=cash?'1':'0';}const tx=document.getElementById('tx-id'),file=document.getElementById('receipt-img-file');if(cash){if(tx)tx.value='';if(file)file.value='';}};
 // Geolocation is explicitly opt-in; permission is requested only after a tap.
 window.v30SelectLocation=function(){const status=document.getElementById('v30-location-status'),link=document.getElementById('v30-location-map-link');if(!navigator.geolocation){if(status)status.textContent='الموقع غير متاح في هذا المتصفح؛ اكتب العنوان يدوياً.';return;}if(status)status.textContent='جارٍ طلب إذن الموقع…';navigator.geolocation.getCurrentPosition(function(pos){const lat=Number(pos.coords.latitude),lng=Number(pos.coords.longitude);window.v30OrderLocation={latitude:lat,longitude:lng};const url='https://maps.google.com/?q='+lat+','+lng;if(link){link.href=url;link.textContent='فتح الموقع على الخريطة';link.classList.remove('hidden');}if(status)status.textContent='تم تحديد الموقع. مشاركة الموقع  ويمكن إكمال الطلب بالعنوان المكتوب.';},function(err){window.v30OrderLocation=null;if(status)status.textContent='لم يتم تحديد الموقع. اكتب العنوان يدوياً لإكمال الطلب.';if(link)link.classList.add('hidden');},{enableHighAccuracy:true,timeout:12000,maximumAge:0});};
 // Order checkout: local save first, then attempt cloud sync; cart only clears after local persistence.
 // Preserve the original checkout function because it owns the cart state and already saves locally before clearing it.
 const v30OriginalCheckout=window.confirmOrderV21;
-function v30Checkout(openWA){if(typeof v30OriginalCheckout!=='function'){alert('تعذر إكمال الطلب حالياً.');return;}const pay=String(selectedWallet||'كاش عند التوصيل'),cash=/كاش|cash|delivery/i.test(pay),tx=document.getElementById('tx-id')?.value.trim()||'',file=document.getElementById('receipt-img-file')?.files?.[0]||null;if(!cash&&(!tx||!file)){alert('للتحويل، أدخل رقم العملية وأرفق صورة الإشعار.');return;}const addr=document.getElementById('c-address');const originalAddress=addr?.value||'';const mapUrl=window.v30OrderLocation?'https://maps.google.com/?q='+window.v30OrderLocation.latitude+','+window.v30OrderLocation.longitude:(window.v37OrderMapUrl||null);if(mapUrl&&addr&&!originalAddress.includes(mapUrl))addr.value=originalAddress+'\nموقع الخريطة: '+mapUrl;let result;try{result=v30OriginalCheckout.apply(this,arguments);}catch(e){if(addr)addr.value=originalAddress;console.warn('Checkout internal failure suppressed',e);alert('تعذر حفظ الطلب. لم يتم إفراغ السلة؛ حاول مرة أخرى.');return;}const restore=()=>{if(addr&&addr.value.includes('موقع الخريطة:'))addr.value=originalAddress;};const annotate=o=>{if(o&&mapUrl){if(window.v30OrderLocation){o.delivery_latitude=window.v30OrderLocation.latitude;o.delivery_longitude=window.v30OrderLocation.longitude;o.delivery_location_accuracy=window.v30OrderLocation.accuracy||null;}o.mapUrl=mapUrl;try{localStorage.setItem('almutamayiz_orders_v13',JSON.stringify(ordersDB));localStorage.setItem('alaseel_orders_backup_v30',JSON.stringify(ordersDB));}catch(_){}}if(o&&o.syncState!=='synced'){try{window.v30OwnerSilentNotice?.('طلب محفوظ محلياً ينتظر المزامنة: '+(o.orderNum||o.id));}catch(_){}}return o;};if(result&&typeof result.then==='function')return result.then(x=>{restore();return annotate(x);}).catch(e=>{restore();console.warn('Checkout failure suppressed',e);return null;});restore();return annotate(result);}
+function v30Checkout(openWA){if(typeof v30OriginalCheckout!=='function'){alert('تعذر إكمال الطلب حالياً.');return;}const pay=String(selectedWallet||'كاش عند التوصيل'),cash=window.v48IsCashOnDelivery?window.v48IsCashOnDelivery(pay):/^(?:كاش\s*عند\s*التوصيل|cash\s*on\s*delivery)$/i.test(pay.trim()),tx=document.getElementById('tx-id')?.value.trim()||'',file=document.getElementById('receipt-img-file')?.files?.[0]||null;if(!cash&&(!tx||!file)){alert('للتحويل، أدخل رقم العملية وأرفق صورة الإشعار.');return;}const addr=document.getElementById('c-address');const originalAddress=addr?.value||'';const mapUrl=window.v30OrderLocation?'https://maps.google.com/?q='+window.v30OrderLocation.latitude+','+window.v30OrderLocation.longitude:(window.v37OrderMapUrl||null);if(mapUrl&&addr&&!originalAddress.includes(mapUrl))addr.value=originalAddress+'\nموقع الخريطة: '+mapUrl;let result;try{result=v30OriginalCheckout.apply(this,arguments);}catch(e){if(addr)addr.value=originalAddress;console.warn('Checkout internal failure suppressed',e);alert('تعذر حفظ الطلب. لم يتم إفراغ السلة؛ حاول مرة أخرى.');return;}const restore=()=>{if(addr&&addr.value.includes('موقع الخريطة:'))addr.value=originalAddress;};const annotate=o=>{if(o&&mapUrl){if(window.v30OrderLocation){o.delivery_latitude=window.v30OrderLocation.latitude;o.delivery_longitude=window.v30OrderLocation.longitude;o.delivery_location_accuracy=window.v30OrderLocation.accuracy||null;}o.mapUrl=mapUrl;try{localStorage.setItem('almutamayiz_orders_v13',JSON.stringify(ordersDB));localStorage.setItem('alaseel_orders_backup_v30',JSON.stringify(ordersDB));}catch(_){}}if(o&&o.syncState!=='synced'){try{window.v30OwnerSilentNotice?.('طلب محفوظ محلياً ينتظر المزامنة: '+(o.orderNum||o.id));}catch(_){}}return o;};if(result&&typeof result.then==='function')return result.then(x=>{restore();return annotate(x);}).catch(e=>{restore();console.warn('Checkout failure suppressed',e);return null;});restore();return annotate(result);}
 window.confirmOrderV21=function(){return v30Checkout(false);};window.sendWhatsApp=function(){return v30Checkout(true);};
 function v30OwnerSilentNotice(message){const key='alaseel_owner_silent_notices_v30';let arr=[];try{arr=JSON.parse(localStorage.getItem(key)||'[]')}catch(_){}arr.unshift({message:String(message||'تنبيه مزامنة'),createdAt:new Date().toISOString(),read:false});arr=arr.slice(0,100);try{localStorage.setItem(key,JSON.stringify(arr));}catch(_){}const host=document.getElementById('tab-owner-dashboard');if(host){let box=host.querySelector('#v30-owner-notices');if(!box){box=document.createElement('section');box.id='v30-owner-notices';box.className='v21-section text-amber-200 text-xs';box.innerHTML='<h3 class="font-black">تنبيهات المزامنة الداخلية</h3><div id="v30-owner-notices-list"></div>';host.prepend(box);}const list=box.querySelector('#v30-owner-notices-list');if(list)list.textContent=arr.map(n=>new Date(n.createdAt).toLocaleString()+' — '+n.message).join('\n');}}window.v30OwnerSilentNotice=v30OwnerSilentNotice;
 function v30RenderOwnerNotices(){const host=document.getElementById('tab-owner-dashboard');if(!host)return;let arr=[];try{arr=JSON.parse(localStorage.getItem('alaseel_owner_silent_notices_v30')||'[]')}catch(_){}let box=host.querySelector('#v30-owner-notices');if(!box){box=document.createElement('section');box.id='v30-owner-notices';box.className='v21-section text-amber-200 text-xs';box.innerHTML='<h3 class="font-black">تنبيهات المزامنة الداخلية</h3><div id="v30-owner-notices-list"></div>';host.prepend(box);}const list=box.querySelector('#v30-owner-notices-list');if(list)list.textContent=arr.length?arr.map(n=>new Date(n.createdAt).toLocaleString()+' — '+n.message).join('\n'):'لا توجد تنبيهات مزامنة.';}window.v30RenderOwnerNotices=v30RenderOwnerNotices;document.addEventListener('click',e=>{if(e.target.closest('[onclick*="owner-dashboard"]'))setTimeout(v30RenderOwnerNotices,120);});setTimeout(v30RenderOwnerNotices,1000);
@@ -6066,9 +6078,8 @@ if(/(السلام|مرحبا|هلا|hello|hi|good morning)/i.test(q)){v31BotSay(
 // 4) Checkout: persist locally and to a backup before clearing the cart. Cloud sync is queued but not falsely reported as complete.
 function v31OrderCode(){const used=new Set((ordersDB||[]).map(o=>String(o.orderCode||o.order_code||'')));for(let i=0;i<100;i++){const n=String(Math.floor(Math.random()*1000000)).padStart(6,'0'),code='T'+n;if(!used.has(code))return code;}return 'T'+String(Date.now()).slice(-6);}
 function v31StoreReceipt(file,orderId){if(!file)return Promise.resolve(null);return new Promise(resolve=>{const req=indexedDB.open('alaseel_receipts_v31',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('receipts'))req.result.createObjectStore('receipts',{keyPath:'orderId'});};req.onerror=()=>resolve(null);req.onsuccess=()=>{const db=req.result;try{const tx=db.transaction('receipts','readwrite');tx.objectStore('receipts').put({orderId,blob:file,name:file.name,type:file.type,size:file.size,savedAt:new Date().toISOString()});tx.oncomplete=()=>{db.close();resolve({name:file.name,type:file.type,size:file.size,storedLocal:true});};tx.onerror=()=>{db.close();resolve(null);};}catch(_){db.close();resolve(null);}};});}
-function v31WriteOrder(order){try{localStorage.setItem('almutamayiz_orders_v13',JSON.stringify(ordersDB));localStorage.setItem('alaseel_orders_backup_v31',JSON.stringify(ordersDB));return true;}catch(_){try{v31WriteOrder(order);try{renderUserOrders?.();}catch(_){}return true;}catch(_2){return false;}}}
-async function v31Checkout(openWA){if(!Array.isArray(cart)||!cart.length){alert(currentLang==='en'?'Your cart is empty.':'السلة فارغة.');return;}const name=document.getElementById('c-name')?.value.trim()||currentUser?.name||'',phone=document.getElementById('c-phone')?.value.trim()||currentUser?.phone||'',address=document.getElementById('c-address')?.value.trim()||'',note=document.getElementById('c-note-v21')?.value.trim()||'';if(!name||!phone||!address){alert(currentLang==='en'?'Please enter your name, phone, and address.':'اكتب الاسم ورقم الهاتف والعنوان قبل تأكيد الطلب.');return;}if(!/^(77|78|73|71|70)\d{7}$/.test(phone)){alert(currentLang==='en'?'Phone number is invalid.':'رقم الهاتف غير صحيح.');return;}const ctx=window.v31V22API?.getContext?.()||{};let branch=ctx.branch;if(ctx.branchRequired&&!branch){alert(currentLang==='en'?'Please select a branch.':'اختر الفرع أولاً.');return;}if(!branch&&ctx.branches?.length){window.v31V22API.selectBranch(ctx.branches[0].id);branch=window.v31V22API.getContext().branch;}
-if(!branch){alert(currentLang==='en'?'No active branch is available.':'لا يوجد فرع نشط؛ تواصل مع المطعم.');return;}const payment=String(selectedWallet||'كاش عند التوصيل'),cash=/كاش|نقد|cash|delivery/i.test(payment),tx=document.getElementById('tx-id')?.value.trim()||'',file=document.getElementById('receipt-img-file')?.files?.[0]||null;if(!cash&&(!tx||!file)){alert(currentLang==='en'?'For transfer, enter the transaction number and attach the receipt.':'للتحويل، أدخل رقم العملية وأرفق صورة الإشعار.');return;}const unavailable=cart.filter(c=>appItems.find(i=>String(i.id)===String(c.id))?.isUnavailable);if(unavailable.length){alert(currentLang==='en'?'Unavailable items are in your cart.':'يوجد صنف غير متوفر في السلة.');return;}const rows=window.v31V22API?.orderRowsSnapshot?.()||cart.map(x=>({...x}));const total=cart.reduce((n,x)=>n+(window.v31V22API?.lineUnit?.(x)||(Number(x.price)||0))*(Number(x.quantity)||1),0);const summary=cart.map(x=>`${x.name} × ${x.quantity}${x.baseFlavor?' ('+x.baseFlavor+')':''}`).join('، ');const fingerprint=[phone,address,summary,total,branch.id].join('|');const duplicate=(ordersDB||[]).find(o=>o.orderFingerprint===fingerprint&&Date.now()-new Date(o.createdAt||0).getTime()<120000&&o.status!=='cancelled');if(duplicate){alert(currentLang==='en'?'This order is already saved.':'هذا الطلب محفوظ مسبقاً ولم يتم تكراره.');return;}const id=(crypto?.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);}));const code=v31OrderCode();const order={id,orderNum:Number(code.slice(1)),orderCode:code,order_code:code,userId:currentUser?.auth_user_id||currentUser?.user_id||null,customerName:name,userPhone:phone,address,delivery_address:address,customerNote:note,items:rows,itemsSummary:summary,total,subtotal:total,deliveryFee:0,discountAmount:0,paymentMethod:payment,paymentReference:cash?'':tx,receiptMeta:null,branchId:branch.id,branchName:branch.name,createdAt:new Date().toISOString(),date:new Date().toLocaleString('ar-YE'),status:'pending_review',statusArabic:'قيد الانتظار',syncState:'pending_local',isRegisteredUser:!!(currentUser&&currentUser.role==='customer'),isGuestDevice:!(currentUser&&currentUser.role==='customer'),pointsApproved:false,orderFingerprint:fingerprint};if(window.v30OrderLocation){order.delivery_latitude=window.v30OrderLocation.latitude;order.delivery_longitude=window.v30OrderLocation.longitude;order.mapUrl='https://maps.google.com/?q='+order.delivery_latitude+','+order.delivery_longitude;}const popup=openWA?window.open('about:blank','_blank'):null;if(openWA&&popup)popup.document.write('<p style="font-family:sans-serif">جارٍ تجهيز تفاصيل الطلب...</p>');if(file){const meta=await v31StoreReceipt(file,id);if(!meta){if(popup)popup.close();alert(currentLang==='en'?'Could not save the receipt locally. Please try again.':'تعذر حفظ صورة الإيصال محلياً. حاول مرة أخرى.');return;}order.receiptMeta=meta;}ordersDB.unshift(order);if(!v31WriteOrder(order)){ordersDB.shift();if(popup)popup.close();alert(currentLang==='en'?'Could not save the order on this device; the cart was kept.':'تعذر حفظ الطلب على الجهاز؛ بقيت السلة كما هي.');return;}try{const q=JSON.parse(localStorage.getItem('almutamayiz_sync_queue_v21')||'[]');q.push({id,type:'order',action:'insert',queuedAt:new Date().toISOString(),orderCode:code});localStorage.setItem('almutamayiz_sync_queue_v21',JSON.stringify(q));}catch(_){}try{renderUserOrders?.();}catch(_){}cart=[];try{window.v31V22API?.persistCart?.();window.updateCartDisplay?.();}catch(_){}let cloudSent=false;try{if(navigator.onLine&&typeof v21RpcInternal==='function'){const cloudAddress=address+(order.mapUrl?'\nموقع الخريطة: '+order.mapUrl:'');let customerToken=null;try{customerToken=typeof v21CustomerSession==='function'?(v21CustomerSession()?.token||null):null;}catch(_){}const cloudResult=await v21RpcInternal('create_order_v21',{p_request_id:id,p_customer_name:name,p_customer_phone:phone,p_delivery_address:cloudAddress,p_customer_note:note,p_items:rows,p_customer_token:customerToken,p_branch_id:branch.id},false);const resultRow=Array.isArray(cloudResult)?cloudResult[0]:cloudResult;if(!cloudResult||cloudResult===false||(Array.isArray(cloudResult)&&!cloudResult.length)||resultRow?.ok===false)throw new Error('rpc_not_confirmed');cloudSent=true; if(cloudSent){order.syncState='synced';order.cloudOrderNumber=resultRow?.order_number||resultRow?.orderNumber||null;order.cloudOrderId=resultRow?.order_id||resultRow?.id||null;order.status=resultRow?.status||'pending';order.statusArabic='قيد الانتظار';v31WriteOrder(order);const pending=JSON.parse(localStorage.getItem('almutamayiz_sync_queue_v21')||'[]').filter(q=>q.id!==id);localStorage.setItem('almutamayiz_sync_queue_v21',JSON.stringify(pending));}}}catch(cloudErr){console.warn('Cloud order remains queued (technical details not shown to customer)',cloudErr);try{window.v30OwnerSilentNotice?.((currentLang==='en'?'Order ':'طلب ')+code+' saved locally; cloud sync failed and is pending.');}catch(_){}}const success=currentLang==='en'?(cloudSent?`Order ${code} was sent successfully to the restaurant.`:`Order ${code} is saved on this device, but the restaurant has not received it yet. Please send it via WhatsApp.`):(cloudSent?`تم إرسال طلبك رقم ${code} بنجاح إلى المطعم.`:`تم حفظ طلبك رقم ${code} في طلباتك على الجهاز، لكن المطعم لم يستلمه بعد. أرسله عبر واتساب لإبلاغ الإدارة.`);alert(success+(file?(currentLang==='en'?' Please attach the receipt image in WhatsApp so management can review it.':' إذا كان الدفع تحويلًا، أرفق صورة الإيصال في واتساب حتى تراجعها الإدارة.'):''));if(openWA){const message=`طلب ${code}\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${address}\n${order.mapUrl?'الموقع: '+order.mapUrl+'\n':''}الأصناف: ${summary}\nالمجموع: ${total} ريال\nطريقة الدفع: ${payment}${tx?'\nرقم العملية: '+tx:''}${note?'\nملاحظة: '+note:''}${file?'\nيرجى إرفاق صورة الإيصال في واتساب أيضاً.':''}`;const url='https://wa.me/967734620405?text='+encodeURIComponent(message);if(popup)popup.location.href=url;else window.location.href=url;}return order;}
+function v31WriteOrder(order){try{const payload=JSON.stringify(ordersDB);localStorage.setItem('almutamayiz_orders_v13',payload);try{localStorage.setItem('alaseel_orders_backup_v31',payload);}catch(backupError){console.warn('Order backup skipped: browser storage quota may be full.',backupError);}return true;}catch(writeError){console.warn('Order could not be saved to local storage; no recursive retry was attempted.',writeError);return false;}}
+async function v31Checkout(openWA){if(!Array.isArray(cart)||!cart.length){alert(currentLang==='en'?'Your cart is empty.':'السلة فارغة.');return;}const name=document.getElementById('c-name')?.value.trim()||currentUser?.name||'',phone=document.getElementById('c-phone')?.value.trim()||currentUser?.phone||'',address=document.getElementById('c-address')?.value.trim()||'',note=document.getElementById('c-note-v21')?.value.trim()||'';if(!name||!phone||!address){alert(currentLang==='en'?'Please enter your name, phone, and address.':'اكتب الاسم ورقم الهاتف والعنوان قبل تأكيد الطلب.');return;}if(!/^(77|78|73|71|70)\d{7}$/.test(phone)){alert(currentLang==='en'?'Phone number is invalid.':'رقم الهاتف غير صحيح.');return;}const ctx=window.v31V22API?.getContext?.()||{};const branch=ctx.branch||null;/* Branch selection is optional: unassigned orders go to owner/admin for assignment. */const payment=String(selectedWallet||'كاش عند التوصيل'),cash=window.v48IsCashOnDelivery?window.v48IsCashOnDelivery(payment):/^(?:كاش\s*عند\s*التوصيل|نقد\s*عند\s*التوصيل|cash\s*on\s*delivery)$/i.test(payment.trim()),tx=document.getElementById('tx-id')?.value.trim()||'',file=document.getElementById('receipt-img-file')?.files?.[0]||null;if(!cash&&(!tx||!file)){alert(currentLang==='en'?'For transfer, enter the transaction number and attach the receipt.':'للتحويل، أدخل رقم العملية وأرفق صورة الإشعار.');return;}const unavailable=cart.filter(c=>appItems.find(i=>String(i.id)===String(c.id))?.isUnavailable);if(unavailable.length){alert(currentLang==='en'?'Unavailable items are in your cart.':'يوجد صنف غير متوفر في السلة.');return;}const rows=window.v31V22API?.orderRowsSnapshot?.()||cart.map(x=>({...x}));const total=cart.reduce((n,x)=>n+(window.v31V22API?.lineUnit?.(x)||(Number(x.price)||0))*(Number(x.quantity)||1),0);const summary=cart.map(x=>`${x.name} × ${x.quantity}${x.baseFlavor?' ('+x.baseFlavor+')':''}`).join('، ');const fingerprint=[phone,address,summary,total,branch?.id||'admin-assignment'].join('|');const duplicate=(ordersDB||[]).find(o=>o.orderFingerprint===fingerprint&&Date.now()-new Date(o.createdAt||0).getTime()<120000&&o.status!=='cancelled');if(duplicate){alert(currentLang==='en'?'This order is already saved.':'هذا الطلب محفوظ مسبقاً ولم يتم تكراره.');return;}const id=(crypto?.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);}));const code=v31OrderCode();const order={id,orderNum:Number(code.slice(1)),orderCode:code,order_code:code,userId:currentUser?.auth_user_id||currentUser?.user_id||null,customerName:name,userPhone:phone,address,delivery_address:address,customerNote:note,items:rows,itemsSummary:summary,total,subtotal:total,deliveryFee:0,discountAmount:0,paymentMethod:payment,paymentReference:cash?'':tx,receiptMeta:null,branchId:branch?.id||null,branch_id:branch?.id||null,branchName:branch?.name||'بانتظار تعيين الفرع من الإدارة',createdAt:new Date().toISOString(),date:new Date().toLocaleString('ar-YE',{timeZone:'Asia/Aden'}),status:'pending_review',statusArabic:'قيد الانتظار',syncState:'pending_local',isRegisteredUser:!!(currentUser&&currentUser.role==='customer'),isGuestDevice:!(currentUser&&currentUser.role==='customer'),pointsApproved:false,orderFingerprint:fingerprint};if(window.v30OrderLocation){order.delivery_latitude=window.v30OrderLocation.latitude;order.delivery_longitude=window.v30OrderLocation.longitude;order.mapUrl='https://maps.google.com/?q='+order.delivery_latitude+','+order.delivery_longitude;}const popup=openWA?window.open('about:blank','_blank'):null;if(openWA&&popup)popup.document.write('<p style="font-family:sans-serif">جارٍ تجهيز تفاصيل الطلب...</p>');if(file){const meta=await v31StoreReceipt(file,id);if(!meta){if(popup)popup.close();alert(currentLang==='en'?'Could not save the receipt locally. Please try again.':'تعذر حفظ صورة الإيصال محلياً. حاول مرة أخرى.');return;}order.receiptMeta=meta;}ordersDB.unshift(order);if(!v31WriteOrder(order)){ordersDB.shift();if(popup)popup.close();alert(currentLang==='en'?'Could not save the order on this device; the cart was kept.':'تعذر حفظ الطلب على الجهاز؛ بقيت السلة كما هي.');return;}try{const q=JSON.parse(localStorage.getItem('almutamayiz_sync_queue_v21')||'[]');q.push({id,type:'order',action:'insert',queuedAt:new Date().toISOString(),orderCode:code});localStorage.setItem('almutamayiz_sync_queue_v21',JSON.stringify(q));}catch(_){}try{renderUserOrders?.();}catch(_){}cart=[];try{window.v31V22API?.persistCart?.();window.updateCartDisplay?.();}catch(_){}let cloudSent=false;try{if(navigator.onLine&&typeof v21RpcInternal==='function'){const cloudAddress=address+(order.mapUrl?'\nموقع الخريطة: '+order.mapUrl:'');let customerToken=null;try{customerToken=typeof v21CustomerSession==='function'?(v21CustomerSession()?.token||null):null;}catch(_){}const cloudResult=await v21RpcInternal('create_order_v21',{p_request_id:id,p_customer_name:name,p_customer_phone:phone,p_delivery_address:cloudAddress,p_customer_note:note,p_items:rows,p_customer_token:customerToken,p_branch_id:branch?.id||null},false);const resultRow=Array.isArray(cloudResult)?cloudResult[0]:cloudResult;if(!cloudResult||cloudResult===false||(Array.isArray(cloudResult)&&!cloudResult.length)||resultRow?.ok===false)throw new Error('rpc_not_confirmed');cloudSent=true; if(cloudSent){order.syncState='synced';order.cloudOrderNumber=resultRow?.order_number||resultRow?.orderNumber||null;order.cloudOrderId=resultRow?.order_id||resultRow?.id||null;order.status=resultRow?.status||'pending';order.statusArabic='قيد الانتظار';v31WriteOrder(order);const pending=JSON.parse(localStorage.getItem('almutamayiz_sync_queue_v21')||'[]').filter(q=>q.id!==id);localStorage.setItem('almutamayiz_sync_queue_v21',JSON.stringify(pending));}}}catch(cloudErr){console.warn('Cloud order remains queued (technical details not shown to customer)',cloudErr);try{window.v30OwnerSilentNotice?.((currentLang==='en'?'Order ':'طلب ')+code+' saved locally; cloud sync failed and is pending.');}catch(_){}}const success=currentLang==='en'?(cloudSent?`Order ${code} was sent successfully to the restaurant.`:`Order ${code} is saved on this device, but the restaurant has not received it yet. Please send it via WhatsApp.`):(cloudSent?`تم إرسال طلبك رقم ${code} بنجاح إلى المطعم.`:`تم حفظ طلبك رقم ${code} في طلباتك على الجهاز، لكن المطعم لم يستلمه بعد. أرسله عبر واتساب لإبلاغ الإدارة.`);alert(success+(file?(currentLang==='en'?' Please attach the receipt image in WhatsApp so management can review it.':' إذا كان الدفع تحويلًا، أرفق صورة الإيصال في واتساب حتى تراجعها الإدارة.'):''));if(openWA){const message=`طلب ${code}\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${address}\n${order.mapUrl?'الموقع: '+order.mapUrl+'\n':''}الأصناف: ${summary}\nالمجموع: ${total} ريال\nطريقة الدفع: ${payment}${tx?'\nرقم العملية: '+tx:''}${note?'\nملاحظة: '+note:''}${file?'\nيرجى إرفاق صورة الإيصال في واتساب أيضاً.':''}`;const url='https://wa.me/967734620405?text='+encodeURIComponent(message);if(popup)popup.location.href=url;else window.location.href=url;}return order;}
 window.confirmOrderV21=function(){return v31Checkout(false);};window.sendWhatsApp=function(){return v31Checkout(true);};
 // Idempotent retry for local orders: the RPC request_id is the order UUID, so a retry does not intentionally create a duplicate.
 let v31SyncBusy=false;async function v31SyncOneOrder(order){if(!order||!order.id||!navigator.onLine||typeof v21RpcInternal!=='function')return false;let token=null;try{token=typeof v21CustomerSession==='function'?(v21CustomerSession()?.token||null):null;}catch(_){}const cloudAddress=String(order.address||order.delivery_address||'')+(order.mapUrl?'\nموقع الخريطة: '+order.mapUrl:'');const result=await v21RpcInternal('create_order_v21',{p_request_id:order.id,p_customer_name:order.customerName||'',p_customer_phone:order.userPhone||order.customer_phone||'',p_delivery_address:cloudAddress,p_customer_note:order.customerNote||'',p_items:Array.isArray(order.items)?order.items:[],p_customer_token:token,p_branch_id:order.branchId||order.branch_id||null},false);const row=Array.isArray(result)?result[0]:result;if(!result||result===false||(Array.isArray(result)&&!result.length)||row?.ok===false)throw new Error('cloud_not_confirmed');order.syncState='synced';order.cloudOrderNumber=row?.order_number||row?.orderNumber||null;order.cloudOrderId=row?.order_id||row?.id||null;order.status=row?.status||order.status||'pending';v31WriteOrder(order);try{renderUserOrders?.();}catch(_){}return true;}
@@ -6724,7 +6735,7 @@ function authPatch(){const note=$('v29-registration-storage-note');if(note){note
 function setPage(id,title,html){const el=$(id);if(!el)return;el.innerHTML=title+html;}
 function extraPage(){const el=$('tab-what-extra');if(!el)return;const items=[['🎁','عروض أكثر','تابع أحدث العروض والمفاجآت','photo-1607082349566-187342175e2f'],['📞','أكل ساخن عبر الهاتف','اطلب هاتفياً ونجهز طلبك طازجاً','photo-1547592180-85f173990554'],['🛵','توصيل للمنزل','يصلك طلبك إلى موقعك المحدد','photo-1526367790999-0150786686a2'],['⭐','نقاط وجوائز','اجمع نقاطك مع الطلبات المؤهلة','photo-1513201099705-a9746e1e201f'],['🏆','سندوتش مجاني عند الفوز','فرص للفوز بمكافآت المطعم','photo-1553909489-cd47e0ef937f'],['🧆','اشتري بالنقاط','استبدل نقاطك بالمكافآت المتاحة','photo-1568901346375-23c9450c58cd']];el.innerHTML=`<h3 class="text-lg font-black text-amber-300 text-center mb-3">💛 عضوية إكسترا</h3><div class="v40-extra-grid">${items.map(([ic,t,d,img],i)=>`<article class="v40-tile"><div class="v40-tile-art"><img src="https://images.unsplash.com/${img}?auto=format&fit=crop&w=700&q=75" alt="${t}" loading="lazy"><span class="v40-tile-symbol" aria-hidden="true">${ic}</span></div><div class="v40-tile-copy"><b>${t}</b><p>${d}</p></div></article>`).join('')}</div>`;}
 function aboutPage(){const el=$('tab-about');if(!el)return;const items=[['🧆','فلافل على أصولها','نحضّر الفلافل طازجة ونهتم بالطعم الأصيل في كل حبة.','photo-1547592180-85f173990554'],['🍟','بطاطس وشبس','بطاطس وشبس مقرمش يُحضّر بعناية ويُقدّم ساخناً.','photo-1573080496219-bb080dd4f877'],['🥚','بيض طازج','بيض يُحضّر حسب طلبك ليكون جزءاً من وجبتك المفضلة.','photo-1525351484163-7529414344d8'],['🥙','سندويشات الفلافل','سندويشات فلافل شهية بخبز طازج وإضافات حسب الطلب.','photo-1529006557810-274b9b2fc783'],['👨‍🍳','تحضير ونظافة','فريقنا يجهّز الطعام بقبعة عمل وقفازات مع الاهتمام بنظافة التحضير.','photo-1577219491135-ce391730fb2c'],['🍽️','صحن الفلافل','وجبات فلافل تُقدّم بعناية وبشكل يفتح النفس.','photo-1547592180-85f173990554']];el.innerHTML=`<h3 class="text-lg font-black text-amber-300 text-center mb-3">📖 من نحن ولماذا المتميز الأصيل للفلافل؟</h3><p class="text-center text-gray-200 text-sm leading-7 mb-4">نقدّم لكم الفلافل والبطاطس والشبس والبيض وسندويشات الفلافل وصحن الفلافل، مع عناية بالطعم والنظافة وجودة التحضير.</p><div class="v40-about-grid">${items.map(([ic,t,d,img])=>`<article class="v40-tile"><div class="v40-tile-art"><img src="https://images.unsplash.com/${img}?auto=format&fit=crop&w=700&q=75" alt="${t}" loading="lazy" onerror="this.style.display='none'"><span class="v40-tile-symbol">${ic}</span></div><div class="v40-tile-copy"><b>${t}</b><p>${d}</p></div></article>`).join('')}</div><p class="text-center text-amber-200 font-black text-sm mt-4">نصنع لذة الطعم</p>`;}
-function updates(){try{if(typeof appUpdateInfo!=='undefined'){appUpdateInfo.version='الإصدار 45.0';appUpdateInfo.notes='أنت تستخدم الإصدار 45.0 من تطبيق المتميز الأصيل للفلافل.';localStorage.setItem('almutamayiz_update_v9',JSON.stringify(appUpdateInfo));}}catch(_){}const badge=$('current-app-ver-badge');if(badge)badge.textContent='الإصدار 45.0';const status=$('update-status-text');if(status)status.textContent='الإصدار الحالي: 43.0. أنت تستخدم صفحة الويب الحالية.';const current=$('update-current-v21');if(current)current.textContent='43.0';const link=$('latest-release-link-v21');if(link){link.href=location.href;link.removeAttribute('download');link.target='_self';link.textContent='فتح التطبيق الحالي';link.onclick=e=>{e.preventDefault();location.href=location.href;};}const page=$('tab-updates');if(page)page.querySelectorAll('button').forEach(b=>{if(/تنزيل الإصدار المنشور|تحميل الإصدار/.test(b.textContent||''))b.onclick=()=>{location.href=location.href;};});}
+function updates(){try{window.v48RenderUpdatesPage?.();}catch(err){console.warn('V48 update page render:',err);}}
 function locationRecord(url,coords,source){const rec={mapUrl:url,coords:coords||null,savedAt:new Date().toISOString(),source:source||'customer_selected'};try{localStorage.setItem(V40_KEY,JSON.stringify(rec));}catch(_){}window.v37OrderMapUrl=url;window.v30OrderLocation=coords||null;const addr=$('c-address');if(addr){const lines=String(addr.value||'').split('\n').filter(x=>!x.startsWith('موقع الخريطة:'));lines.push('موقع الخريطة: '+url);addr.value=lines.join('\n');}const state=$('v40-map-state');if(state)state.textContent='تم حفظ الموقع. هل تريد إرسال موقعك؟';return rec;}
 function askSend(){let modal=$('v40-location-confirm');if(modal)modal.remove();modal=document.createElement('div');modal.id='v40-location-confirm';modal.style.cssText='position:fixed;inset:0;z-index:14000;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl';modal.innerHTML='<div style="width:min(100%,360px);background:#111927;border:1px solid #d4af37;border-radius:18px;padding:22px;text-align:center;box-shadow:0 18px 55px #0009"><p style="color:#fff;font-size:16px;font-weight:1000;margin:0 0 18px">هل تريد إرسال موقعك؟</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:9px"><button type="button" id="v40-location-continue" style="background:#15803d;color:white;border-radius:11px;padding:12px;font-weight:1000">متابعة</button><button type="button" id="v40-location-cancel" style="background:#374151;color:white;border-radius:11px;padding:12px;font-weight:900">إلغاء</button></div></div>';document.body.appendChild(modal);$('v40-location-continue').onclick=()=>{modal.remove();const state=$('v40-map-state');if(state)state.textContent='تم اعتماد الموقع وسيُرفق مع الطلب.';};$('v40-location-cancel').onclick=()=>modal.remove();return true;}
 function validMap(u){try{const x=new URL(u);return x.protocol==='https:'&&/(google\.|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(x.hostname+x.pathname);}catch(_){return false;}}
@@ -7580,7 +7591,24 @@ window.addEventListener('storage',e=>{if(e.key===POLICY_KEY){refreshWelcome();if
 'use strict';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const client=window.supabaseClientV45||null;
+const SB_URL_V45='https://cvoicturjwrzqnqufjwu.supabase.co';
+const SB_KEY_V45='sb_publishable_5LjJ0hsfu97w_eBhwpho2g_hpY-4X4i';
+let client=window.supabaseClientV45||null;
+if(!client && window.supabase && typeof window.supabase.createClient==='function'){
+ try{client=window.supabase.createClient(SB_URL_V45,SB_KEY_V45,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});window.supabaseClientV45=client;}
+ catch(initError){console.warn('V49 Supabase SDK initialization failed; REST fallback will be used:',initError);}
+}
+const supabase=client;
+async function v49SupabaseFetch(url,options={},timeoutMs=15000){
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{return await fetch(url,{...options,cache:'no-store',signal:controller.signal});}
+ catch(err){if(err?.name==='AbortError')throw new Error('انتهت مهلة الاتصال بخدمة Supabase بعد 15 ثانية. تحقق من الاتصال وحاول مجدداً.');throw err;}
+ finally{clearTimeout(timer);}
+}
+function v49WithTimeout(task,timeoutMs=15000,label='العملية'){
+ let timer;
+ return Promise.race([Promise.resolve().then(()=>typeof task==='function'?task():task),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('انتهت مهلة '+label+'. يمكنك متابعة استخدام لوحة المالك وإعادة المحاولة لاحقاً.')),timeoutMs);})]).finally(()=>clearTimeout(timer));
+}
 const OFFLINE_KEY='alaseel_owner_offline_credential_v45';
 const QUEUE_KEY='alaseel_offline_sync_queue_v45';
 const BASELINE_KEY='alaseel_offline_menu_baseline_v45';
@@ -7602,12 +7630,12 @@ async function deriveVerifier(password,saltB64,iterations){
  return {salt:bytesB64(salt),verifier:bytesB64(bits),iterations:iterations||180000,mustChange:false,updatedAt:new Date().toISOString()};
 }
 async function verifyLocal(password,cred){const got=await deriveVerifier(password,cred.salt,cred.iterations);return got.verifier===cred.verifier;}
-function getCred(){let c=readJson(OFFLINE_KEY,null);if(!c){c={...DEFAULT_CRED};writeJson(OFFLINE_KEY,c);}return c;}
+function getCred(){let c=readJson(OFFLINE_KEY,null);if(!c){c={...DEFAULT_CRED};try{writeJson(OFFLINE_KEY,c);}catch(err){console.warn('V48 offline credential bootstrap could not be cached:',err);}}return c;}
 function ownerVerifiedOriginal(){try{return !!window.__v45OriginalOwnerVerified?.()}catch(_){return false}}
 const originalOwnerCheck=window.v21OwnerIsVerified;
 window.__v45OriginalOwnerVerified=originalOwnerCheck;
 window.v21OwnerIsVerified=()=>!!(offlineOwnerMode||window.v45OfflineOwnerMode||ownerVerifiedOriginal());
-window.v45IsCloudOwner=()=>!!(cloudUser&&cloudSession&&client&&navigator.onLine);
+window.v45IsCloudOwner=()=>!!(cloudUser&&cloudSession&&navigator.onLine);
 
 const css=document.createElement('style');css.id='v45-ui-style';css.textContent=`
 #v45-owner-overlay,#v45-settings-overlay{position:fixed;inset:0;z-index:50000;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:14px;overflow-y:auto}
@@ -7653,69 +7681,55 @@ async function cloudLogin(e){
  const password=String($('v45-cloud-password')?.value||'');
  const status=$('v45-cloud-status'),btn=$('v45-cloud-submit');
  const say=(message,bad=true)=>{if(status){status.textContent=message;status.style.color=bad?'#fca5a5':'#86efac';}};
- if(!navigator.onLine){say('فشل الاتصال بـ Supabase: لا يوجد اتصال بالإنترنت.');return;}
- if(!client || !supabase || !window.__V46_SUPABASE_LIBRARY_READY__){say('تعذر تحميل مكتبة تسجيل الدخول إلى Supabase. تحقق من اتصال الإنترنت ثم أعد تحميل التطبيق المنشور عبر HTTPS.');return;}
- if(!email || !password){say('أدخل البريد الإلكتروني وكلمة المرور.');return;}
- btn.disabled=true;btn.textContent='جارٍ الدخول…';say('جارٍ الاتصال بـ Supabase والتحقق من الحساب…',false);
+ if(!navigator.onLine){say('لا يوجد اتصال بالإنترنت حالياً.');return;}
+ if(!email||!password){say('أدخل البريد الإلكتروني وكلمة المرور.');return;}
+ btn.disabled=true;btn.textContent='جارٍ الدخول…';say('جارٍ التحقق من حساب المالك في Supabase…',false);
  let stage='auth';
  try{
-  const {data,error}=await supabase.auth.signInWithPassword({ email, password });
-  if(error){
-    const msg=String(error.message||'').toLowerCase();
-    if(error instanceof TypeError||/fetch|network|timeout|failed to connect|load failed|invalid api key|api key.*invalid|apikey.*invalid|invalid project ref/.test(msg)){
-      say('فشل الاتصال بـ Supabase. تحقق من الإنترنت ورابط المشروع والمفتاح العام.');return;
-    }
-    if(/email not confirmed|email_not_confirmed/.test(msg)){
-      await supabase.auth.signOut().catch(()=>{});say('هذا البريد لم يتم تفعيله في إعدادات الحساب. اطلب من مسؤول المشروع تفعيل الحساب دون إظهار كلمة السر.');return;
-    }
-    if((error.status===400||error.status===401)&&(/invalid login credentials|invalid_credentials|invalid password|invalid grant|password is incorrect/.test(msg)||error.code==='invalid_credentials')){
-      await supabase.auth.signOut().catch(()=>{});say('كلمة السر غير صحيحة.');return;
-    }
-    if(error.status===400||error.status===401){
-      await supabase.auth.signOut().catch(()=>{});say('رفض Supabase محاولة الدخول: '+(error.message||'تعذر التحقق من بيانات الدخول.'));return;
-    }
-    if(error.status===429){say('محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.');return;}
-    throw error;
+  let data=null;
+  if(client&&supabase&&typeof supabase.auth?.signInWithPassword==='function'){
+   const auth=await v49WithTimeout(()=>supabase.auth.signInWithPassword({email,password}),15000,'تسجيل الدخول السحابي');
+   if(auth.error){const msg=String(auth.error.message||'').toLowerCase();if(/email not confirmed|email_not_confirmed/.test(msg)){say('هذا البريد لم يتم تفعيله في إعدادات الحساب.');return;}if(auth.error.status===400||auth.error.status===401||auth.error.code==='invalid_credentials'){say('كلمة السر غير صحيحة.');return;}if(auth.error.status===429){say('محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.');return;}throw auth.error;}
+   data=auth.data;
+  }else{
+   const authResponse=await v49SupabaseFetch(SB_URL_V45+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY_V45,'Content-Type':'application/json'},body:JSON.stringify({email,password}),cache:'no-store'});
+   const authText=await authResponse.text();let authData={};try{authData=authText?JSON.parse(authText):{};}catch(_){}
+   if(!authResponse.ok){const msg=String(authData.msg||authData.message||authData.error_description||authData.error||'');if(authResponse.status===400||authResponse.status===401){say(/not confirmed|unconfirmed/i.test(msg)?'هذا البريد لم يتم تفعيله في إعدادات الحساب.':'كلمة السر غير صحيحة أو بيانات الدخول مرفوضة.');return;}if(authResponse.status===429){say('محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.');return;}throw new Error('مصادقة Supabase: '+(msg||('HTTP '+authResponse.status)));}
+   data={user:authData.user,session:{access_token:authData.access_token,refresh_token:authData.refresh_token||'',expires_in:authData.expires_in||3600,token_type:authData.token_type||'bearer'}};
   }
-  if(!data?.user||!data?.session)throw new Error('لم تُرجع خدمة المصادقة جلسة صالحة.');
-  stage='access';
-  const normalizedEmail=String(data.user.email||email).trim().toLowerCase();
-  const access=await supabase.from('owner_access').select('id,email,role').eq('email',normalizedEmail).eq('role','مالك').maybeSingle();
-  if(access.error){
-    await supabase.auth.signOut().catch(()=>{});
-    const m=String(access.error.message||'');
-    if(/fetch|network|timeout/i.test(m))say('فشل الاتصال بـ Supabase أثناء التحقق من صلاحية المالك.');
-    else say('تم التحقق من كلمة السر، لكن تعذرت قراءة owner_access. راجع سياسة RLS للسماح للمالك بقراءة صف بريده فقط.');
-    console.warn('V46 owner_access policy/lookup error:',access.error);return;
+  if(!data?.user||!data?.session?.access_token)throw new Error('لم تُرجع خدمة المصادقة جلسة صالحة.');
+  stage='access';const normalizedEmail=String(data.user.email||email).trim().toLowerCase();let ownerRow=null;
+  if(client&&supabase&&typeof supabase.auth?.signInWithPassword==='function'){
+   const access=await v49WithTimeout(()=>supabase.from('owner_access').select('id,email,role').eq('email',normalizedEmail).eq('role','مالك').maybeSingle(),15000,'التحقق من صلاحية المالك');if(access.error)throw new Error('تم التحقق من كلمة المرور، لكن تعذرت قراءة owner_access: '+access.error.message);ownerRow=access.data;
+  }else{
+   const q='select=id,email,role&email=eq.'+encodeURIComponent(normalizedEmail)+'&role=eq.'+encodeURIComponent('مالك')+'&limit=1';
+   const accessResponse=await v49SupabaseFetch(SB_URL_V45+'/rest/v1/owner_access?'+q,{headers:{apikey:SB_KEY_V45,Authorization:'Bearer '+data.session.access_token},cache:'no-store'});
+   const accessText=await accessResponse.text();let accessData=[];try{accessData=accessText?JSON.parse(accessText):[];}catch(_){}
+   if(!accessResponse.ok)throw new Error('تم التحقق من كلمة المرور، لكن تعذرت قراءة صلاحية المالك من owner_access (HTTP '+accessResponse.status+'). راجع صلاحيات RLS.');ownerRow=Array.isArray(accessData)?accessData[0]||null:null;
   }
-  if(!access.data){await supabase.auth.signOut().catch(()=>{});say('الحساب غير مسجل بدور «مالك» في owner_access.');return;}
-  cloudUser=data.user;cloudSession=data.session;localStorage.setItem(OWNER_UID_KEY,data.user.id);offlineOwnerMode=false;window.v45OfflineOwnerMode=false;
-  currentUser={name:data.user.user_metadata?.full_name||'إدارة المتميز الأصيل',email:normalizedEmail,phone:'734620405',role:'owner',profilePic:'',auth_user_id:data.user.id};
-  try{window.currentUser=currentUser;}catch(_){}
-  const adopted={...data.session,user:data.user,expires_in:data.session.expires_in||3600};
-  if(typeof window.v37AdoptOwnerSession==='function')window.v37AdoptOwnerSession(adopted,Date.now()+12*60*60*1000);
-  try{localStorage.setItem('almutamayiz_user_v9',JSON.stringify(currentUser));}catch(_){}
-  try{window.applyUserSession?.();}catch(err){console.warn('V46 applyUserSession:',err);}
+  if(!ownerRow){say('الحساب غير مسجل بدور «مالك» في owner_access.');return;}
+  cloudUser=data.user;cloudSession=data.session;try{localStorage.setItem(OWNER_UID_KEY,data.user.id);}catch(_){}offlineOwnerMode=false;window.v45OfflineOwnerMode=false;
+  currentUser={name:data.user.user_metadata?.full_name||'إدارة المتميز الأصيل',email:normalizedEmail,phone:'734620405',role:'owner',profilePic:'',auth_user_id:data.user.id};try{window.currentUser=currentUser;}catch(_){}
+  if(typeof window.v37AdoptOwnerSession==='function')window.v37AdoptOwnerSession({...data.session,user:data.user,expires_in:data.session.expires_in||3600},Date.now()+12*60*60*1000);
+  try{localStorage.setItem('almutamayiz_user_v9',JSON.stringify(currentUser));}catch(_){}try{window.applyUserSession?.();}catch(err){console.warn('V48 applyUserSession:',err);}
+  say('تم التحقق من حساب المالك بنجاح. يتم تحميل بيانات الإدارة في الخلفية…',false);
   closeOwner();window.switchTab?.('owner-dashboard');
-  await restoreCloudCredential(data.user.id);
-  const hadMenuBaseline=!!readJson(BASELINE_KEY,null),hadCustomerBaseline=!!readJson('alaseel_offline_customer_baseline_v45',null);
-  const hasPending=Object.keys(readJson(QUEUE_KEY,{})).length>0;
-  if(hadMenuBaseline&&hasPending){try{await flushOfflineChanges();}catch(err){console.warn('V46 pending local changes retained:',err);}}
-  try{await window.loadOwnerCloudDataV21?.();if(!hadCustomerBaseline)saveCustomerBaseline();if(!hadMenuBaseline)saveMenuBaseline();window.v24RenderOwnerPanels?.();window.v29RenderOwnerCustomers?.();window.renderOwnerDashboard?.();}catch(err){console.warn('V46 owner data refresh:',err);}
-  ensureOwnerTools();renderTrafficReport();
-  flushOfflineChanges().catch(err=>console.warn('V46 offline sync postponed:',err));
   document.dispatchEvent(new CustomEvent('v46-owner-ready',{detail:{user:data.user}}));
-  say('تم الدخول بنجاح إلى لوحة إدارة المتميز الأصيل.',false);
- }catch(err){
-  console.warn('V46 cloud owner login failed at '+stage+':',err);
-  const msg=String(err?.message||'');
-  if(err instanceof TypeError||/fetch|network|timeout|failed to connect|load failed/i.test(msg))say('فشل الاتصال بـ Supabase.');
-  else if(stage==='auth'&&(err?.status===400||err?.status===401))say('كلمة السر غير صحيحة.');
-  else say('تعذر إكمال الدخول: '+(msg||'خطأ غير معروف.') );
- }finally{
-  btn.disabled=false;btn.textContent='دخول';
-  if($('v45-cloud-password'))$('v45-cloud-password').value='';
- }
+  const hadMenuBaseline=!!readJson(BASELINE_KEY,null),hadCustomerBaseline=!!readJson('alaseel_offline_customer_baseline_v45',null),hasPending=Object.keys(readJson(QUEUE_KEY,{})).length>0;
+  // Do not keep the login modal waiting for backups, reports, or data refresh.
+  // These tasks run after the owner dashboard has had a chance to render.
+  setTimeout(async()=>{
+   if(client){try{await v49WithTimeout(()=>restoreCloudCredential(data.user.id),15000,'تحديث بيانات الدخول المحلية');}catch(err){console.warn('V49 offline credential restore postponed:',err);}}
+   try{if(!hadCustomerBaseline)saveCustomerBaseline();}catch(err){console.warn('V49 customer baseline skipped:',err);}
+   try{if(!hadMenuBaseline)saveMenuBaseline();}catch(err){console.warn('V49 menu baseline skipped:',err);}
+   if(client&&hadMenuBaseline&&hasPending){try{await v49WithTimeout(()=>flushOfflineChanges(),20000,'مزامنة التعديلات المحلية');}catch(err){console.warn('V49 pending local changes retained:',err);}}
+   try{await v49WithTimeout(()=>window.loadOwnerCloudDataV21?.(),20000,'تحميل بيانات لوحة المالك');}catch(err){console.warn('V49 owner cloud data refresh postponed:',err);}
+   try{window.v24RenderOwnerPanels?.();window.v29RenderOwnerCustomers?.();window.renderOwnerDashboard?.();}catch(err){console.warn('V49 owner panels refresh:',err);}
+   try{ensureOwnerTools();renderTrafficReport();}catch(err){console.warn('V49 owner tools refresh:',err);}
+   if(client)flushOfflineChanges().catch(err=>console.warn('V49 offline sync postponed:',err));
+  },120);
+ }catch(err){console.warn('V48 cloud owner login failed at '+stage+':',err);const msg=String(err?.message||'');if(err instanceof TypeError||/fetch|network|timeout|failed to connect|load failed|Failed to fetch/i.test(msg))say('تعذر الاتصال بخدمة Supabase. تحقق من اتصال الشبكة ثم حاول مجدداً.');else say('تعذر إكمال الدخول: '+(msg||'خطأ غير معروف.'));}
+ finally{btn.disabled=false;btn.textContent='دخول';if($('v45-cloud-password'))$('v45-cloud-password').value='';}
 }
 window.v45OpenCloudLogin=()=>{ensureOverlay();showCloudForm();chooser.style.display='flex';};
 window.v37OpenOwnerLogin=()=>{ensureOverlay();showChooser();chooser.style.display='flex';};
@@ -7725,35 +7739,68 @@ window.v31OwnerCloudLogin=window.connectOwnerCloudV21Internal;
 window.v32UnifiedCloudLogin=window.connectOwnerCloudV21Internal;
 
 function saveMenuBaseline(force=false){
- if(!force&&readJson(BASELINE_KEY,null))return;
- let arr=[];try{arr=Array.isArray(appItems)?appItems:[]}catch(_){}
+ if(!force&&readJson(BASELINE_KEY,null))return true;
+ try{let arr=[];try{arr=Array.isArray(appItems)?appItems:[]}catch(_){}
  const snap={};for(const item of arr){snap[String(item.id)]={cloudId:item.cloudId||null,name:item.name,price:item.price,category:item.category,description:item.description,isUnavailable:!!item.isUnavailable,img:String(item.img||'').startsWith('data:image/')?'__local_image__':String(item.img||'')};}
- writeJson(BASELINE_KEY,snap);
+ writeJson(BASELINE_KEY,snap);return true;}catch(err){console.warn('V48 menu baseline skipped (storage quota):',err);return false;}
 }
 async function offlineLogin(e){
- e.preventDefault();const pass=String($('v45-offline-password')?.value??'');const out=$('v45-offline-status');
+ e?.preventDefault?.();
+ const form=$('v45-offline-form');
+ const pass=String($('v45-offline-password')?.value??'');
+ const out=$('v45-offline-status');
+ const submit=form?.querySelector('button[type=submit]');
+ if(!pass){if(out)out.textContent='أدخل كلمة المرور المحلية أولاً.';return;}
+ if(form?.dataset.busy==='1')return;
+ if(form)form.dataset.busy='1';
+ if(out)out.textContent='جارٍ التحقق من كلمة المرور المحلية…';
+ if(submit){submit.disabled=true;submit.textContent='جارٍ التحقق…';}
+ let timeoutId=null;
  try{
-  if(!window.isSecureContext||!crypto?.subtle){out.textContent='تعذر تشغيل التحقق الآمن على هذا العنوان. افتح التطبيق من رابط HTTPS المنشور.';return;}
+  if(!window.isSecureContext||!globalThis.crypto?.subtle){if(out)out.textContent='تعذر تشغيل التحقق الآمن على هذا العنوان. افتح التطبيق من رابط HTTPS المنشور أو localhost.';return;}
   const lock=readJson('alaseel_v46_offline_lock',{count:0,until:0});
-  if(Number(lock.until)>Date.now()){out.textContent='تم إيقاف المحاولة مؤقتاً. حاول بعد '+Math.ceil((Number(lock.until)-Date.now())/60000)+' دقائق.';return;}
+  if(Number(lock.until)>Date.now()){if(out)out.textContent='تم إيقاف المحاولة مؤقتاً. حاول بعد '+Math.ceil((Number(lock.until)-Date.now())/60000)+' دقائق.';return;}
   const cred=getCred();
-  let valid=false;
-  try{valid=await verifyLocal(pass,cred);}catch(err){out.textContent='تعذر تشغيل التحقق الآمن. افتح التطبيق من رابط HTTPS المنشور.';return;}
-  // Compatibility for the previous one-digit emergency code, accepted only while first-time change is mandatory.
-  if(!valid && cred.mustChange && /^[1-9]$/.test(pass))valid=true;
-  if(!valid){const count=(Number(lock.count)||0)+1;const next=count>=5?{count:0,until:Date.now()+10*60*1000}:{count,until:0};writeJson('alaseel_v46_offline_lock',next);out.textContent=count>=5?'تم إيقاف المحاولة عشر دقائق بعد خمس محاولات خاطئة.':'كلمة المرور المحلية غير صحيحة.';return;}
-  writeJson('alaseel_v46_offline_lock',{count:0,until:0});
+  // Preserve the existing first-use bootstrap rule, but do not run a costly PBKDF2
+  // calculation before accepting the one-digit temporary code that was already allowed.
+  let valid=!!(cred?.mustChange && /^[1-9]$/.test(pass));
+  if(!valid){
+   const verifyPromise=verifyLocal(pass,cred);
+   const timeoutPromise=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('استغرق التحقق المحلي أكثر من 12 ثانية. أعد المحاولة؛ لم يتم تغيير كلمة المرور أو حذف بياناتك.')),12000);});
+   valid=await Promise.race([verifyPromise,timeoutPromise]);
+  }
+  if(!valid){
+   const count=(Number(lock.count)||0)+1;
+   const next=count>=5?{count:0,until:Date.now()+10*60*1000}:{count,until:0};
+   try{writeJson('alaseel_v46_offline_lock',next);}catch(storageError){console.warn('Offline lock counter could not be saved:',storageError);}
+   if(out)out.textContent=count>=5?'تم إيقاف المحاولة عشر دقائق بعد خمس محاولات خاطئة.':'كلمة المرور المحلية غير صحيحة.';
+   return;
+  }
+  try{writeJson('alaseel_v46_offline_lock',{count:0,until:0});}catch(storageError){console.warn('Offline lock reset skipped because browser storage is full:',storageError);}
   if(cred.mustChange){showLocalPasswordChange(true);return;}
   enterOfflineOwner();
- }catch(err){out.textContent=err.message||'تعذر التحقق من كلمة المرور المحلية.';}
+ }catch(err){
+  console.error('V49 offline owner login failed:',err);
+  if(out)out.textContent=err.message||'تعذر التحقق من كلمة المرور المحلية.';
+ }finally{
+  if(timeoutId)clearTimeout(timeoutId);
+  if(form)form.dataset.busy='0';
+  const b=$('v45-offline-form')?.querySelector('button[type=submit]');
+  if(b){b.disabled=false;b.textContent='دخول على هذا الجهاز';}
+ }
 }
 function enterOfflineOwner(){
  offlineOwnerMode=true;window.v45OfflineOwnerMode=true;cloudUser=null;cloudSession=null;
  currentUser={...(currentUser||{}),name:'إدارة المتميز الأصيل',phone:'734620405',role:'owner',offline:true};
- try{window.currentUser=currentUser;localStorage.setItem('almutamayiz_user_v9',JSON.stringify(currentUser));sessionStorage.setItem('v45_offline_owner_active','1');}catch(_){}
- saveMenuBaseline();saveCustomerBaseline();closeOwner();try{window.applyUserSession?.();}catch(_){}window.switchTab?.('owner-dashboard');
- ensureOwnerTools();renderTrafficReport();
+ try{window.currentUser=currentUser;localStorage.setItem('almutamayiz_user_v9',JSON.stringify(currentUser));sessionStorage.setItem('v45_offline_owner_active','1');}catch(err){console.warn('V49 owner local session storage limited:',err);}
+ // Open the dashboard first and let the browser paint it before heavier local work.
+ closeOwner();try{window.applyUserSession?.();}catch(err){console.warn('V49 offline applyUserSession:',err);}
+ try{window.switchTab?.('owner-dashboard');}catch(err){console.warn('V49 offline dashboard navigation:',err);}
  try{document.dispatchEvent(new CustomEvent('v46-owner-ready',{detail:{offline:true,user:currentUser}}));}catch(_){}
+ setTimeout(()=>{try{ensureOwnerTools();}catch(err){console.warn('V49 offline owner tools skipped:',err);}},100);
+ setTimeout(()=>{try{saveMenuBaseline();}catch(err){console.warn('V49 offline menu snapshot skipped:',err);}},250);
+ setTimeout(()=>{try{saveCustomerBaseline();}catch(err){console.warn('V49 offline customer snapshot skipped:',err);}},450);
+ setTimeout(()=>{try{renderTrafficReport();}catch(err){console.warn('V49 offline report skipped:',err);}},650);
 }
 async function restoreCloudCredential(uid){
  if(!client||!uid||!navigator.onLine)return;
@@ -7787,7 +7834,7 @@ function showLocalPasswordChange(required){
 // Preserve the local menu arrays and storage; record which local datasets need retry after reconnection.
 function queueKey(key){key=String(key);if(!offlineOwnerMode)return;if([QUEUE_KEY,BASELINE_KEY,METRIC_LOCAL_KEY,'alaseel_v45_metrics_pending','alaseel_owner_offline_credential_v45','almutamayiz_user_v9'].includes(key))return;if(!/^almutamayiz_(items_v16|customers_v9|orders_v13|branches|flavors|addons|training|bookings)|^alaseel_(?!v45_)/.test(key))return;if(/password|pass|token|secret|session|auth|credential/i.test(key))return;const q=readJson(QUEUE_KEY,{});q[key]=new Date().toISOString();nativeSetItem.call(localStorage,QUEUE_KEY,JSON.stringify(q));}
 const nativeSetItem=Storage.prototype.setItem;
-if(!Storage.prototype.__v45QueueHook){Storage.prototype.setItem=function(key,value){const r=nativeSetItem.call(this,key,value);if(this===localStorage)queueKey(String(key));return r;};Storage.prototype.__v45QueueHook=true;}
+if(!Storage.prototype.__v45QueueHook){Storage.prototype.setItem=function(key,value){const r=nativeSetItem.call(this,key,value);if(this===localStorage){try{queueKey(String(key));}catch(queueError){console.warn('Offline sync queue could not be updated; local change was still stored:',queueError);}}return r;};Storage.prototype.__v45QueueHook=true;}
 async function compressImage(file,maxSide=1600,quality=.82){
  if(!file||!/^image\//i.test(file.type||''))return file;
  try{
@@ -7825,7 +7872,7 @@ window.changeItemImageFromGallery=async function(id,event){
 };
 const oldAddNew=window.addNewMenuItem;
 window.addNewMenuItem=async function(){const input=$('new-item-img-file');if(input?.files?.[0]){const f=await compressImage(input.files[0]);try{const dt=new DataTransfer();dt.items.add(f);input.files=dt.files;}catch(_){}}if(offlineOwnerMode){const name=$('new-item-name')?.value.trim(),price=Number($('new-item-price')?.value||0),category=$('new-item-cat')?.value||'عام',description=$('new-item-desc')?.value.trim()||'',file=input?.files?.[0];if(!name||!Number.isFinite(price)||price<0){alert('أدخل اسم الصنف وسعراً صحيحاً.');return;}const item={id:Date.now(),cloudId:null,name,price,category,description,emoji:'🍽️',img:file?await fileAsDataUrl(file):'',imageFileName:file?.name||'',v45ImageDirty:!!file,isUnavailable:false,offlineNew:true};appItems.push(item);saveMenuLocal();['new-item-name','new-item-price','new-item-desc','new-item-img-file','new-item-video-file'].forEach(id=>{if($(id))$(id).value='';});alert('محفوظ في جهازك، سيتم المزامنة عند عودة الإنترنت.');return;}return oldAddNew?.apply(this,arguments);};
-function saveCustomerBaseline(force=false){if(!force&&readJson('alaseel_offline_customer_baseline_v45',null))return;const snap={};for(const c of (Array.isArray(customersDB)?customersDB:[])){if(c.cloudId)snap[String(c.cloudId)]={name:c.name,phone:c.phone};}writeJson('alaseel_offline_customer_baseline_v45',snap);}
+function saveCustomerBaseline(force=false){if(!force&&readJson('alaseel_offline_customer_baseline_v45',null))return true;try{const snap={};for(const c of (Array.isArray(customersDB)?customersDB:[])){if(c.cloudId)snap[String(c.cloudId)]={name:c.name,phone:c.phone};}writeJson('alaseel_offline_customer_baseline_v45',snap);return true;}catch(err){console.warn('V48 customer baseline skipped (storage quota):',err);return false;}}
 async function syncCustomerNames(){const key='almutamayiz_customers_v9',q=readJson(QUEUE_KEY,{});if(!q[key])return;const base=readJson('alaseel_offline_customer_baseline_v45',{});let unresolved=false;for(const c of (Array.isArray(customersDB)?customersDB:[])){if(!c.cloudId){const prevLocal=base[String(c.id)];if(prevLocal&&prevLocal.name!==c.name)unresolved=true;continue;}const prev=base[String(c.cloudId)];if(prev&&prev.name===c.name)continue;try{const r=await supabase.from('customers').update({name:String(c.name||'')}).eq('id',String(c.cloudId));if(r.error)throw r.error;base[String(c.cloudId)]={name:c.name,phone:c.phone};}catch(e){unresolved=true;console.warn('V45 customer-name sync pending:',e.message);}}writeJson('alaseel_offline_customer_baseline_v45',base);if(!unresolved){delete q[key];writeJson(QUEUE_KEY,q);localStorage.setItem(key,JSON.stringify(customersDB));}}
 async function syncMenuChanges(){
  if(!client||!navigator.onLine||!cloudUser||!cloudSession)return;
@@ -8141,6 +8188,7 @@ async function saveFcmToken(token,userId){
 }
 async function enableFcmForThisDevice(){
   try{
+    if(!('Notification' in window))throw new Error('هذا المتصفح لا يدعم إشعارات الويب.');
     if(Notification.permission==='denied')throw new Error('إذن الإشعارات مرفوض من إعدادات المتصفح. غيّره إلى سماح ثم أعد المحاولة.');
     if(Notification.permission!=='granted'){
       const permission=await Notification.requestPermission();
@@ -8155,7 +8203,7 @@ async function enableFcmForThisDevice(){
     localStorage.setItem('alaseel_v46_fcm_enabled','1');
     toastV46('تم تفعيل إشعارات هذا الجهاز بنجاح.');
     return token;
-  }catch(e){console.warn('V46 FCM registration:',e);alert(e.message||'تعذر تفعيل الإشعارات.');return null;}
+  }catch(e){console.warn('V46 FCM registration:',e);const msg=e.message||'تعذر تفعيل الإشعارات.';const now=Date.now();const last=window.__v48PushErrorNotice||{};if(last.message!==msg||now-Number(last.at||0)>60000){window.__v48PushErrorNotice={message:msg,at:now};const status=document.getElementById('v45-push-status')||document.getElementById('v46-push-customer-status')||document.getElementById('v46-owner-push-status');if(status)status.textContent=msg;else if(typeof toastV46==='function')toastV46(msg);}return null;}
 }
 async function rebindGrantedToken(userId){
   if(!firebaseReady()||!sb||!navigator.onLine||!('Notification' in window)||Notification.permission!=='granted')return;
@@ -8853,4 +8901,155 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 })();
 
 </script>
+
+<script id="v48-release-payment-owner-fixes">
+(function(){
+'use strict';
+const APP_VERSION='49.0-web';
+const $=id=>document.getElementById(id);
+window.v48IsCashOnDelivery=function(value){
+ const v=String(value||'').normalize('NFKC').replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+ return /^(?:كاش عند التوصيل|نقد عند التوصيل|نقدا عند التوصيل|cash on delivery|cod)$/.test(v);
+};
+function latestFor(platform){const rows=Array.isArray(window.v27UpdateRows)?window.v27UpdateRows:[];return rows.filter(r=>String(r.app_type||'').toLowerCase()===platform&&/^https:\/\//i.test(String(r.download_url||''))).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0]||null;}
+window.v48RenderUpdatesPage=function(){
+ const badge=$('current-app-ver-badge'),current=$('update-current-v21'),latestLabel=$('update-latest-v21'),status=$('update-status-text'),link=$('latest-release-link-v21');
+ if(badge)badge.textContent='الإصدار '+APP_VERSION;if(current)current.textContent=APP_VERSION;
+ const web=latestFor('web');
+ if(web){if(latestLabel)latestLabel.textContent=String(web.version)+' — Web';if(status)status.textContent='أحدث إصدار ويب منشور: '+web.version+'. خانات Android وiPhone منفصلة ولا تتغير عند نشر الويب.';if(link){link.href=web.download_url;link.target='_blank';link.removeAttribute('download');link.onclick=null;link.classList.remove('hidden');link.textContent='فتح / تنزيل آخر إصدار ويب ('+web.version+')';}}
+ else{if(latestLabel)latestLabel.textContent='لا يوجد إصدار ويب مسجل بعد';if(status)status.textContent='الإصدار الحالي '+APP_VERSION+'. لم يُسجل بعد رابط إصدار الويب في app_updates.';if(link){link.href=location.origin+location.pathname;link.target='_self';link.classList.remove('hidden');link.textContent='فتح تطبيق الويب الحالي';link.onclick=null;}}
+ if(typeof window.v27RenderPlatformReleases==='function')window.v27RenderPlatformReleases();
+};
+window.v27RenderPlatformReleases=function(){
+ const host=$('v27-platform-releases');if(!host)return;
+ const specs=[['android','Android — أندرويد','fa-android'],['ios','Apple / iPhone — آيفون','fa-apple'],['windows','Windows — ويندوز','fa-windows'],['web','Web — الويب','fa-globe']];
+ host.innerHTML=specs.map(([key,label,icon])=>{const row=latestFor(key);return `<article class="v27-release-card"><h4 class="font-black text-amber-300"><i class="fa ${icon} ml-1"></i>${label}</h4>${row?`<p class="text-white mt-2">الإصدار: ${String(row.version||'')}</p><p class="text-slate-300 mt-1">${String(row.release_notes||'لا توجد ملاحظات لهذا الإصدار.').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</p><a href="${String(row.download_url).replace(/"/g,'%22')}" target="_blank" rel="noopener">${key==='web'?'فتح إصدار الويب':'تنزيل '+label}</a>`:'<p class="text-slate-300 mt-2">لا يوجد إصدار منشور لهذه المنصة حالياً.</p>'}</article>`;}).join('');
+};
+window.addEventListener('v27-releases-updated',()=>window.v48RenderUpdatesPage());
+const priorRender=window.renderUpdatesTab;
+window.renderUpdatesTab=function(){if(typeof priorRender==='function')priorRender.apply(this,arguments);window.v48RenderUpdatesPage();};
+// Wallet selection: only the exact COD option hides transaction and receipt fields.
+const oldSelect=window.selectWallet;
+window.selectWallet=function(w){const result=oldSelect?.apply(this,arguments);const cash=window.v48IsCashOnDelivery(w);const details=$('wallet-details'),tx=$('tx-id'),file=$('receipt-img-file');if(details){details.classList.toggle('hidden',cash);details.dataset.cash=cash?'1':'0';}if(cash){if(tx)tx.value='';if(file)file.value='';}else if(details){details.classList.remove('hidden');}return result;};
+// The deprecated global station is removed. The per-item customization station (v41-item-station) remains.
+function removeOldStation(){document.querySelectorAll('#v22-station').forEach(el=>el.remove());}
+window.renderStation=function(){removeOldStation();};
+try{if(typeof renderStation==='function')renderStation=window.renderStation;}catch(_){}
+if(typeof MutationObserver==='function'){const mo=new MutationObserver(removeOldStation);mo.observe(document.body,{childList:true,subtree:true});}
+removeOldStation();
+// Store the payment proof in IndexedDB, attached to this order id rather than in localStorage.
+window.v48StoreReceipt=function(file,orderId){if(!file)return Promise.resolve(null);return new Promise(resolve=>{try{const req=indexedDB.open('alaseel_receipts_v31',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('receipts'))req.result.createObjectStore('receipts',{keyPath:'orderId'});};req.onerror=()=>resolve(null);req.onsuccess=()=>{const db=req.result;try{const tx=db.transaction('receipts','readwrite');tx.objectStore('receipts').put({orderId,blob:file,name:file.name,type:file.type,size:file.size,savedAt:new Date().toISOString()});tx.oncomplete=()=>{db.close();resolve({name:file.name,type:file.type,size:file.size,storedLocal:true});};tx.onerror=()=>{db.close();resolve(null);};}catch(_){db.close();resolve(null);}};}catch(_){resolve(null);}});};
+// Add transaction proof validation to the final V41 checkout path, which supersedes older checkouts.
+const originalConfirm=window.confirmOrderV21;
+if(typeof originalConfirm==='function'&&!originalConfirm.__v48Payment){const wrapped=async function(){
+ const pay=String($('selected-wallet-text')?.textContent||'').replace(/^الدفع:\s*/,'').trim()||'كاش عند التوصيل';
+ const cash=window.v48IsCashOnDelivery(pay),tx=String($('tx-id')?.value||'').trim(),file=$('receipt-img-file')?.files?.[0]||null;
+ if(!cash&&(!tx||!file)){alert('طريقة الدفع '+pay+' تحتاج رقم العملية وإرفاق صورة إشعار التحويل قبل تأكيد الطلب.');return;}
+ if(!cash&&file){const probe='v48-preflight-'+Date.now();const test=await window.v48StoreReceipt(file,probe);if(!test){alert('تعذر حفظ صورة الإيصال على هذا الجهاز. لم يتم إرسال الطلب؛ حاول اختيار صورة أصغر أو إتاحة مساحة تخزين.');return;}try{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('alaseel_receipts_v31',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});const t=db.transaction('receipts','readwrite');t.objectStore('receipts').delete(probe);t.oncomplete=()=>db.close();t.onerror=()=>db.close();}catch(_){}}
+ let before=[];try{before=JSON.parse(localStorage.getItem('almutamayiz_orders_v13')||'[]');if(!Array.isArray(before))before=[];}catch(_){}
+ let result;try{result=originalConfirm.apply(this,arguments);}catch(err){console.warn('V48 checkout failed:',err);alert('تعذر تأكيد الطلب. بقيت السلة كما هي.');return;}
+ if(result&&typeof result.then==='function')await result;
+ if(!cash&&file){let after=[];try{after=JSON.parse(localStorage.getItem('almutamayiz_orders_v13')||'[]');if(!Array.isArray(after))after=[];}catch(_){}const newOrder=after.find(o=>o&&o.id&&!before.some(b=>String(b.id)===String(o.id)));if(newOrder){const meta=await window.v48StoreReceipt(file,newOrder.id);if(meta){newOrder.paymentMethod=pay;newOrder.paymentReference=tx;newOrder.receiptMeta=meta;try{localStorage.setItem('almutamayiz_orders_v13',JSON.stringify(after));}catch(err){console.warn('V48 receipt order metadata storage failed:',err);}}else{alert('تم حفظ الطلب، لكن تعذر حفظ صورة الإيصال محلياً. احتفظ بالصورة وأرفقها عند إرسال الطلب عبر واتساب.');}}}
+ return result;
+};wrapped.__v48Payment=true;window.confirmOrderV21=wrapped;}
+// Owner-controlled, item/section-scoped sync. Uses the authenticated owner's REST token,
+// so this still works when the Supabase JS CDN library cannot be loaded.
+const V48_SB_URL='https://cvoicturjwrzqnqufjwu.supabase.co';
+const V48_PUBLIC_KEY='sb_publishable_5LjJ0hsfu97w_eBhwpho2g_hpY-4X4i';
+const v48SyncBusy=new Set();
+function v48Token(){const token=window.v21OwnerToken?.();if(!navigator.onLine)throw new Error('الجهاز غير متصل بالإنترنت.');if(!token||!window.v21OwnerIsVerified?.())throw new Error('سجّل دخول المالك السحابي أولاً.');return token;}
+async function v48Request(path,options={}){
+ const headers=new Headers(options.headers||{});headers.set('apikey',V48_PUBLIC_KEY);headers.set('Authorization','Bearer '+v48Token());
+ let body=options.body;if(body!==undefined&&body!==null&&!(body instanceof Blob)&&!(body instanceof ArrayBuffer)&&typeof body!=='string'){headers.set('Content-Type','application/json');body=JSON.stringify(body);}
+ const response=await fetch(V48_SB_URL+path,{method:options.method||'GET',headers,body,cache:'no-store'});const raw=await response.text();let data=null;try{data=raw?JSON.parse(raw):null;}catch(_){data=raw;}
+ if(!response.ok)throw new Error(data?.message||data?.details||data?.hint||('HTTP '+response.status+' — '+String(raw||'').slice(0,180)));
+ return data;
+}
+function v48Path(path){return String(path).split('/').map(encodeURIComponent).join('/');}
+function v48LocalJson(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch(_){return fallback;}}
+function v48WriteJson(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(e){console.warn('V48 local state write skipped:',key,e);return false;}}
+function v48SafeFileName(value){return String(value||'image.webp').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(-70)||'image.webp';}
+async function v48UploadProductImage(dataUrl,cloudId,fileName){
+ const blob=await (await fetch(dataUrl)).blob();if(!/^image\//i.test(blob.type||''))throw new Error('ملف الصورة غير صالح.');
+ const path='v48/'+String(cloudId)+'/'+Date.now()+'-'+v48SafeFileName(fileName||'product.webp');
+ await v48Request('/storage/v1/object/product-images/'+v48Path(path),{method:'POST',body:blob,headers:{'Content-Type':blob.type||'image/webp','x-upsert':'true'}});
+ return V48_SB_URL+'/storage/v1/object/public/product-images/'+v48Path(path);
+}
+window.v48SyncMenuItem=async function(id,button){
+ const key='menu-item:'+String(id);if(v48SyncBusy.has(key))return;v48SyncBusy.add(key);const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ مزامنة الصنف…';}
+ try{
+  const item=(Array.isArray(appItems)?appItems:[]).find(x=>String(x.id)===String(id));if(!item)throw new Error('لم يتم العثور على الصنف في هذا الجهاز.');
+  let cloudId=item.cloudId?String(item.cloudId):'';let imageUrl='';const image=String(item.img||'');
+  const payload={name:String(item.name||''),price:Number(item.price)||0,category:String(item.category||'عام'),description:String(item.description||''),is_available:!item.isUnavailable};
+  if(cloudId&&image&&!/^data:image\//i.test(image))payload.image=image;
+  let remote;
+  if(cloudId){remote=await v48Request('/rest/v1/menu_items?id=eq.'+encodeURIComponent(cloudId),{method:'PATCH',body:payload,headers:{'Prefer':'return=representation'}});}
+  else{remote=await v48Request('/rest/v1/menu_items',{method:'POST',body:payload,headers:{'Prefer':'return=representation'}});const first=Array.isArray(remote)?remote[0]:remote;if(!first?.id)throw new Error('لم يرجع جدول menu_items معرّف الصنف الجديد.');cloudId=String(first.id);item.cloudId=cloudId;}
+  if(/^data:image\//i.test(image)&& (item.v45ImageDirty||item.offlineNew)){
+   imageUrl=await v48UploadProductImage(image,cloudId,item.imageFileName||item.name+'.webp');
+   await v48Request('/rest/v1/menu_items?id=eq.'+encodeURIComponent(cloudId),{method:'PATCH',body:{image:imageUrl},headers:{'Prefer':'return=minimal'}});
+   item.img=imageUrl;
+  }
+  item.cloudId=cloudId;item.offlineNew=false;item.v45ImageDirty=false;item.cloudAvailable=true;
+  const base=v48LocalJson('alaseel_offline_menu_baseline_v45',{});base[String(item.id)]={cloudId,name:item.name,price:item.price,category:item.category,description:item.description,isUnavailable:!!item.isUnavailable,img:(String(item.img||'').startsWith('data:image/')?'__local_image__':String(item.img||''))};v48WriteJson('alaseel_offline_menu_baseline_v45',base);
+  v48WriteJson('almutamayiz_items_v16',appItems.map(x=>({...x,img:(String(x.img||'').startsWith('data:image/')?'':x.img)})));
+  const pending=v48LocalJson('alaseel_offline_sync_queue_v45',{});const stillDirty=appItems.some(x=>{const b=base[String(x.id)];return !b||!!x.v45ImageDirty||b.name!==x.name||Number(b.price)!==Number(x.price)||b.category!==x.category||b.description!==x.description||!!b.isUnavailable!==!!x.isUnavailable;});if(!stillDirty){delete pending.almutamayiz_items_v16;v48WriteJson('alaseel_offline_sync_queue_v45',pending);}
+  try{renderOwnerLists?.();renderOwnerDashboard?.();renderMenu?.();renderHomeItems?.();}catch(_){}
+  if(button){button.textContent='تمت مزامنة الصنف';button.disabled=false;}
+  const status=document.getElementById('v48-sync-status');if(status)status.textContent='تمت مزامنة الصنف «'+String(item.name||'')+'» إلى menu_items. لم تتم مزامنة بقية الأصناف.';
+ }catch(error){if(button){button.textContent=oldText||'مزامنة هذا الصنف فقط';button.disabled=false;}const status=document.getElementById('v48-sync-status');if(status)status.textContent='تعذرت مزامنة هذا الصنف: '+(error.message||'خطأ غير معروف');alert('تعذرت مزامنة الصنف: '+(error.message||'خطأ غير معروف'));}
+ finally{v48SyncBusy.delete(key);}
+};
+async function v48SyncContentRows(section,itemKey,button){
+ const busy='section:'+section+':'+String(itemKey||'*');if(v48SyncBusy.has(busy))return;v48SyncBusy.add(busy);const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ المزامنة…';}
+ const pendingKey='alaseel_v46_content_pending',cacheKey='alaseel_v46_content_cache';
+ try{
+  let pending=v48LocalJson(pendingKey,[]);if(!Array.isArray(pending))pending=[];
+  const selected=pending.filter(r=>r.section_key===section&&(itemKey===undefined||String(r.item_key)===String(itemKey)));
+  if(!selected.length)throw new Error('لا توجد تعديلات معلقة لهذا '+(itemKey===undefined?'القسم':'العنصر')+'. ربما تمت مزامنته سابقاً.');
+  const completed=new Set(),failures=[];
+  for(const original of selected){
+   try{
+    const row={...original,updated_at:new Date().toISOString()};
+    if(row.image_url&&/^data:image\//i.test(row.image_url)){
+     const blob=await (await fetch(row.image_url)).blob();const path='sections/'+new Date().toISOString().slice(0,10)+'/'+Date.now()+'-'+v48SafeFileName(row.item_key)+'.webp';
+     await v48Request('/storage/v1/object/owner-content-v46/'+v48Path(path),{method:'POST',body:blob,headers:{'Content-Type':blob.type||'image/webp','x-upsert':'true'}});
+     row.image_url=V48_SB_URL+'/storage/v1/object/public/owner-content-v46/'+v48Path(path);
+    }
+    await v48Request('/rest/v1/owner_section_items_v46?on_conflict=section_key%2Citem_key',{method:'POST',body:row,headers:{'Prefer':'resolution=merge-duplicates,return=minimal'}});
+    completed.add(String(row.section_key)+'|'+String(row.item_key));
+    const cache=v48LocalJson(cacheKey,[]);if(Array.isArray(cache)){const idx=cache.findIndex(x=>x.section_key===row.section_key&&x.item_key===row.item_key);if(idx>=0)cache[idx]={...cache[idx],...row};else cache.push(row);v48WriteJson(cacheKey,cache);}
+   }catch(e){failures.push(String(original.item_key)+': '+(e.message||'فشل'));}
+  }
+  pending=pending.filter(r=>!completed.has(String(r.section_key)+'|'+String(r.item_key)));v48WriteJson(pendingKey,pending);
+  const status=document.getElementById('v46-content-status')||document.getElementById('v48-sync-status');
+  if(status)status.textContent=failures.length?'نجحت مزامنة '+completed.size+' عناصر، وبقي '+failures.length+' دون مزامنة: '+failures.join(' | '):'تمت مزامنة '+completed.size+' عنصر/عناصر من '+section+' فقط.';
+  if(button){button.textContent=failures.length?'بقيت عناصر':'تمت المزامنة';button.disabled=false;}
+  if(failures.length)throw new Error(failures.join(' | '));
+ }catch(error){if(button){button.textContent=oldText||'مزامنة القسم';button.disabled=false;}const status=document.getElementById('v46-content-status')||document.getElementById('v48-sync-status');if(status)status.textContent='تعذرت المزامنة الجزئية: '+(error.message||'خطأ غير معروف');if(!String(error.message||'').startsWith('لا توجد تعديلات'))alert('تعذرت المزامنة الجزئية: '+(error.message||'خطأ غير معروف'));}
+ finally{v48SyncBusy.delete(busy);}
+}
+function v48DecorateSyncControls(){
+ const manager=document.getElementById('v46-content-manager');if(manager){
+  manager.querySelectorAll('details[data-page]').forEach(detail=>{const section=detail.dataset.page,summary=detail.querySelector(':scope > summary');if(summary&&!detail.querySelector(':scope > [data-v48-sync-section]')){const btn=document.createElement('button');btn.type='button';btn.dataset.v48SyncSection=section;btn.textContent='مزامنة هذا القسم فقط';btn.style.cssText='display:inline-block;margin:8px 8px 8px 0;padding:8px 12px;border-radius:9px;background:#1d4ed8;color:#fff;font-size:11px;font-weight:900';summary.insertAdjacentElement('afterend',btn);}});
+  manager.querySelectorAll('.v46-content-item').forEach(card=>{if(card.querySelector('[data-v48-sync-item]'))return;const detail=card.closest('details[data-page]');if(!detail)return;const btn=document.createElement('button');btn.type='button';btn.dataset.v48SyncItem=card.dataset.v46Item||'';btn.dataset.v48Section=detail.dataset.page;btn.textContent='مزامنة هذا العنصر فقط';btn.style.cssText='margin:8px 0;padding:7px 11px;border-radius:8px;background:#164e63;color:#fff;font-size:10px;font-weight:900';card.appendChild(btn);});
+ }
+ const list=document.getElementById('owner-items-manage-list');if(list){list.querySelectorAll(':scope > div').forEach(card=>{if(card.querySelector('[data-v48-sync-menu]'))return;const input=card.querySelector('input[onchange*="changeItemImageFromGallery"]');const m=(input?.getAttribute('onchange')||card.innerHTML.match(/toggleItemAvailability\((\d+)\)/)?.[0]||'').match(/(?:changeItemImageFromGallery|toggleItemAvailability)\((\d+)/);if(!m)return;const btn=document.createElement('button');btn.type='button';btn.dataset.v48SyncMenu=m[1];btn.textContent='مزامنة هذا الصنف فقط';btn.style.cssText='background:#164e63;color:#fff;border:1px solid #38bdf8;border-radius:10px;padding:9px 12px;font-size:11px;font-weight:900';card.querySelector('.flex.flex-wrap')?.appendChild(btn)||card.appendChild(btn);});}
+ const legacy=document.getElementById('v22-items-list');if(legacy){legacy.querySelectorAll(':scope > div').forEach(row=>{if(row.querySelector('[data-v48-sync-menu]'))return;const m=row.innerHTML.match(/v22EditItem\((\d+)\)/);if(!m)return;const btn=document.createElement('button');btn.type='button';btn.dataset.v48SyncMenu=m[1];btn.textContent='مزامنة';btn.style.cssText='background:#164e63;color:#fff;border-radius:7px;padding:5px 8px;font-size:10px;font-weight:900';row.querySelector('span:last-child')?.appendChild(btn);});}
+ if(document.getElementById('tab-owner-dashboard')&&!document.getElementById('v48-sync-status')){const box=document.createElement('section');box.id='v48-sync-status';box.className='v21-section';box.style.cssText='font-size:12px;line-height:1.8;color:#dbeafe';box.textContent='المزامنة الجزئية: اختر مزامنة الصنف أو القسم الذي عدّلته. مزامنة الكل تبقى متاحة من أدوات الإدارة.';const anchor=document.getElementById('v46-content-manager')||document.getElementById('owner-items-manage-list')?.parentElement;if(anchor)anchor.insertAdjacentElement('beforebegin',box);}
+}
+document.addEventListener('click',event=>{const item=event.target.closest('[data-v48-sync-item]');if(item){event.preventDefault();event.stopPropagation();v48SyncContentRows(item.dataset.v48Section,item.dataset.v48SyncItem,item);return;}const section=event.target.closest('[data-v48-sync-section]');if(section){event.preventDefault();event.stopPropagation();v48SyncContentRows(section.dataset.v48SyncSection,undefined,section);return;}const menu=event.target.closest('[data-v48-sync-menu]');if(menu){event.preventDefault();event.stopPropagation();window.v48SyncMenuItem(menu.dataset.v48SyncMenu,menu);}});
+const v48Mutation=new MutationObserver(()=>v48DecorateSyncControls());
+function v48BootSyncControls(){v48DecorateSyncControls();try{v48Mutation.observe(document.body,{childList:true,subtree:true});}catch(_){} }
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',v48BootSyncControls,{once:true});else v48BootSyncControls();
+setInterval(v48DecorateSyncControls,5000);
+
+// Default the publishing form to the Web slot and offer its current HTTPS URL.
+const platform=$('owner-release-platform-v21'),urlInput=$('owner-release-url-v21'),versionInput=$('owner-release-version-v21');
+if(platform&&!platform.dataset.v48Bound){platform.dataset.v48Bound='1';platform.addEventListener('change',()=>{if(platform.value==='web'){if(versionInput&&!versionInput.value)versionInput.value=APP_VERSION;if(urlInput&&!urlInput.value)urlInput.value=location.origin+location.pathname;}});}
+if(platform?.value==='web'&&urlInput&&!urlInput.value)urlInput.value=location.origin+location.pathname;
+setTimeout(()=>window.v48RenderUpdatesPage(),0);
+})();
+</script>
+
 </body></html>
