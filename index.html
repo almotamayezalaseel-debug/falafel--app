@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head>
   <meta charset="UTF-8">
-<meta name="application-version" content="49.0-web">
+<meta name="application-version" content="50.0-web">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>المتميز الأصيل للفلافل</title>
   <meta name="application-name" content="المتميز الأصيل للفلافل - الإصدار 48.0">
@@ -277,13 +277,13 @@ body.extra20-chat-mode{overflow:hidden!important}
 </style>
 
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script>if(!window.supabase||typeof window.supabase.createClient!=="function"){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js"></scr'+'ipt>');}</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0/dist/umd/supabase.min.js"></script>
+<script>if(!window.supabase||typeof window.supabase.createClient!=="function"){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.105.0/dist/umd/supabase.min.js"></scr'+'ipt>');}</script>
 <script id="v45-supabase-bootstrap">
 const SUPABASE_URL = "https://cvoicturjwrzqnqufjwu.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_5LjJ0hsfu97w_eBhwpho2g_hpY-4X4i";
 const supabaseFactory = window.supabase && typeof window.supabase.createClient === 'function' ? window.supabase.createClient : null;
-const supabase = supabaseFactory ? supabaseFactory(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
+const supabase = supabaseFactory ? supabaseFactory(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, experimental: { passkey: true } } }) : null;
 window.supabaseClientV45 = supabase;
 window.__V46_SUPABASE_LIBRARY_READY__ = !!supabase;
 </script>
@@ -1507,7 +1507,7 @@ window.__V46_SUPABASE_LIBRARY_READY__ = !!supabase;
       <div class="v21-section space-y-3 text-xs">
         <h3 class="font-black text-blue-300 text-sm">إدارة إصدار التطبيق</h3>
         <input id="owner-release-app-name-v21" class="v21-admin-field" type="text" value="المتميز الأصيل للفلافل" placeholder="اسم التطبيق">
-        <input id="owner-release-version-v21" class="v21-admin-field" type="text" value="49.0-web" placeholder="رقم إصدار الويب الحالي">
+        <input id="owner-release-version-v21" class="v21-admin-field" type="text" value="50.0-web" placeholder="رقم إصدار الويب الحالي">
         <select id="owner-release-platform-v21" class="v21-admin-field"><option value="web" selected>Web — إصدار الويب الحالي</option><option value="android">Android — أندرويد</option><option value="ios">Apple / iPhone — آيفون</option><option value="windows">Windows — ويندوز</option></select>
         
         <input id="owner-release-url-v21" class="v21-admin-field" type="url" placeholder="رابط HTTPS — للويب: اتركه فارغاً لاستخدام رابط الموقع الحالي">
@@ -1816,12 +1816,12 @@ window.__V46_SUPABASE_LIBRARY_READY__ = !!supabase;
     <div id="tab-updates" class="tab-section space-y-4 bg-[#111927] p-5.5 rounded-2xl border-2 border-blue-500/60 text-xs shadow-xl">
       <div class="flex items-center justify-between border-b border-gray-800 pb-3 gap-2">
         <h3 class="text-base font-black text-blue-300 flex items-center gap-2"><i class="fa fa-sync-alt"></i> التحديثات وتحميل التطبيق</h3>
-        <span id="current-app-ver-badge" class="bg-blue-600 text-white px-2.5 py-0.5 rounded-full font-black text-[11px]">الإصدار 49.0-web</span>
+        <span id="current-app-ver-badge" class="bg-blue-600 text-white px-2.5 py-0.5 rounded-full font-black text-[11px]">الإصدار 50.0-web</span>
       </div>
       <div class="bg-black border border-blue-500/40 rounded-xl p-4 space-y-3">
         <p class="font-bold text-blue-300 text-sm">حالة التطبيق والتحديثات</p>
-        <p id="update-status-text" class="text-gray-300 leading-relaxed">الإصدار الحالي: 49.0-web. تظهر هنا أحدث نسخة ويب منشورة، وتبقى إصدارات Android وiPhone في خاناتها المستقلة.</p>
-        <div class="grid grid-cols-2 gap-2 text-[11px]"><div class="bg-gray-900 rounded-lg p-2"><span class="text-gray-400 block">الإصدار الحالي</span><b id="update-current-v21" class="text-white">49.0-web</b></div><div class="bg-gray-900 rounded-lg p-2"><span class="text-gray-400 block">الإصدار الجديد</span><b id="update-latest-v21" class="text-white">غير متاح دون اتصال الإصدار السحابي</b></div></div>
+        <p id="update-status-text" class="text-gray-300 leading-relaxed">الإصدار الحالي: 50.0-web. تظهر هنا أحدث نسخة ويب منشورة، وتبقى إصدارات Android وiPhone في خاناتها المستقلة.</p>
+        <div class="grid grid-cols-2 gap-2 text-[11px]"><div class="bg-gray-900 rounded-lg p-2"><span class="text-gray-400 block">الإصدار الحالي</span><b id="update-current-v21" class="text-white">50.0-web</b></div><div class="bg-gray-900 rounded-lg p-2"><span class="text-gray-400 block">الإصدار الجديد</span><b id="update-latest-v21" class="text-white">غير متاح دون اتصال الإصدار السحابي</b></div></div>
         <button type="button" onclick="checkForUpdates()" class="w-full v21-primary py-2.5 rounded-xl font-black shadow flex items-center justify-center gap-2"><i class="fa fa-search"></i> بحث عن تحديث</button>
         <a id="latest-release-link-v21" href="#" target="_blank" rel="noopener" class="hidden w-full text-center bg-emerald-700 text-white py-2.5 rounded-xl font-black">تنزيل الإصدار المنشور</a>
       </div>
@@ -3606,17 +3606,11 @@ window.__V46_SUPABASE_LIBRARY_READY__ = !!supabase;
     console.info('المتميز الأصيل للفلافل v20: تم تحميل طبقة التوافق المحلية.');
 
 
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.getRegistrations()
-          .then(registrations => Promise.all(registrations.map(registration => registration.unregister())))
-          .catch(() => {});
-      });
-    }
+    // V50: keep the app-shell Service Worker and Firebase messaging worker registered.
 
 
     /* ======================== الإصدار 21 ======================== */
-    const EXTRA21_VERSION = '49.0-web';
+    const EXTRA21_VERSION = '50.0-web';
     const EXTRA21_POLICY_VERSION = '43.0';
     const EXTRA21_POLICY_KEY = 'almutamayiz_policy_consent_v21';
     const EXTRA21_RELEASE_KEY = 'almutamayiz_release_v21';
@@ -6136,11 +6130,11 @@ async function v32Query(table,query,token){
 const V32_OWNER_EMAIL = '__owner_auth_only__';
 const V32_OWNER_UID = '';
 async function v32FindOwner(auth){
-  const email=String(auth?.user?.email||'').trim().toLowerCase();
-  if(!email)return {found:false,active:false};
+  const uid=String(auth?.user?.id||'');
+  if(!uid)return {found:false,active:false};
   try{
-    const rows=await v32Query('owner_access','select=id,email,role&email=eq.'+encodeURIComponent(email)+'&role=eq.'+encodeURIComponent('مالك')+'&limit=1',auth.access_token);
-    const row=Array.isArray(rows)?rows.find(r=>String(r.email||'').trim().toLowerCase()===email&&String(r.role||'').trim()==='مالك'):null;
+    const rows=await v32Query('owner_access','select=id,email,role&id=eq.'+encodeURIComponent(uid)+'&limit=1',auth.access_token);
+    const row=Array.isArray(rows)?rows.find(r=>String(r.id||'')===uid&&['مالك','owner'].includes(String(r.role||'').trim().toLowerCase())):null;
     return row?{found:true,active:true,row}:{found:false,active:false};
   }catch(e){return {found:false,active:false,error:e,unavailable:true};}
 }
@@ -7595,15 +7589,20 @@ const SB_URL_V45='https://cvoicturjwrzqnqufjwu.supabase.co';
 const SB_KEY_V45='sb_publishable_5LjJ0hsfu97w_eBhwpho2g_hpY-4X4i';
 let client=window.supabaseClientV45||null;
 if(!client && window.supabase && typeof window.supabase.createClient==='function'){
- try{client=window.supabase.createClient(SB_URL_V45,SB_KEY_V45,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});window.supabaseClientV45=client;}
+ try{client=window.supabase.createClient(SB_URL_V45,SB_KEY_V45,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,experimental:{passkey:true}}});window.supabaseClientV45=client;}
  catch(initError){console.warn('V49 Supabase SDK initialization failed; REST fallback will be used:',initError);}
 }
 const supabase=client;
 async function v49SupabaseFetch(url,options={},timeoutMs=15000){
- const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);
- try{return await fetch(url,{...options,cache:'no-store',signal:controller.signal});}
- catch(err){if(err?.name==='AbortError')throw new Error('انتهت مهلة الاتصال بخدمة Supabase بعد 15 ثانية. تحقق من الاتصال وحاول مجدداً.');throw err;}
- finally{clearTimeout(timer);}
+ const controller=new AbortController();
+ const externalSignal=options.signal;
+ const requestOptions={...options};delete requestOptions.signal;
+ const abortFromCaller=()=>controller.abort();
+ if(externalSignal){if(externalSignal.aborted)controller.abort();else externalSignal.addEventListener('abort',abortFromCaller,{once:true});}
+ const timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{return await fetch(url,{...requestOptions,cache:'no-store',signal:controller.signal});}
+ catch(err){if(err?.name==='AbortError'){if(externalSignal?.aborted)throw new Error('تم إلغاء التحقق بناءً على طلبك.');throw new Error('انتهت مهلة الاتصال بخدمة Supabase بعد 15 ثانية. تحقق من الاتصال وحاول مجدداً.');}throw err;}
+ finally{clearTimeout(timer);if(externalSignal)externalSignal.removeEventListener('abort',abortFromCaller);}
 }
 function v49WithTimeout(task,timeoutMs=15000,label='العملية'){
  let timer;
@@ -7617,6 +7616,9 @@ const METRIC_LOCAL_KEY='alaseel_v45_local_metrics';
 const OWNER_UID_KEY='alaseel_v45_owner_uid';
 const DEFAULT_CRED={salt:'wUsJqD5/LWGacbPUxeYHGA==',verifier:'kd4vyIp4cUmZ4464uqKGlufHJOriC8yMcTUwEfBbUEI=',iterations:180000,mustChange:true,updatedAt:'2026-11-26T00:00:00.000Z'};
 let chooser=null,cloudUser=null,cloudSession=null,offlineOwnerMode=false,metricQueue=[];
+let v50OwnerAttempt=0,v50OwnerAbort=null,v50OwnerCancelResolve=null;
+function v50CancelOwnerAttempt(){v50OwnerAttempt++;if(v50OwnerAbort){try{v50OwnerAbort.abort();}catch(_){}}v50OwnerAbort=null;if(v50OwnerCancelResolve){try{v50OwnerCancelResolve({cancelled:true});}catch(_){}v50OwnerCancelResolve=null;}const c=$('v45-cloud-submit');if(c&&c.isConnected){c.disabled=false;c.textContent='دخول';}const o=$('v45-offline-form')?.querySelector('button[type=submit]');if(o&&o.isConnected){o.disabled=false;o.textContent='دخول على هذا الجهاز';}return v50OwnerAttempt;}
+function v50AttemptIsCurrent(id){return id===v50OwnerAttempt;}
 window.v45OfflineOwnerMode=false;
 function readJson(key,fb){try{return JSON.parse(localStorage.getItem(key)||'null')??fb}catch(_){return fb}}
 function writeJson(key,value){localStorage.setItem(key,JSON.stringify(value));}
@@ -7661,75 +7663,114 @@ const css=document.createElement('style');css.id='v45-ui-style';css.textContent=
 document.head.appendChild(css);
 
 function ensureOverlay(){if(chooser)return chooser;chooser=document.createElement('div');chooser.id='v45-owner-overlay';chooser.innerHTML=`<section class="v45-panel" role="dialog" aria-modal="true"><div id="v45-owner-content"></div><button id="v45-owner-close" class="v45-btn" type="button">إغلاق</button></section>`;document.body.appendChild(chooser);chooser.addEventListener('click',e=>{if(e.target===chooser)closeOwner();});$('v45-owner-close').onclick=closeOwner;return chooser;}
-function closeOwner(){if(chooser)chooser.style.display='none';}
-function showChooser(){ensureOverlay();$('v45-owner-close').style.display='none';$('v45-owner-content').innerHTML=`<div class="v45-title">كيف تريد الدخول؟</div><button class="v45-btn v45-primary" id="v45-choice-cloud">الدخول بالإنترنت - ربط الحساب</button><button class="v45-btn" id="v45-choice-offline">الدخول بدون إنترنت - على جهازك فقط</button><p class="v45-note">اختر طريقة واحدة فقط، وستظهر شاشة الدخول الخاصة بها.</p>`;chooser.style.display='flex';$('v45-choice-cloud').onclick=showCloudForm;$('v45-choice-offline').onclick=showOfflineForm;}
+function closeOwner(){v50CancelOwnerAttempt();if(chooser)chooser.style.display='none';}
+function showChooser(){v50CancelOwnerAttempt();ensureOverlay();$('v45-owner-close').style.display='none';$('v45-owner-content').innerHTML=`<div class="v45-title">كيف تريد الدخول؟</div><button class="v45-btn v45-primary" id="v45-choice-cloud">الدخول بالإنترنت - ربط الحساب</button><button class="v45-btn" id="v45-choice-offline">الدخول بدون إنترنت - على جهازك فقط</button><p class="v45-note">اختر طريقة واحدة فقط، وستظهر شاشة الدخول الخاصة بها.</p>`;chooser.style.display='flex';$('v45-choice-cloud').onclick=showCloudForm;$('v45-choice-offline').onclick=showOfflineForm;}
 function showCloudForm(){
- $('v45-owner-close').style.display='block';$('v45-owner-content').innerHTML=`<div class="v45-title">دخول المالك عبر الإنترنت</div><form id="v45-cloud-form"><input class="v45-field" id="v45-cloud-email" type="email" autocomplete="username" placeholder="البريد الإلكتروني" required><input class="v45-field" id="v45-cloud-password" type="password" autocomplete="current-password" placeholder="كلمة مرور الحساب" required><p class="v45-note" id="v45-cloud-status" aria-live="polite"></p><button class="v45-btn v45-primary" id="v45-cloud-submit" type="submit">دخول</button><button class="v45-btn" id="v45-back-choice" type="button">رجوع</button></form>`;
+ v50CancelOwnerAttempt();
+ $('v45-owner-close').style.display='block';
+ $('v45-owner-content').innerHTML=`<div class="v45-title">دخول المالك عبر الإنترنت</div><form id="v45-cloud-form"><input class="v45-field" id="v45-cloud-email" type="email" autocomplete="username" placeholder="البريد الإلكتروني" value="almotamayizalaseel@gmail.com" required><input class="v45-field" id="v45-cloud-password" type="password" autocomplete="current-password" placeholder="كلمة مرور الحساب" required><p class="v45-note" id="v45-cloud-status" aria-live="polite"></p><button class="v45-btn v45-primary" id="v45-cloud-submit" type="submit">دخول</button><button class="v45-btn" id="v50-owner-passkey" type="button" style="display:none">🔐 الدخول بالبصمة</button><button class="v45-btn" id="v45-back-choice" type="button">رجوع</button></form>`;
  $('v45-back-choice').onclick=showChooser;
  $('v45-cloud-form').onsubmit=cloudLogin;
+ $('v45-cloud-email')?.addEventListener('input',updateOwnerPasskeyButton);
+ $('v50-owner-passkey').onclick=ownerPasskeyLogin;
+ updateOwnerPasskeyButton();
  setTimeout(()=>$('v45-cloud-email')?.focus(),50);
 }
 function showOfflineForm(){
+ v50CancelOwnerAttempt();
  $('v45-owner-close').style.display='block';$('v45-owner-content').innerHTML=`<div class="v45-title">دخول المالك بدون إنترنت</div><div class="v45-owner-badge">رقم هاتف المالك<br><b dir="ltr">734620405</b></div><form id="v45-offline-form"><input class="v45-field" id="v45-offline-password" type="password" autocomplete="current-password" placeholder="كلمة المرور المحلية"><p class="v45-note" id="v45-offline-status" aria-live="polite">كلمة المرور المحلية منفصلة عن كلمة مرور الحساب.</p><button class="v45-btn v45-primary" type="submit">دخول على هذا الجهاز</button><button class="v45-btn" id="v45-back-choice" type="button">رجوع</button></form>`;
  $('v45-back-choice').onclick=showChooser;
  $('v45-offline-form').onsubmit=offlineLogin;
  setTimeout(()=>$('v45-offline-password')?.focus(),50);
 }
 async function cloudLogin(e){
- e.preventDefault();
+ e?.preventDefault?.();
  const email=String($('v45-cloud-email')?.value||'').trim().toLowerCase();
  const password=String($('v45-cloud-password')?.value||'');
  const status=$('v45-cloud-status'),btn=$('v45-cloud-submit');
- const say=(message,bad=true)=>{if(status){status.textContent=message;status.style.color=bad?'#fca5a5':'#86efac';}};
- if(!navigator.onLine){say('لا يوجد اتصال بالإنترنت حالياً.');return;}
+ const say=(message,bad=true)=>{if(status&&status.isConnected){status.textContent=message;status.style.color=bad?'#fca5a5':'#86efac';}};
+ if(!navigator.onLine){say('تعذر الدخول السحابي لأن الجهاز لا يملك اتصالاً. يمكنك استخدام الدخول المحلي.');return;}
  if(!email||!password){say('أدخل البريد الإلكتروني وكلمة المرور.');return;}
- btn.disabled=true;btn.textContent='جارٍ الدخول…';say('جارٍ التحقق من حساب المالك في Supabase…',false);
- let stage='auth';
+ const attempt=++v50OwnerAttempt;
+ const controller=new AbortController();v50OwnerAbort=controller;
+ if(btn){btn.disabled=true;btn.textContent='جارٍ الدخول…';}
+ say('جارٍ التحقق من حساب المالك…',false);
+ let stage='auth',validatedData=null;
  try{
-  let data=null;
-  if(client&&supabase&&typeof supabase.auth?.signInWithPassword==='function'){
-   const auth=await v49WithTimeout(()=>supabase.auth.signInWithPassword({email,password}),15000,'تسجيل الدخول السحابي');
-   if(auth.error){const msg=String(auth.error.message||'').toLowerCase();if(/email not confirmed|email_not_confirmed/.test(msg)){say('هذا البريد لم يتم تفعيله في إعدادات الحساب.');return;}if(auth.error.status===400||auth.error.status===401||auth.error.code==='invalid_credentials'){say('كلمة السر غير صحيحة.');return;}if(auth.error.status===429){say('محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.');return;}throw auth.error;}
-   data=auth.data;
-  }else{
-   const authResponse=await v49SupabaseFetch(SB_URL_V45+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY_V45,'Content-Type':'application/json'},body:JSON.stringify({email,password}),cache:'no-store'});
-   const authText=await authResponse.text();let authData={};try{authData=authText?JSON.parse(authText):{};}catch(_){}
-   if(!authResponse.ok){const msg=String(authData.msg||authData.message||authData.error_description||authData.error||'');if(authResponse.status===400||authResponse.status===401){say(/not confirmed|unconfirmed/i.test(msg)?'هذا البريد لم يتم تفعيله في إعدادات الحساب.':'كلمة السر غير صحيحة أو بيانات الدخول مرفوضة.');return;}if(authResponse.status===429){say('محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.');return;}throw new Error('مصادقة Supabase: '+(msg||('HTTP '+authResponse.status)));}
-   data={user:authData.user,session:{access_token:authData.access_token,refresh_token:authData.refresh_token||'',expires_in:authData.expires_in||3600,token_type:authData.token_type||'bearer'}};
+  // First authenticate with Supabase Auth using a cancellable HTTP request.
+  const authResponse=await v49SupabaseFetch(SB_URL_V45+'/auth/v1/token?grant_type=password',{
+   method:'POST',headers:{apikey:SB_KEY_V45,'Content-Type':'application/json'},
+   body:JSON.stringify({email,password}),signal:controller.signal
+  },15000);
+  if(!v50AttemptIsCurrent(attempt))return;
+  const authText=await authResponse.text();let authData={};try{authData=authText?JSON.parse(authText):{};}catch(_){}
+  if(!authResponse.ok){
+   const authMessage=String(authData.msg||authData.message||authData.error_description||authData.error||'');
+   if(authResponse.status===400||authResponse.status===401){say(/not confirmed|unconfirmed|email_not_confirmed/i.test(authMessage)?'البريد الإلكتروني لم يتم تأكيده في إعدادات الحساب.':'البريد أو كلمة المرور غير صحيحة.');return;}
+   if(authResponse.status===429){say('محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.');return;}
+   throw new Error('رفضت خدمة المصادقة الطلب (HTTP '+authResponse.status+'): '+authMessage);
   }
-  if(!data?.user||!data?.session?.access_token)throw new Error('لم تُرجع خدمة المصادقة جلسة صالحة.');
-  stage='access';const normalizedEmail=String(data.user.email||email).trim().toLowerCase();let ownerRow=null;
-  if(client&&supabase&&typeof supabase.auth?.signInWithPassword==='function'){
-   const access=await v49WithTimeout(()=>supabase.from('owner_access').select('id,email,role').eq('email',normalizedEmail).eq('role','مالك').maybeSingle(),15000,'التحقق من صلاحية المالك');if(access.error)throw new Error('تم التحقق من كلمة المرور، لكن تعذرت قراءة owner_access: '+access.error.message);ownerRow=access.data;
-  }else{
-   const q='select=id,email,role&email=eq.'+encodeURIComponent(normalizedEmail)+'&role=eq.'+encodeURIComponent('مالك')+'&limit=1';
-   const accessResponse=await v49SupabaseFetch(SB_URL_V45+'/rest/v1/owner_access?'+q,{headers:{apikey:SB_KEY_V45,Authorization:'Bearer '+data.session.access_token},cache:'no-store'});
-   const accessText=await accessResponse.text();let accessData=[];try{accessData=accessText?JSON.parse(accessText):[];}catch(_){}
-   if(!accessResponse.ok)throw new Error('تم التحقق من كلمة المرور، لكن تعذرت قراءة صلاحية المالك من owner_access (HTTP '+accessResponse.status+'). راجع صلاحيات RLS.');ownerRow=Array.isArray(accessData)?accessData[0]||null:null;
-  }
-  if(!ownerRow){say('الحساب غير مسجل بدور «مالك» في owner_access.');return;}
-  cloudUser=data.user;cloudSession=data.session;try{localStorage.setItem(OWNER_UID_KEY,data.user.id);}catch(_){}offlineOwnerMode=false;window.v45OfflineOwnerMode=false;
-  currentUser={name:data.user.user_metadata?.full_name||'إدارة المتميز الأصيل',email:normalizedEmail,phone:'734620405',role:'owner',profilePic:'',auth_user_id:data.user.id};try{window.currentUser=currentUser;}catch(_){}
-  if(typeof window.v37AdoptOwnerSession==='function')window.v37AdoptOwnerSession({...data.session,user:data.user,expires_in:data.session.expires_in||3600},Date.now()+12*60*60*1000);
-  try{localStorage.setItem('almutamayiz_user_v9',JSON.stringify(currentUser));}catch(_){}try{window.applyUserSession?.();}catch(err){console.warn('V48 applyUserSession:',err);}
-  say('تم التحقق من حساب المالك بنجاح. يتم تحميل بيانات الإدارة في الخلفية…',false);
-  closeOwner();window.switchTab?.('owner-dashboard');
-  document.dispatchEvent(new CustomEvent('v46-owner-ready',{detail:{user:data.user}}));
+  const user=authData.user;
+  const session={access_token:authData.access_token,refresh_token:authData.refresh_token||'',expires_in:authData.expires_in||3600,token_type:authData.token_type||'bearer'};
+  if(!user?.id||!session.access_token)throw new Error('لم تُرجع خدمة المصادقة جلسة صالحة.');
+  if(!v50AttemptIsCurrent(attempt))return;
+  // Match the RLS policy exactly: owner_access.id = auth.uid(). No email-only role lookup.
+  stage='owner_access';
+  const query='select=id,email,role&id=eq.'+encodeURIComponent(user.id)+'&limit=1';
+  const ownerResponse=await v49SupabaseFetch(SB_URL_V45+'/rest/v1/owner_access?'+query,{
+   headers:{apikey:SB_KEY_V45,Authorization:'Bearer '+session.access_token},signal:controller.signal
+  },15000);
+  if(!v50AttemptIsCurrent(attempt))return;
+  const ownerText=await ownerResponse.text();let ownerRows=[];try{ownerRows=ownerText?JSON.parse(ownerText):[];}catch(_){}
+  if(!ownerResponse.ok)throw new Error('تم قبول كلمة المرور، لكن تعذرت قراءة owner_access (HTTP '+ownerResponse.status+'). تحقق من سياسة القراءة المرتبطة بـ auth.uid().');
+  const ownerRow=Array.isArray(ownerRows)?(ownerRows[0]||null):null;
+  if(!ownerRow){say('لم يظهر سجل المالك لهذا المستخدم في owner_access. تأكد من تطابق id مع auth.uid().');return;}
+  const role=String(ownerRow.role||'').trim().toLowerCase();
+  if(String(ownerRow.id)!==String(user.id)||!['مالك','owner'].includes(role)){say('الحساب مسجل، لكن دوره ليس مالكًا. لم يتم فتح لوحة الإدارة.');return;}
+  const normalizedEmail=String(user.email||ownerRow.email||email).trim().toLowerCase();
+  if(ownerRow.email&&String(ownerRow.email).trim().toLowerCase()!==normalizedEmail){say('البريد المرتبط بسجل المالك لا يطابق حساب المصادقة.');return;}
+  if(!v50AttemptIsCurrent(attempt))return;
+  // Persist the verified session only after owner_access has confirmed this auth.uid().
+  if(client&&supabase?.auth?.setSession){
+   const established=await v49WithTimeout(()=>supabase.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token}),10000,'حفظ جلسة المالك');
+   if(!v50AttemptIsCurrent(attempt)){try{await supabase.auth.signOut();}catch(_){}return;}
+   if(established.error)throw new Error('تم التحقق من صلاحية المالك، لكن تعذر حفظ جلسة التطبيق: '+established.error.message);
+   validatedData={user:established.data?.user||user,session:established.data?.session||session};
+  }else validatedData={user,session};
+  if(!v50AttemptIsCurrent(attempt)){try{if(client)await supabase.auth.signOut();}catch(_){}return;}
+  cloudUser=validatedData.user;cloudSession=validatedData.session;try{localStorage.setItem(OWNER_UID_KEY,user.id);}catch(_){}
+  offlineOwnerMode=false;window.v45OfflineOwnerMode=false;
+  currentUser={name:validatedData.user.user_metadata?.full_name||'إدارة المتميز الأصيل',email:normalizedEmail,phone:'734620405',role:'owner',profilePic:'',auth_user_id:user.id};try{window.currentUser=currentUser;}catch(_){}
+  rememberPasskeyIdentity(validatedData.user,'owner',['almotamayizalaseel@gmail.com','734620405']);
+  if(typeof window.v37AdoptOwnerSession==='function')window.v37AdoptOwnerSession({...validatedData.session,user:validatedData.user,expires_in:validatedData.session.expires_in||3600},Date.now()+12*60*60*1000);
+  try{localStorage.setItem('almutamayiz_user_v9',JSON.stringify(currentUser));}catch(_){}
+  try{window.applyUserSession?.();}catch(err){console.warn('V50 applyUserSession:',err);}
+  say('تم التحقق من حساب المالك بنجاح.');
+  closeOwner();
+  try{window.switchTab?.('owner-dashboard');}catch(err){console.error('V50 dashboard navigation:',err);}
+  try{document.dispatchEvent(new CustomEvent('v46-owner-ready',{detail:{user:validatedData.user}}));}catch(_){}
   const hadMenuBaseline=!!readJson(BASELINE_KEY,null),hadCustomerBaseline=!!readJson('alaseel_offline_customer_baseline_v45',null),hasPending=Object.keys(readJson(QUEUE_KEY,{})).length>0;
-  // Do not keep the login modal waiting for backups, reports, or data refresh.
-  // These tasks run after the owner dashboard has had a chance to render.
   setTimeout(async()=>{
-   if(client){try{await v49WithTimeout(()=>restoreCloudCredential(data.user.id),15000,'تحديث بيانات الدخول المحلية');}catch(err){console.warn('V49 offline credential restore postponed:',err);}}
-   try{if(!hadCustomerBaseline)saveCustomerBaseline();}catch(err){console.warn('V49 customer baseline skipped:',err);}
-   try{if(!hadMenuBaseline)saveMenuBaseline();}catch(err){console.warn('V49 menu baseline skipped:',err);}
-   if(client&&hadMenuBaseline&&hasPending){try{await v49WithTimeout(()=>flushOfflineChanges(),20000,'مزامنة التعديلات المحلية');}catch(err){console.warn('V49 pending local changes retained:',err);}}
-   try{await v49WithTimeout(()=>window.loadOwnerCloudDataV21?.(),20000,'تحميل بيانات لوحة المالك');}catch(err){console.warn('V49 owner cloud data refresh postponed:',err);}
-   try{window.v24RenderOwnerPanels?.();window.v29RenderOwnerCustomers?.();window.renderOwnerDashboard?.();}catch(err){console.warn('V49 owner panels refresh:',err);}
-   try{ensureOwnerTools();renderTrafficReport();}catch(err){console.warn('V49 owner tools refresh:',err);}
-   if(client)flushOfflineChanges().catch(err=>console.warn('V49 offline sync postponed:',err));
-  },120);
- }catch(err){console.warn('V48 cloud owner login failed at '+stage+':',err);const msg=String(err?.message||'');if(err instanceof TypeError||/fetch|network|timeout|failed to connect|load failed|Failed to fetch/i.test(msg))say('تعذر الاتصال بخدمة Supabase. تحقق من اتصال الشبكة ثم حاول مجدداً.');else say('تعذر إكمال الدخول: '+(msg||'خطأ غير معروف.'));}
- finally{btn.disabled=false;btn.textContent='دخول';if($('v45-cloud-password'))$('v45-cloud-password').value='';}
+   if(client){try{await restoreCloudCredential(user.id);}catch(err){console.warn('V50 offline credential restore postponed:',err);}}
+   try{if(!hadCustomerBaseline)saveCustomerBaseline();}catch(err){console.warn('V50 customer baseline skipped:',err);}
+   try{if(!hadMenuBaseline)saveMenuBaseline();}catch(err){console.warn('V50 menu baseline skipped:',err);}
+   if(client&&hadMenuBaseline&&hasPending){try{await flushOfflineChanges();}catch(err){console.warn('V50 pending local changes retained:',err);}}
+   try{await window.loadOwnerCloudDataV21?.();}catch(err){console.warn('V50 owner cloud refresh postponed:',err);}
+   try{window.v24RenderOwnerPanels?.();window.v29RenderOwnerCustomers?.();window.renderOwnerDashboard?.();ensureOwnerTools();renderTrafficReport();}catch(err){console.warn('V50 owner background refresh:',err);}
+   if(client)flushOfflineChanges().catch(err=>console.warn('V50 sync postponed:',err));
+  },0);
+  say('تم الدخول بنجاح إلى لوحة إدارة المتميز الأصيل.',false);
+ }catch(err){
+  if(!v50AttemptIsCurrent(attempt))return;
+  console.warn('V50 cloud owner login failed at '+stage+':',err);
+  const msg=String(err?.message||'');
+  if(err instanceof TypeError||/fetch|network|timeout|failed to connect|load failed|Failed to fetch|انتهت مهلة/i.test(msg))say('تعذر الاتصال بخدمة Supabase أو انتهت مهلة الطلب. تحقق من الشبكة وحاول مجدداً.');
+  else say('تعذر إكمال الدخول: '+(msg||'خطأ غير معروف.'));
+ }finally{
+  if(v50OwnerAbort===controller)v50OwnerAbort=null;
+  if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='دخول';}
+  const passField=$('v45-cloud-password');if(passField)passField.value='';
+ }
 }
 window.v45OpenCloudLogin=()=>{ensureOverlay();showCloudForm();chooser.style.display='flex';};
 window.v37OpenOwnerLogin=()=>{ensureOverlay();showChooser();chooser.style.display='flex';};
@@ -7751,24 +7792,26 @@ async function offlineLogin(e){
  const out=$('v45-offline-status');
  const submit=form?.querySelector('button[type=submit]');
  if(!pass){if(out)out.textContent='أدخل كلمة المرور المحلية أولاً.';return;}
- if(form?.dataset.busy==='1')return;
- if(form)form.dataset.busy='1';
- if(out)out.textContent='جارٍ التحقق من كلمة المرور المحلية…';
+ const attempt=++v50OwnerAttempt;
+ if(out)out.textContent='جارٍ التحقق من كلمة المرور المحفوظة على هذا الجهاز…';
  if(submit){submit.disabled=true;submit.textContent='جارٍ التحقق…';}
  let timeoutId=null;
  try{
-  if(!window.isSecureContext||!globalThis.crypto?.subtle){if(out)out.textContent='تعذر تشغيل التحقق الآمن على هذا العنوان. افتح التطبيق من رابط HTTPS المنشور أو localhost.';return;}
+  // No Supabase, fetch, network status, or cloud query is used in this function.
+  if(!globalThis.crypto?.subtle)throw new Error('هذا المتصفح لا يوفر وحدة التحقق الآمن المحلية. افتح النسخة المثبتة من رابط HTTPS أو localhost.');
   const lock=readJson('alaseel_v46_offline_lock',{count:0,until:0});
   if(Number(lock.until)>Date.now()){if(out)out.textContent='تم إيقاف المحاولة مؤقتاً. حاول بعد '+Math.ceil((Number(lock.until)-Date.now())/60000)+' دقائق.';return;}
   const cred=getCred();
-  // Preserve the existing first-use bootstrap rule, but do not run a costly PBKDF2
-  // calculation before accepting the one-digit temporary code that was already allowed.
-  let valid=!!(cred?.mustChange && /^[1-9]$/.test(pass));
+  let valid=!!(cred?.mustChange&&/^[1-9]$/.test(pass));
   if(!valid){
    const verifyPromise=verifyLocal(pass,cred);
-   const timeoutPromise=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('استغرق التحقق المحلي أكثر من 12 ثانية. أعد المحاولة؛ لم يتم تغيير كلمة المرور أو حذف بياناتك.')),12000);});
-   valid=await Promise.race([verifyPromise,timeoutPromise]);
+   const cancelPromise=new Promise(resolve=>{v50OwnerCancelResolve=resolve;});
+   const timeoutPromise=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('استغرق التحقق المحلي أكثر من 12 ثانية. أعد المحاولة أو أغلق النافذة؛ لم يتم تغيير كلمة المرور.')),12000);});
+   const verificationResult=await Promise.race([verifyPromise,timeoutPromise,cancelPromise]);
+   if(verificationResult&&verificationResult.cancelled)return;
+   valid=!!verificationResult;
   }
+  if(!v50AttemptIsCurrent(attempt))return;
   if(!valid){
    const count=(Number(lock.count)||0)+1;
    const next=count>=5?{count:0,until:Date.now()+10*60*1000}:{count,until:0};
@@ -7777,16 +7820,16 @@ async function offlineLogin(e){
    return;
   }
   try{writeJson('alaseel_v46_offline_lock',{count:0,until:0});}catch(storageError){console.warn('Offline lock reset skipped because browser storage is full:',storageError);}
+  if(!v50AttemptIsCurrent(attempt))return;
   if(cred.mustChange){showLocalPasswordChange(true);return;}
   enterOfflineOwner();
  }catch(err){
-  console.error('V49 offline owner login failed:',err);
-  if(out)out.textContent=err.message||'تعذر التحقق من كلمة المرور المحلية.';
+  if(v50AttemptIsCurrent(attempt)&&out)out.textContent=err.message||'تعذر التحقق من كلمة المرور المحلية.';
+  console.warn('V50 offline owner verification:',err);
  }finally{
   if(timeoutId)clearTimeout(timeoutId);
-  if(form)form.dataset.busy='0';
-  const b=$('v45-offline-form')?.querySelector('button[type=submit]');
-  if(b){b.disabled=false;b.textContent='دخول على هذا الجهاز';}
+  if(v50AttemptIsCurrent(attempt))v50OwnerCancelResolve=null;
+  if(v50AttemptIsCurrent(attempt)&&submit&&submit.isConnected){submit.disabled=false;submit.textContent='دخول على هذا الجهاز';}
  }
 }
 function enterOfflineOwner(){
@@ -7919,12 +7962,14 @@ function renderSettings(){
   <button type="button" data-v46-settings-jump="profile" class="v46-settings-tab">الحساب والملف</button>
   <button type="button" data-v46-settings-jump="device" class="v46-settings-tab">أذونات الجهاز</button>
   <button type="button" data-v46-settings-jump="privacy" class="v46-settings-tab">الخصوصية والشروط</button>
+  <button type="button" data-v46-settings-jump="passkey" class="v46-settings-tab">البصمة</button>
   ${currentUser?.role==='owner'?'<button type="button" data-v46-settings-jump="security" class="v46-settings-tab">أمان المالك</button>':''}
  </nav>
  <section id="v46-settings-appearance" class="v46-settings-section"><h3>المظهر واللغة</h3><div class="v45-owner-badge">حجم الخط الحالي <b>${Math.round(size*100)}%</b><div style="display:flex;gap:8px;margin-top:8px"><button class="v45-btn" id="v45-font-down" type="button">تصغير الخط</button><button class="v45-btn v45-primary" id="v45-font-up" type="button">تكبير الخط</button></div></div><button class="v45-btn v45-primary" id="v45-language" type="button">تغيير اللغة / الترجمة</button></section>
  <section id="v46-settings-profile" class="v46-settings-section"><h3>الحساب والملف الشخصي</h3><div class="v45-owner-badge"><label>تغيير الاسم<input class="v45-field" id="v45-profile-name" value="${name}" maxlength="80"></label><button class="v45-btn v45-primary" id="v45-save-name" type="button">حفظ الاسم</button></div><button class="v45-btn" id="v45-photo" type="button">اختيار صورة شخصية أو فتح الكاميرا</button></section>
  <section id="v46-settings-device" class="v46-settings-section"><h3>أذونات الجهاز</h3><button class="v45-btn" id="v45-camera-permission" type="button">طلب إذن الكاميرا</button><button class="v45-btn" id="v45-notification-permission" type="button">إذن الإشعارات</button><p class="v45-note">يطلب التطبيق الإذن عند ضغط الزر فقط، ويمكنك تغييره من إعدادات المتصفح أو الهاتف.</p></section>
  <section id="v46-settings-privacy" class="v46-settings-section"><h3>الخصوصية والشروط والأحكام</h3><p class="v45-note">يمكنك فتح سياسة الخصوصية والشروط من هنا في أي وقت.</p><button class="v45-btn v45-primary" id="v46-open-policy" type="button">عرض سياسة الخصوصية والشروط</button></section>
+ <section id="v46-settings-passkey" class="v46-settings-section"><h3>الدخول بالبصمة ومفتاح المرور</h3><p class="v45-note" id="v50-passkey-status">يتم التحقق من دعم الجهاز والحساب.</p><button class="v45-btn v45-primary" id="v50-passkey-toggle" type="button" disabled>تفعيل الدخول بالبصمة</button><p class="v45-note">هذا الإعداد يخص الحساب المسجل حالياً فقط. عند إيقافه يختفي زر البصمة من صفحة الدخول. يحتاج التسجيل والدخول إلى اتصال HTTPS؛ الدخول المحلي دون إنترنت يبقى بكلمة المرور المحلية.</p></section>
  ${currentUser?.role==='owner'?`<section id="v46-settings-security" class="v46-settings-section"><h3>أمان المالك</h3><div class="v45-owner-badge"><b>كلمة مرور الدخول بدون إنترنت</b><p>يتم حفظ بصمة تحقق محمية على الجهاز، وتُزامن إلى حساب المالك بعد الدخول بالإنترنت إذا كانت قاعدة البيانات مهيأة.</p><button class="v45-btn v45-primary" id="v45-change-offline-password" type="button">تغيير كلمة سر الدخول بدون إنترنت</button><button class="v45-btn" id="v45-enable-push" type="button">تفعيل إشعارات الطلبات على هذا الجهاز</button></div></section>`:''}`;
  const navButtons=[...host.querySelectorAll('[data-v46-settings-jump]')];
  navButtons.forEach(b=>b.onclick=()=>{const target=$('v46-settings-'+b.dataset.v46SettingsJump);target?.scrollIntoView({behavior:'smooth',block:'start'});navButtons.forEach(x=>x.classList.toggle('active',x===b));});
@@ -7933,7 +7978,7 @@ function renderSettings(){
  $('v45-save-name').onclick=saveProfileName;installProfilePhoto();
  $('v45-camera-permission').onclick=requestCameraPermission;$('v45-notification-permission').onclick=requestNotificationPermission;
  $('v45-change-offline-password')?.addEventListener('click',()=>showLocalPasswordChange(false));$('v45-enable-push')?.addEventListener('click',enableOwnerPush);
- $('v46-open-policy').onclick=()=>{window.showPrivacyPolicyV21?.();};
+ $('v46-open-policy').onclick=()=>{window.showPrivacyPolicyV21?.();};v50InitPasskeySettings();
 }
 function changeFont(delta){let size=Number(localStorage.getItem('alaseel_font_scale_v45')||1);size=Math.min(1.35,Math.max(.85,Number((size+delta).toFixed(2))));localStorage.setItem('alaseel_font_scale_v45',String(size));document.documentElement.style.fontSize=(size*16)+'px';renderSettings();}
 async function saveProfileName(){const name=String($('v45-profile-name')?.value||'').trim();if(!name){alert('اكتب الاسم أولاً.');return;}try{currentUser=currentUser||{};currentUser.name=name;localStorage.setItem('almutamayiz_user_v9',JSON.stringify(currentUser));if(Array.isArray(customersDB)){const c=customersDB.find(x=>String(x.phone)===String(currentUser.phone));if(c){c.name=name;localStorage.setItem('almutamayiz_customers_v9',JSON.stringify(customersDB));}}$('sidebar-name').textContent=name;if(offlineOwnerMode||!navigator.onLine){writeJson('alaseel_v45_profile_name_pending',{name,updatedAt:new Date().toISOString()});alert('تم حفظ الاسم في جهازك، وسيتم مزامنته عند عودة الإنترنت.');return;}if(window.v45IsCloudOwner()){const {error}=await supabase.auth.updateUser({data:{full_name:name}});if(error)throw error;}else if(currentUser.role==='customer'&&currentUser.auth_user_id){const r=await supabase.from('customers').update({name}).eq('auth_user_id',currentUser.auth_user_id);if(r.error)throw r.error;}alert('تم حفظ الاسم بنجاح.');}catch(e){writeJson('alaseel_v45_profile_name_pending',{name,updatedAt:new Date().toISOString()});alert('تم حفظ الاسم على جهازك، وستتم محاولة مزامنته عند عودة الاتصال.');}}
@@ -7973,6 +8018,139 @@ function installTextScrubber(){scrubPublicTechnicalText();const old=window.switc
 window.v21RequireOwner=function(){const ok=currentUser?.role==='owner'&&(offlineOwnerMode||window.v45IsCloudOwner()||ownerVerifiedOriginal());if(!ok){alert('سجّل دخول المالك أولاً.');return false;}return true;};
 window.v24OwnerRequired=window.v21RequireOwner;
 window.v21OwnerIsVerified=()=>!!(offlineOwnerMode||window.v45IsCloudOwner()||ownerVerifiedOriginal());
+// V50 Passkeys: use Supabase Auth WebAuthn, with a per-user preference stored in Auth user_metadata.
+const V50_PASSKEY_PREFS_KEY='alaseel_passkey_prefs_v50';
+const V50_OWNER_UID='41bbb897-d36c-4d52-80c4-4057cb84ebd5';
+function v50PasskeyPrefs(){const local=readJson(V50_PASSKEY_PREFS_KEY,null);if(local&&typeof local==='object')return local;try{const session=JSON.parse(sessionStorage.getItem(V50_PASSKEY_PREFS_KEY)||'null');if(session&&typeof session==='object')return session;}catch(_){}return {};}
+function v50SavePasskeyPref(uid,role,enabled,identifiers=[]){
+ if(!uid)return;
+ const all=v50PasskeyPrefs();const old=all[String(uid)]||{};
+ const ids=[...(old.identifiers||[]),...identifiers].map(x=>String(x||'').trim().toLowerCase()).filter(Boolean);
+ all[String(uid)]={enabled:!!enabled,role:role==='owner'?'owner':'customer',identifiers:[...new Set(ids)],updatedAt:new Date().toISOString()};
+ let saved=false;try{writeJson(V50_PASSKEY_PREFS_KEY,all);saved=true;}catch(e){console.warn('V50 passkey preference local cache unavailable:',e);}try{sessionStorage.setItem(V50_PASSKEY_PREFS_KEY,JSON.stringify(all));saved=true;}catch(e){if(!saved)console.warn('V50 passkey preference session cache unavailable:',e);}
+}
+function v50RememberPasskeyIdentity(user,role,extra=[]){
+ if(!user?.id)return;
+ const ids=[user.email,user.phone,...extra].filter(Boolean);
+ const enabled=user.user_metadata?.alaseel_passkey_enabled===true;
+ v50SavePasskeyPref(user.id,role,enabled,ids);
+}
+function rememberPasskeyIdentity(user,role,extra=[]){v50RememberPasskeyIdentity(user,role,extra);}
+function v50PasskeyEnabledFor(role,identifier){
+ const id=String(identifier||'').trim().toLowerCase();if(!id)return false;
+ return Object.values(v50PasskeyPrefs()).some(x=>x&&x.enabled===true&&x.role===(role==='owner'?'owner':'customer')&&(x.identifiers||[]).includes(id));
+}
+function updateOwnerPasskeyButton(){const b=$('v50-owner-passkey');if(!b)return;const email=String($('v45-cloud-email')?.value||'').trim().toLowerCase();b.style.display=v50PasskeyEnabledFor('owner',email)?'block':'none';}
+function v50PasskeyEnvironment(){
+ if(!window.isSecureContext||location.protocol!=='https:')return 'الدخول بالبصمة يحتاج فتح التطبيق من HTTPS.';
+ if(location.hostname!=='falafel-app.vercel.app')return 'الدخول بالبصمة متاح على نطاق falafel-app.vercel.app الموثق فقط.';
+ if(!window.PublicKeyCredential||!navigator.credentials)return 'هذا المتصفح أو إصدار WebView لا يدعم Passkeys. استخدم Chrome المحدث أو كلمة المرور.';
+ if(!client||!supabase?.auth)return 'مكتبة Supabase غير جاهزة. استخدم كلمة المرور ثم أعد تحميل الصفحة.';
+ return '';
+}
+async function v50RunPasskeySignIn(){
+ const env=v50PasskeyEnvironment();if(env)throw new Error(env);
+ if(typeof supabase.auth.signInWithPasskey!=='function')throw new Error('مكتبة Supabase الحالية لا تدعم Passkeys. يلزم تحميل الإصدار 2.105.0 أو أحدث.');
+ const result=await v49WithTimeout(()=>supabase.auth.signInWithPasskey(),60000,'التحقق بالبصمة');
+ if(result.error)throw result.error;
+ const user=result.data?.user,session=result.data?.session;
+ if(!user?.id||!session?.access_token)throw new Error('لم تُرجع البصمة جلسة دخول صالحة.');
+ if(user.user_metadata?.alaseel_passkey_enabled!==true&&!Object.values(v50PasskeyPrefs()).some(x=>x?.enabled&&x.identifiers?.some(v=>v===String(user.email||user.phone||'').toLowerCase()))) {
+  try{await supabase.auth.signOut();}catch(_){}
+  throw new Error('هذا الحساب لم يفعّل الدخول بالبصمة من إعداداته. استخدم كلمة المرور ثم فعّلها.');
+ }
+ return result.data;
+}
+async function ownerPasskeyLogin(){
+ const b=$('v50-owner-passkey'),out=$('v45-cloud-status');const say=t=>{if(out)out.textContent=t;};
+ if(!navigator.onLine){say('الدخول بالبصمة يحتاج اتصالاً بالإنترنت. للدخول دون إنترنت استخدم كلمة المرور المحلية.');return;}
+ if(b){b.disabled=true;b.textContent='جارٍ التحقق بالبصمة…';}
+ try{
+  const data=await v50RunPasskeySignIn();
+  const check=await v49WithTimeout(()=>supabase.from('owner_access').select('id,email,role').eq('id',data.user.id).maybeSingle(),15000,'التحقق من صلاحية المالك');
+  if(check.error)throw check.error;
+  const row=check.data;
+  if(!row||String(row.id)!==String(data.user.id)||!['مالك','owner'].includes(String(row.role||'').trim().toLowerCase())){await supabase.auth.signOut();throw new Error('البصمة تعرّفت على حساب لا يملك صلاحية المالك.');}
+  const email=String(data.user.email||row.email||'').trim().toLowerCase();
+  cloudUser=data.user;cloudSession=data.session;offlineOwnerMode=false;window.v45OfflineOwnerMode=false;
+  currentUser={name:data.user.user_metadata?.full_name||'إدارة المتميز الأصيل',email,phone:'734620405',role:'owner',auth_user_id:data.user.id,profilePic:''};window.currentUser=currentUser;
+  v50RememberPasskeyIdentity(data.user,'owner',['almotamayizalaseel@gmail.com','734620405']);
+  try{localStorage.setItem(OWNER_UID_KEY,data.user.id);localStorage.setItem('almutamayiz_user_v9',JSON.stringify(currentUser));}catch(_){}
+  try{window.v37AdoptOwnerSession?.({...data.session,user:data.user},Date.now()+12*60*60*1000);window.applyUserSession?.();}catch(_){}
+  closeOwner();try{window.switchTab?.('owner-dashboard');}catch(_){}
+  document.dispatchEvent(new CustomEvent('v46-owner-ready',{detail:{user:data.user,passkey:true}}));
+  setTimeout(()=>{restoreCloudCredential(data.user.id).catch(()=>{});window.loadOwnerCloudDataV21?.().catch?.(()=>{});ensureOwnerTools();},0);
+ }catch(err){console.warn('V50 owner passkey sign-in:',err);say(err.message||'تعذر الدخول بالبصمة.');}
+ finally{if(b&&b.isConnected){b.disabled=false;b.textContent='🔐 الدخول بالبصمة';}updateOwnerPasskeyButton();}
+}
+async function customerPasskeyLogin(){
+ const b=$('v50-customer-passkey'),status=$('v50-customer-passkey-status');
+ const show=m=>{if(status)status.textContent=m;else alert(m);};
+ if(!navigator.onLine){show('الدخول بالبصمة يحتاج اتصالاً بالإنترنت.');return;}
+ if(b){b.disabled=true;b.textContent='جارٍ التحقق بالبصمة…';}
+ try{
+  const data=await v50RunPasskeySignIn();
+  const access=await v49WithTimeout(()=>supabase.from('owner_access').select('id,role').eq('id',data.user.id).maybeSingle(),15000,'التحقق من نوع الحساب');
+  if(access.error)throw access.error;
+  if(access.data&&['مالك','owner'].includes(String(access.data.role||'').trim().toLowerCase())){await supabase.auth.signOut();throw new Error('هذا حساب المالك. استخدم صفحة دخول المالك.');}
+  const customer=await v49WithTimeout(()=>authCustomerProfile(data.user,data.user.email||data.user.phone||'',null),15000,'تحميل ملف العميل');
+  v50RememberPasskeyIdentity(data.user,'customer',[customer.phone,customer.email]);
+  show('تم تسجيل الدخول بالبصمة بنجاح.');
+ }catch(err){console.warn('V50 customer passkey sign-in:',err);show(err.message||'تعذر تسجيل الدخول بالبصمة.');}
+ finally{if(b&&b.isConnected){b.disabled=false;b.textContent='🔐 الدخول بالبصمة';}v50UpdateCustomerPasskeyButton();}
+}
+function v50InstallCustomerPasskeyButton(){
+ const tab=$('tab-auth');if(!tab)return;
+ let b=$('v50-customer-passkey');
+ const normal=tab.querySelector('button[onclick="submitAuth()"]');if(!normal)return;
+ if(!b){b=document.createElement('button');b.id='v50-customer-passkey';b.type='button';b.className='w-full border border-amber-400/60 text-amber-200 py-3 rounded-xl font-black text-sm';b.textContent='🔐 الدخول بالبصمة';b.style.display='none';normal.insertAdjacentElement('afterend',b);b.onclick=customerPasskeyLogin;}
+ if(!$('v50-customer-passkey-status')){const p=document.createElement('p');p.id='v50-customer-passkey-status';p.className='text-xs text-amber-200 text-center';b.insertAdjacentElement('afterend',p);}
+ const phone=$('auth-phone');if(phone&&!phone.dataset.v50PasskeyBound){phone.dataset.v50PasskeyBound='1';phone.addEventListener('input',v50UpdateCustomerPasskeyButton);}
+ const email=$('v45-customer-email');if(email&&!email.dataset.v50PasskeyBound){email.dataset.v50PasskeyBound='1';email.addEventListener('input',v50UpdateCustomerPasskeyButton);}
+ v50UpdateCustomerPasskeyButton();
+}
+function v50UpdateCustomerPasskeyButton(){const b=$('v50-customer-passkey');if(!b)return;const phone=String($('auth-phone')?.value||'').trim().toLowerCase(),email=String($('v45-customer-email')?.value||'').trim().toLowerCase();b.style.display=(v50PasskeyEnabledFor('customer',phone)||v50PasskeyEnabledFor('customer',email))?'block':'none';}
+async function v50InitPasskeySettings(){
+ const status=$('v50-passkey-status'),button=$('v50-passkey-toggle');if(!status||!button)return;
+ button.disabled=true;status.textContent='جارٍ التحقق من جلسة الحساب…';
+ try{
+  if(offlineOwnerMode||!currentUser?.auth_user_id)throw new Error('إعداد البصمة مرتبط بحساب سحابي مسجل. سجّل دخولك بحسابك السحابي أولاً؛ الدخول المحلي دون إنترنت يبقى بكلمة المرور المحلية.');
+  if(!client||!navigator.onLine||typeof supabase.auth?.getUser!=='function')throw new Error('تحتاج إدارة البصمة إلى اتصال بالإنترنت.');
+  const result=await v49WithTimeout(()=>supabase.auth.getUser(),15000,'التحقق من الحساب');if(result.error)throw result.error;
+  const user=result.data?.user;if(!user?.id)throw new Error('لا توجد جلسة سحابية نشطة لهذا الحساب. سجّل الدخول بكلمة المرور أولاً.');
+  const expectedId=String(currentUser?.auth_user_id||cloudUser?.id||'');
+  if(expectedId&&expectedId!==String(user.id))throw new Error('الجلسة السحابية لا تطابق الحساب المفتوح. أعد تسجيل الدخول بالحساب الصحيح.');
+  const enabled=user.user_metadata?.alaseel_passkey_enabled===true;
+  v50SavePasskeyPref(user.id,currentUser?.role==='owner'?'owner':'customer',enabled,[user.email,user.phone,currentUser?.phone,currentUser?.email,...(currentUser?.role==='owner'?['almotamayizalaseel@gmail.com','734620405']:[])]);
+  button.disabled=false;button.textContent=enabled?'إيقاف الدخول بالبصمة':'تفعيل الدخول بالبصمة';
+  status.textContent=enabled?'الدخول بالبصمة مفعّل لهذا الحساب على هذا التطبيق.':'الدخول بالبصمة متوقف لهذا الحساب. يمكنك تفعيله لتسجيل مفتاح مرور جديد.';
+  button.dataset.enabled=enabled?'1':'0';button.onclick=v50TogglePasskey;
+ }catch(err){button.disabled=true;button.textContent='تفعيل الدخول بالبصمة';status.textContent=err.message||'تعذر تحميل إعداد البصمة.';}
+}
+async function v50TogglePasskey(){
+ const button=$('v50-passkey-toggle'),status=$('v50-passkey-status');if(!button||!status)return;
+ const currently=button.dataset.enabled==='1';button.disabled=true;status.textContent=currently?'جارٍ إيقاف خيار الدخول بالبصمة…':'جارٍ تجهيز تسجيل البصمة…';
+ try{
+  if(!navigator.onLine||!client)throw new Error('تحتاج هذه العملية إلى اتصال سحابي.');
+  if(offlineOwnerMode||!currentUser?.auth_user_id)throw new Error('سجّل الدخول بالحساب السحابي أولاً.');
+  const who=await v49WithTimeout(()=>supabase.auth.getUser(),15000,'التحقق من الحساب');if(who.error)throw who.error;const user=who.data?.user;if(!user?.id||String(user.id)!==String(currentUser.auth_user_id))throw new Error('جلسة الحساب غير مطابقة. أعد تسجيل الدخول.');
+  if(currently){
+   const upd=await supabase.auth.updateUser({data:{alaseel_passkey_enabled:false}});if(upd.error)throw upd.error;
+   v50SavePasskeyPref(user.id,currentUser?.role==='owner'?'owner':'customer',false,[user.email,user.phone,currentUser?.phone,currentUser?.email,...(currentUser?.role==='owner'?['almotamayizalaseel@gmail.com','734620405']:[])]);
+   status.textContent='تم إيقاف خيار البصمة لهذا الحساب، واختفى زرها من صفحة الدخول. مفتاح المرور المسجل لا يُحذف من مدير كلمات المرور.';
+  }else{
+   const env=v50PasskeyEnvironment();if(env)throw new Error(env);
+   if(typeof supabase.auth.registerPasskey!=='function')throw new Error('مكتبة Supabase لا تدعم تسجيل Passkey. تحقق من تحميل 2.105.0 أو أحدث.');
+   let alreadyRegistered=false;try{if(typeof supabase.auth.passkey?.list==='function'){const listed=await v49WithTimeout(()=>supabase.auth.passkey.list(),15000,'فحص مفاتيح المرور');if(listed.error)throw listed.error;alreadyRegistered=Array.isArray(listed.data)&&listed.data.length>0;}}catch(listErr){console.warn('V50 passkey list not available; registration will be attempted:',listErr);}
+   if(!alreadyRegistered){const reg=await v49WithTimeout(()=>supabase.auth.registerPasskey(),60000,'تسجيل البصمة');if(reg.error)throw reg.error;}
+   const upd=await v49WithTimeout(()=>supabase.auth.updateUser({data:{alaseel_passkey_enabled:true}}),15000,'حفظ تفضيل البصمة');if(upd.error)throw new Error((alreadyRegistered?'تم العثور على مفتاح مرور، لكن تعذر تفعيل الخيار: ':'تم تسجيل مفتاح المرور، لكن تعذر حفظ تفضيل التفعيل في الحساب: ')+upd.error.message);
+   const role=currentUser?.role==='owner'?'owner':'customer';v50SavePasskeyPref(user.id,role,true,[user.email,user.phone,currentUser?.phone,currentUser?.email,...(role==='owner'?['almotamayizalaseel@gmail.com','734620405']:[])]);
+   status.textContent='تم تسجيل مفتاح المرور وتفعيل زر الدخول بالبصمة لهذا الحساب.';
+  }
+  await v50InitPasskeySettings();updateOwnerPasskeyButton();v50UpdateCustomerPasskeyButton();
+ }catch(err){console.warn('V50 passkey settings:',err);status.textContent=err.message||'تعذر تعديل إعداد البصمة.';button.disabled=false;}
+}
+
 // Customer email registration uses Supabase Auth only when an optional email is supplied.
 // Legacy phone-only accounts keep their existing local/offline sign-in path.
 async function authCustomerProfile(user,identifier,fallback){
@@ -7980,7 +8158,7 @@ async function authCustomerProfile(user,identifier,fallback){
  try{const r=await supabase.rpc('v45_get_customer_profile');if(r.error)throw r.error;row=Array.isArray(r.data)?(r.data[0]||null):(r.data||null);}catch(e){if(!fallback)throw e;}
  const phone=String(row?.phone||fallback?.phone||user.user_metadata?.phone||identifier||'');
  if(!row&&!fallback)throw new Error('لم يتم العثور على ملف العميل المرتبط بالبريد.');
- const customer={...(fallback||{}),...(row||{}),name:row?.name||fallback?.name||user.user_metadata?.name||'عميل',phone,email:user.email||fallback?.email||'',auth_user_id:user.id,role:'customer',cloudAccount:true,points:Number(row?.points_balance??fallback?.points??0)};
+ const customer={...(fallback||{}),...(row||{}),name:row?.name||fallback?.name||user.user_metadata?.name||'عميل',phone,email:user.email||fallback?.email||'',auth_user_id:user.id,role:'customer',cloudAccount:true,points:Number(row?.points_balance??fallback?.points??0)};v50RememberPasskeyIdentity(user,'customer',[phone,user.email]);
  if(['suspended','disabled','deleted'].includes(customer.account_status)){await supabase.auth.signOut();throw new Error('الحساب موقوف. تواصل مع إدارة المطعم.');}
  if(Array.isArray(customersDB)){const i=customersDB.findIndex(c=>String(c.phone)===phone);if(i>=0)customersDB[i]={...customersDB[i],...customer};else customersDB.push(customer);localStorage.setItem('almutamayiz_customers_v9',JSON.stringify(customersDB));}
  const safe={...customer};delete safe.passwordHash;delete safe.passwordSalt;delete safe.password;
@@ -7995,9 +8173,9 @@ async function tryCustomerAuthLogin(identifier,password){
  if(!email)return false;
  const {data,error}=await supabase.auth.signInWithPassword({email,password});
  if(error||!data?.user){alert('رقم الهاتف أو البريد أو كلمة المرور غير صحيحة.');return true;}
- const owner=await supabase.from('owner_access').select('email,role').eq('email',String(data.user.email||'').trim().toLowerCase()).eq('role','مالك').maybeSingle();
+ const owner=await supabase.from('owner_access').select('id,email,role').eq('id',String(data.user.id)).maybeSingle();
  if(owner.error){await supabase.auth.signOut();alert('تعذر التحقق من نوع الحساب حالياً. حاول مرة أخرى أو تواصل مع الإدارة.');return true;}
- if(owner.data){await supabase.auth.signOut();alert('هذا حساب إدارة. استخدم الدخول الخاص بالمالك.');return true;}
+ if(owner.data&&['مالك','owner'].includes(String(owner.data.role||'').trim().toLowerCase())){await supabase.auth.signOut();alert('هذا حساب إدارة. استخدم الدخول الخاص بالمالك.');return true;}
  try{await authCustomerProfile(data.user,identifier,local);}catch(e){await supabase.auth.signOut();alert(e.message||'تعذر تحميل بيانات الحساب.');return true;}
  alert('تم تسجيل الدخول بنجاح.');return true;
 }
@@ -8038,18 +8216,21 @@ function installCustomerAuthBridge(){
 function ensureRecoveryPasswordModal(){let m=$('v45-auth-recovery-overlay');if(m)return m;m=document.createElement('div');m.id='v45-auth-recovery-overlay';m.style.cssText='position:fixed;inset:0;z-index:60000;background:#000d;display:none;align-items:center;justify-content:center;padding:14px;direction:rtl';m.innerHTML=`<section class="v45-panel"><h3 class="v45-title">تعيين كلمة مرور جديدة</h3><input class="v45-field" type="password" id="v45-auth-new-pass" placeholder="كلمة المرور الجديدة"><input class="v45-field" type="password" id="v45-auth-new-pass2" placeholder="تأكيد كلمة المرور الجديدة"><p class="v45-note" id="v45-auth-new-status"></p><button class="v45-btn v45-primary" id="v45-auth-new-save" type="button">حفظ كلمة المرور</button></section>`;document.body.appendChild(m);$('v45-auth-new-save').onclick=async()=>{const a=String($('v45-auth-new-pass').value||''),b=String($('v45-auth-new-pass2').value||''),out=$('v45-auth-new-status');if(!a){out.textContent='اكتب كلمة مرور جديدة.';return;}if(a!==b){out.textContent='كلمتا المرور غير متطابقتين.';return;}try{const {error}=await supabase.auth.updateUser({password:a});if(error)throw error;out.textContent='تم تحديث كلمة المرور. يمكنك تسجيل الدخول بها الآن.';setTimeout(()=>{m.style.display='none';},1200);}catch(e){out.textContent=e.message||'تعذر تحديث كلمة المرور.';}};return m;}
 function bindAuthRecoveryEvent(){if(!client||window.__v45RecoveryListener)return;window.__v45RecoveryListener=true;supabase.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){const m=ensureRecoveryPasswordModal();m.style.display='flex';}});}
 async function flushPendingMetrics(){if(!client||!navigator.onLine)return;const q=readJson('alaseel_v45_metrics_pending',[]);if(!q.length)return;const rest=[];for(const item of q){try{const {error}=await supabase.rpc('v45_record_traffic',{p_metric:item.metric,p_audience:item.audience});if(error)throw error;}catch(_){rest.push(item);}}nativeSetItem.call(localStorage,'alaseel_v45_metrics_pending',JSON.stringify(rest));}
-async function resumeCloudSessionAndFlush(){if(!client||!navigator.onLine)return;try{const {data}=await supabase.auth.getSession();const session=data?.session;if(!session?.access_token)return;const user=session.user|| (await supabase.auth.getUser()).data?.user;if(!user?.id)return;const owner=await supabase.from('owner_access').select('id,email,role').eq('email',String(user.email||'').trim().toLowerCase()).eq('role','مالك').maybeSingle();if(owner.error||!owner.data)return;cloudUser=user;cloudSession=session;offlineOwnerMode=false;window.v45OfflineOwnerMode=false;try{sessionStorage.removeItem('v45_offline_owner_active');}catch(_){}localStorage.setItem(OWNER_UID_KEY,user.id);await restoreCloudCredential(user.id);await pushCloudCredential(user.id,getCred()).catch(()=>{});await flushOfflineChanges();await flushPendingMetrics();}catch(e){console.warn('V45 automatic cloud resumption pending:',e.message);}}
+async function resumeCloudSessionAndFlush(){if(!client||!navigator.onLine)return;try{const {data}=await supabase.auth.getSession();const session=data?.session;if(!session?.access_token)return;const user=session.user|| (await supabase.auth.getUser()).data?.user;if(!user?.id)return;const owner=await supabase.from('owner_access').select('id,email,role').eq('id',String(user.id)).maybeSingle();if(owner.error||!owner.data||!['مالك','owner'].includes(String(owner.data.role||'').trim().toLowerCase()))return;cloudUser=user;cloudSession=session;offlineOwnerMode=false;window.v45OfflineOwnerMode=false;try{sessionStorage.removeItem('v45_offline_owner_active');}catch(_){}localStorage.setItem(OWNER_UID_KEY,user.id);await restoreCloudCredential(user.id);await pushCloudCredential(user.id,getCred()).catch(()=>{});await flushOfflineChanges();await flushPendingMetrics();}catch(e){console.warn('V45 automatic cloud resumption pending:',e.message);}}
 function installOrderMetrics(){const old=window.confirmOrderV21;if(typeof old!=='function'||old.__v45Metrics)return;const wrap=function(){const before=Array.isArray(ordersDB)?ordersDB.length:0;const result=old.apply(this,arguments);setTimeout(()=>{if(Array.isArray(ordersDB)&&ordersDB.length>=before){const last=ordersDB[ordersDB.length-1];if(last?.id)recordOrderMetric(last.id);}},300);return result;};wrap.__v45Metrics=true;window.confirmOrderV21=wrap;}
 function installProfilePhoto(){const b=$('v45-photo');if(!b||b.dataset.v45Photo)return;b.dataset.v45Photo='1';b.onclick=()=>{const input=document.createElement('input');input.type='file';input.accept='image/*';input.setAttribute('capture','user');input.onchange=async()=>{const f=input.files?.[0];if(!f)return;try{const compressed=await compressImage(f,1000,.78);const data=await fileAsDataUrl(compressed);currentUser=currentUser||{};currentUser.profilePic=data;localStorage.setItem('almutamayiz_user_v9',JSON.stringify(currentUser));const c=Array.isArray(customersDB)?customersDB.find(x=>String(x.phone)===String(currentUser.phone)):null;if(c){c.profilePic=data;localStorage.setItem('almutamayiz_customers_v9',JSON.stringify(customersDB));}window.applyUserSession?.();alert('تم حفظ الصورة الشخصية على هذا الجهاز.');}catch(e){alert('تعذر حفظ الصورة: '+e.message);}};input.click();};}
 
 function hideLegacyOwnerLogin(){['owner-supabase-email-v21','owner-second-code-v21','owner-new-second-code-v21'].forEach(id=>{const el=$(id)?.closest('.v21-section');if(el)el.style.display='none';});const old=$('v37-owner-modal');if(old)old.style.display='none';}
 
 function bindTenTap(){const old=$('header-logo-img');if(!old||old.dataset.v45Tap)return;const logo=old.cloneNode(true);logo.removeAttribute('data-v37-tentap');logo.dataset.v45Tap='1';old.replaceWith(logo);let count=0,timer=null;logo.title='اضغط على الشعار عشر مرات متتابعة';logo.addEventListener('click',()=>{count++;clearTimeout(timer);timer=setTimeout(()=>count=0,2600);if(count>=10){count=0;clearTimeout(timer);showChooser();}});}
-function boot(){hideLegacyOwnerLogin();bindTenTap();addSettingsButton();bindEmailRecovery();window.v45CustomerEmailMode=()=>{const wrap=$('v45-customer-email-wrap');if(wrap)wrap.classList.toggle('hidden',authMode!=='register');};if(typeof window.setAuthMode==='function'&&!window.setAuthMode.__v45Mode){const oldMode=window.setAuthMode;window.setAuthMode=function(mode){const result=oldMode.apply(this,arguments);const hiddenEmail=$('auth-email'),optionalEmail=$('v45-customer-email');if(hiddenEmail)hiddenEmail.required=false;if(optionalEmail)optionalEmail.required=false;window.v45CustomerEmailMode();return result;};window.setAuthMode.__v45Mode=true;}window.v45CustomerEmailMode();if($('auth-email'))$('auth-email').required=false;if($('v45-customer-email'))$('v45-customer-email').required=false;installCustomerAuthBridge();bindAuthRecoveryEvent();installOrderMetrics();resumeCloudSessionAndFlush();const fs=Number(localStorage.getItem('alaseel_font_scale_v45')||1);document.documentElement.style.fontSize=(fs*16)+'px';if(!sessionStorage.getItem(VISIT_KEY))trackVisit();ensureOwnerTools();installTextScrubber();}
+function boot(){hideLegacyOwnerLogin();bindTenTap();addSettingsButton();bindEmailRecovery();window.v45CustomerEmailMode=()=>{const wrap=$('v45-customer-email-wrap');if(wrap)wrap.classList.toggle('hidden',authMode!=='register');};if(typeof window.setAuthMode==='function'&&!window.setAuthMode.__v45Mode){const oldMode=window.setAuthMode;window.setAuthMode=function(mode){const result=oldMode.apply(this,arguments);const hiddenEmail=$('auth-email'),optionalEmail=$('v45-customer-email');if(hiddenEmail)hiddenEmail.required=false;if(optionalEmail)optionalEmail.required=false;window.v45CustomerEmailMode();return result;};window.setAuthMode.__v45Mode=true;}window.v45CustomerEmailMode();if($('auth-email'))$('auth-email').required=false;if($('v45-customer-email'))$('v45-customer-email').required=false;installCustomerAuthBridge();v50InstallCustomerPasskeyButton();bindAuthRecoveryEvent();installOrderMetrics();resumeCloudSessionAndFlush();const fs=Number(localStorage.getItem('alaseel_font_scale_v45')||1);document.documentElement.style.fontSize=(fs*16)+'px';if(!sessionStorage.getItem(VISIT_KEY))trackVisit();ensureOwnerTools();installTextScrubber();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
-window.addEventListener('load',()=>{bindTenTap();addSettingsButton();bindEmailRecovery();ensureOwnerTools();});
+window.addEventListener('load',()=>{bindTenTap();addSettingsButton();bindEmailRecovery();v50InstallCustomerPasskeyButton();ensureOwnerTools();});
 setInterval(()=>{addSettingsButton();bindEmailRecovery();if(currentUser?.role==='owner')ensureOwnerTools();if(!offlineOwnerMode&&navigator.onLine&&(Object.keys(readJson(QUEUE_KEY,{})).length||readJson('alaseel_v45_metrics_pending',[]).length))resumeCloudSessionAndFlush();if(!offlineOwnerMode&&navigator.onLine&&currentUser?.role==='owner')flushOfflineChanges().catch(()=>{});if(currentUser?.role!=='owner')scrubPublicTechnicalText();},5000);
 setInterval(()=>{if(navigator.onLine&&(offlineOwnerMode||Object.keys(readJson(QUEUE_KEY,{})).length||readJson('alaseel_v45_metrics_pending',[]).length))resumeCloudSessionAndFlush();},30000);
+// Register the offline app shell only on HTTPS. This is deliberately non-blocking.
+function v50RegisterAppShellWorker(){if(!('serviceWorker'in navigator)||!window.isSecureContext||location.protocol!=='https:')return;const host=location.hostname;if(!(host==='falafel-app.vercel.app'||host.endsWith('.vercel.app')))return;navigator.serviceWorker.register('/app-shell-sw.js',{scope:'/'}).then(reg=>{if(reg.update)reg.update().catch(()=>{});}).catch(err=>console.warn('V50 offline shell registration postponed:',err));}
+if(document.readyState==='complete')setTimeout(v50RegisterAppShellWorker,250);else window.addEventListener('load',()=>setTimeout(v50RegisterAppShellWorker,250),{once:true});
 })();
 </script>
 <style id="v46-professional-ux-style">
@@ -8154,7 +8335,7 @@ async function getMessaging(){
   if(!('serviceWorker' in navigator) || !('Notification' in window))throw new Error('هذا المتصفح لا يدعم إشعارات الويب.');
   let app;
   try{app=window.firebase.app(FIREBASE_APP_NAME);}catch(_){app=window.firebase.initializeApp(window.ALASEEL_FIREBASE_CONFIG,FIREBASE_APP_NAME);}
-  const reg=await navigator.serviceWorker.register('/firebase-messaging-sw.js',{scope:'/'});
+  const reg=await navigator.serviceWorker.register('/firebase-messaging-sw.js',{scope:'/fcm/'});
   if(!fcmMessaging)fcmMessaging=window.firebase.messaging(app);
   if(!window.__v46ForegroundBound){
     window.__v46ForegroundBound=true;
@@ -8905,7 +9086,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 <script id="v48-release-payment-owner-fixes">
 (function(){
 'use strict';
-const APP_VERSION='49.0-web';
+const APP_VERSION='50.0-web';
 const $=id=>document.getElementById(id);
 window.v48IsCashOnDelivery=function(value){
  const v=String(value||'').normalize('NFKC').replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
