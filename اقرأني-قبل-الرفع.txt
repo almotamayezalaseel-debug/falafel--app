@@ -1,0 +1,20 @@
+حزمة Preview فقط — R8.3
+
+المستودع: almotamayezalaseel-debug/falafel--app
+الفرع المطلوب: preview/r8.3-realtime-push-passkey
+القاعدة: main
+
+الملفات الموجودة هنا خمسة فقط:
+1) index.html — استبدال الملف الموجود في جذر الموقع.
+2) app-shell-sw.js — استبدال الملف الموجود في جذر الموقع.
+3) V54_CUSTOMER_PHONE_AUTH_RUNTIME.js — استبدال الملف الموجود في جذر الموقع.
+4) APP_ORDER_REALTIME_SYNC_V1.js — إضافة ملف جديد في جذر الموقع.
+5) APP_PUSH_ONBOARDING_V1.js — إضافة ملف جديد في جذر الموقع.
+
+لا تحذف أو تعِد تسمية أي ملف آخر في المستودع.
+لا ترفع مجلد docs أو migrations أو supabase من الحزمة الكاملة إلى فرع الموقع.
+لا ترفع التعديلات إلى main، ولا تدمج فرع Preview، ولا تغيّر إعدادات Cloudflare الإنتاجية.
+بعد حفظ Commit على الفرع التجريبي فقط، افحص Cloudflare Pages > Deployments للحصول على رابط Preview.
+
+مهم: رفع ملفات الواجهة لا ينشر وظيفة إرسال الإشعارات على Supabase ولا يفعّل الإرسال الحقيقي.
+كما أن Passkeys على نطاق Preview تحتاج إعدادًا منفصلًا بعد معرفة رابط Preview ومراجعته.
