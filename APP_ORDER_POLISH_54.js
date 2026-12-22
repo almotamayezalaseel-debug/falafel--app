@@ -1,5 +1,5 @@
 /* Al-Mutamayiz Al-Aseel — item customization, free flavors, and on-request pricing polish.
- * 54.1 preview. Free add-ons are validated by Supabase on order creation.
+ * 54.9.4 P10.2. Free add-ons are validated by Supabase on order creation.
  * Customer-entered amounts are proposals only; owner confirmation remains required.
  */
 (function installOrderPolish(root, doc) {
@@ -7,15 +7,17 @@
   if (!root || !doc || root.__ASEEL_ORDER_POLISH_54__) return;
 
   const state = root.__ASEEL_ORDER_POLISH_54__ = {
-    version: '54.8.2',
+    version: '54.9.4-p5.1-falafel-salad-only',
     status: 'initializing',
     freeAddons: [],
     selectedFree: new Set(),
-    lastError: null
+    lastError: null,
+    commitBusy: false,
+    commitLockUntil: 0
   };
   const FREE_FALLBACK = [
     'سحاوق عدني', 'بسباس حيمي', 'بسباس مكسيكي (سبايسي)', 'كاتشب', 'شطة',
-    'مايونيز (ثومية)', 'بهارات', 'كمون', 'ملح', 'بسباس أحمر (بارد)', 'صوص'
+    'مايونيز (ثومية)', 'بهارات', 'كمون', 'ملح', 'بسباس أحمر (بارد)', 'صوص', 'سلطة'
   ];
   // The server validates these legacy base-flavor names in create_order_core_v52.
   // The live flavors table may be empty; keep these established options available.
@@ -53,9 +55,11 @@
         .order('sort_order', { ascending: true }).limit(50);
       if (error) throw error;
       if (!Array.isArray(data)) throw new Error('free_addons_invalid_response');
+      const seenNames = new Set();
       state.freeAddons = data
         .filter(row => row && row.is_active === true && row.addon_group === 'free' && Number(row.price) === 0 && String(row.name || '').trim())
-        .map(row => ({ id: row.id, name: String(row.name).trim(), price: 0, sort_order: Number(row.sort_order) || 0 }));
+        .map(row => ({ id: row.id, name: String(row.name).trim(), price: 0, sort_order: Number(row.sort_order) || 0 }))
+        .filter(row => { const key = row.name.normalize('NFKC').trim().toLocaleLowerCase(); if (seenNames.has(key)) return false; seenNames.add(key); return true; });
       if (!state.freeAddons.length) throw new Error('no_active_free_addons');
       state.lastError = '';
       state.status = 'ready-cloud';
@@ -70,14 +74,50 @@
     return state.freeAddons;
   }
 
+  function eligibleFreeAddons(item) {
+    const category = String(item?.category || item?.category_name || '').toLowerCase();
+    const name = String(item?.name || '');
+    const description = String(item?.description || '');
+    const text = `${name} ${description}`;
+    const isRamadan = category === 'ramadan-day' || /سمبوس|سامبوس|عصير ليمون|عصر فواكه|رمضان/.test(text);
+    const isDrink = /drink|beverage|مشروب|عصير|ليمون|شاهي|شاي|قلاصات شاهي|قلاص شاهي|قهوة|ماء|tea|coffee|juice/i.test(`${category} ${text}`);
+    const isCheeseOnly = /جبن\s*مثلث|جبنة\s*مثلث|مثلث.*جبن/.test(text);
+    if (isRamadan || isDrink || isCheeseOnly) return [];
+    const isEgg = /egg|بيض/.test(`${category} ${text}`);
+    const isFalafelItem = /فلافل|falafel/i.test(text);
+    const isFalafelSandwich = isFalafelItem && /سندوتش|ساندوتش|سندويتش|ساندويتش|sandwich/i.test(text);
+    const isFalafelPlate = isFalafelItem && /صحن|طبق|plate|dish/i.test(text);
+    const freeSaladAllowed = isFalafelSandwich || isFalafelPlate;
+    let eligible = state.freeAddons.filter(row => {
+      const addonName = String(row?.name || '').normalize('NFKC').trim();
+      if (/سلطة|سلطه/.test(addonName)) return freeSaladAllowed;
+      return true;
+    });
+    if (isEgg) eligible = eligible.filter(row => /بسباس|شطة|ملح|بهارات/.test(row.name));
+    return eligible;
+  }
   function renderFreeOptions() {
     const box = $('v41-item-station-options');
     if (!box) return;
+    const item = currentItem();
+    const allowed = eligibleFreeAddons(item);
+    const section = $('v41-item-station');
+    if (!allowed.length) {
+      state.selectedFree.clear();
+      if (section) section.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    if (section) section.hidden = false;
+    const allowedNames = new Set(allowed.map(row => row.name));
+    [...state.selectedFree].forEach(name => { if (!allowedNames.has(name)) state.selectedFree.delete(name); });
     if (!state.freeAddons.length) {
       box.innerHTML = '<p class="text-xs text-amber-200" role="status">لا توجد إضافات مجانية نشطة حالياً. يمكنك متابعة الطلب دون اختيار إضافات.</p>';
       return;
     }
-    const nextMarkup = state.freeAddons.map(row => {
+    const seen = new Set();
+    const uniqueRows = allowed.filter(row => { const key = String(row.name || '').normalize('NFKC').trim().toLocaleLowerCase(); if (!key || seen.has(key)) return false; seen.add(key); return true; });
+    const nextMarkup = uniqueRows.map(row => {
       const selected = state.selectedFree.has(String(row.name));
       return `<button type="button" class="v41-station-chip ${selected ? 'selected' : ''}" data-v55-free-option="${esc(row.name)}" aria-pressed="${selected ? 'true' : 'false'}">${selected ? '✓ ' : ''}${esc(row.name)}</button>`;
     }).join('');
@@ -85,9 +125,10 @@
     // the selected state changed. This prevents an observer/render feedback loop.
     if (box.innerHTML !== nextMarkup) box.innerHTML = nextMarkup;
     const status = $('v41-free-addon-status');
-    if (status) status.textContent = state.status === 'ready-cloud'
-      ? `تم تحميل ${state.freeAddons.length} إضافة مجانية.`
+    const nextStatus = state.status === 'ready-cloud'
+      ? `تم تحميل ${allowed.length} إضافة مناسبة لهذا الصنف.`
       : (state.status === 'ready-local-fallback' ? 'تظهر القائمة المحفوظة على الجهاز؛ ستتحدث من السحابة عند توفر الاتصال.' : 'يتم تجهيز قائمة الإضافات…');
+    if (status && status.textContent !== nextStatus) status.textContent = nextStatus;
     box.querySelectorAll('[data-v55-free-option]').forEach(button => {
       if (button.dataset.v55FreeBound === '1') return;
       button.dataset.v55FreeBound = '1';
@@ -100,7 +141,7 @@
     });
     const all = $('v41-station-all');
     const none = $('v41-station-none');
-    if (all) all.onclick = () => { state.selectedFree = new Set(state.freeAddons.map(row => row.name)); renderFreeOptions(); };
+    if (all) all.onclick = () => { state.selectedFree = new Set(eligibleFreeAddons(currentItem()).map(row => row.name)); renderFreeOptions(); };
     if (none) none.onclick = () => { state.selectedFree.clear(); renderFreeOptions(); };
   }
 
@@ -249,8 +290,10 @@
     const original = root.v22CommitItem;
     if (typeof original !== 'function' || original.__v54OrderCommitWrapped) return;
     const wrapped = function () {
+      if (state.commitBusy || Date.now() < state.commitLockUntil) return false;
       const config = custom();
       const item = config?.item || null;
+      if (!item) return false;
       const rule = priceRule(item);
       const isOnRequest = rule.enabled;
       let proposed = null;
@@ -270,25 +313,34 @@
         price: Math.max(0, Number(config.selectedFlavor.price) || 0)
       } : null;
       const before = cartItems().length;
-      const result = original.apply(this, arguments);
-      const items = cartItems();
-      if (items.length > before) {
-        const line = items[items.length - 1];
-        line.baseFlavor = selectedFlavor?.name || '';
-        line.baseFlavorId = selectedFlavor?.id ?? null;
-        line.baseFlavorPrice = selectedFlavor?.price || 0;
-        line.extras = free;
-        line.station = [];
-        line.customerProposedPrice = isOnRequest ? proposed : null;
-        line.priceIsCustomerProposed = isOnRequest;
-        if (isOnRequest) line.price = proposed;
-        else line.price = Number(item?.price) || Number(line.price) || 0;
-        try { api()?.persistCart?.(); } catch (_) {}
-        try { root.updateCartDisplay?.(); } catch (_) {}
-        state.status = 'item-added';
+      state.commitBusy = true;
+      state.commitLockUntil = Date.now() + 450;
+      try {
+        const result = original.apply(this, arguments);
+        const items = cartItems();
+        if (items.length > before) {
+          const line = items[items.length - 1];
+          line.baseFlavor = selectedFlavor?.name || '';
+          line.baseFlavorId = selectedFlavor?.id ?? null;
+          line.baseFlavorPrice = selectedFlavor?.price || 0;
+          // Keep free add-ons in exactly one payload field. The legacy `station`
+          // field is reserved for non-add-on metadata such as salad preparation.
+          line.extras = free;
+          line.station = Array.isArray(line.station) ? line.station.filter(x => /^نوع السلطة[:：]/.test(String(x || '').trim())) : [];
+          line.customerProposedPrice = isOnRequest ? proposed : null;
+          line.priceIsCustomerProposed = isOnRequest;
+          if (isOnRequest) line.price = proposed;
+          else line.price = Number(item?.price) || Number(line.price) || 0;
+          try { api()?.persistCart?.(); } catch (_) {}
+          try { root.updateCartDisplay?.(); } catch (_) {}
+          state.status = 'item-added';
+        }
+        state.selectedFree.clear();
+        return result;
+      } finally {
+        state.selectedFree.clear();
+        state.commitBusy = false;
       }
-      state.selectedFree.clear();
-      return result;
     };
     wrapped.__v54OrderCommitWrapped = true;
     root.v22CommitItem = wrapped;
@@ -319,7 +371,12 @@
           base_flavor_price: Math.max(0, Number(line.baseFlavorPrice) || 0),
           extras,
           free_addons: extras,
-          station: [],
+          station: (() => {
+            const prep = Array.isArray(line.station) ? line.station.filter(value => /^نوع السلطة[:：]/.test(String(value || '').trim())) : [];
+            if (line.saladType && !prep.some(value => String(value).replace(/^نوع السلطة[:：]\s*/, '').trim() === String(line.saladType).trim())) prep.push('نوع السلطة: ' + String(line.saladType).trim());
+            return [...new Set(prep)];
+          })(),
+          salad_type: line.saladType || null,
           price: Number(line.price) || 0,
           unit_price: unit,
           line_total: unit * quantity,
@@ -330,6 +387,17 @@
     };
     wrapped.__v54OrderSnapshotWrapped = true;
     bridge.orderRowsSnapshot = wrapped;
+  }
+
+  function retireLegacyCartStation() {
+    $('v22-station')?.remove();
+    const old = root.renderStation;
+    if (typeof old === 'function' && !old.__v5491Retired) {
+      const wrapped = function () { $('v22-station')?.remove(); return false; };
+      wrapped.__v5491Retired = true;
+      root.renderStation = wrapped;
+      try { renderStation = wrapped; } catch (_) {}
+    }
   }
 
   function wrapCartRenderer() {
@@ -346,19 +414,19 @@
         const free = Array.isArray(item.extras) ? item.extras.filter(x => Number(x.quantity) > 0) : [];
         const freeText = free.map(x => `${esc(x.name)}${Number(x.quantity) > 1 ? ` × ${Number(x.quantity)}` : ''}`).join('، ') || 'لم يتم اختيار إضافة مجانية';
         const flavorText = item.baseFlavor ? `نكهة الصنف: ${esc(item.baseFlavor)}${Number(item.baseFlavorPrice) > 0 ? ` (+${formatYER(item.baseFlavorPrice)})` : ''}<br>` : '';
-        const paidText = (Array.isArray(item.paidItemAddons) ? item.paidItemAddons : []).filter(x => Number(x.quantity) > 0).map(x => `${esc(x.name)} × ${Number(x.quantity)} (${formatYER(Number(x.price) * Number(x.quantity))})`).join('، ') || 'لا توجد';
         const branch = item.branchName || 'لم يحدد';
+        const saladText = item.saladType ? `<br>نوع السلطة: ${esc(item.saladType)}` : '';
         const proposed = item.priceIsCustomerProposed === true && Number(item.customerProposedPrice) > 0
           ? `<br><span style="color:#fcd34d">مبلغ مقترح من العميل: ${formatYER(item.customerProposedPrice)} — بانتظار تأكيد المطعم</span>` : '';
-        meta.innerHTML = `${flavorText}الإضافات المجانية: ${esc(freeText)}<br>الإضافات المدفوعة: ${paidText}<br>الفرع: ${esc(branch)}${proposed}`;
+        meta.innerHTML = `${flavorText}الإضافات المجانية: ${esc(freeText)}${saladText}<br>الفرع: ${esc(branch)}${proposed}`;
       });
       const paidToggle = $('v41-paid-addon-toggle');
       const paidLabel = paidToggle?.querySelector('span');
-      if (paidLabel) paidLabel.textContent = 'النكهات الزيادة';
+      if (paidLabel) paidLabel.textContent = 'إضافات';
       const paidNote = doc.querySelector('#v41-paid-addon-content .v41-paid-note');
       if (paidNote) paidNote.textContent = 'هذه إضافات اختيارية مدفوعة. يظهر سعر كل إضافة قبل التأكيد، وتُجهز في كيس جانبي أو مع الطلب بحسب إعدادها.';
       const paidTotal = doc.querySelector('#v41-paid-total-value')?.parentElement;
-      if (paidTotal) paidTotal.firstChild.textContent = 'إجمالي النكهات الزيادة: ';
+      if (paidTotal) paidTotal.firstChild.textContent = 'إجمالي الإضافات: ';
       return result;
     };
     wrapped.__v54OrderCartWrapped = true;
@@ -366,7 +434,18 @@
   }
 
   // Expose only a diagnostic snapshot; no secrets or authentication data.
+  root.v41RenderItemStation = () => { renderFreeOptions(); return true; };
+  root.v41ResetItemStation = () => { state.selectedFree.clear(); renderFreeOptions(); return true; };
   root.v54ReloadFreeAddons = () => loadFreeAddons();
+  root.v54SetFreeAddonCatalog = rows => {
+    const seen = new Set();
+    state.freeAddons = (Array.isArray(rows) ? rows : []).filter(row => row && row.is_active !== false && String(row.name || '').trim())
+      .map((row, index) => ({ id: row.id ?? `owner-${index}`, name: String(row.name).trim(), price: 0, sort_order: Number(row.sort_order) || index + 1 }))
+      .filter(row => { const key=row.name.normalize('NFKC').trim().toLowerCase(); if(seen.has(key))return false;seen.add(key);return true; });
+    state.status = 'ready-cloud';
+    renderFreeOptions();
+    return state.freeAddons;
+  };
   root.v54SelectedBaseFlavor = () => custom()?.selectedFlavor || null;
   root.v54OrderPolishStatus = () => ({
     version: state.version,
@@ -384,6 +463,7 @@
     wrapCommit();
     wrapOrderSnapshot();
     wrapCartRenderer();
+    retireLegacyCartStation();
     state.status = 'loading-cloud';
     renderFreeOptions();
     await loadFreeAddons();
@@ -395,6 +475,7 @@
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
   root.addEventListener('load', () => {
+    retireLegacyCartStation();
     wrapOpen('v22ConfigureItem'); wrapOpen('addToCart'); wrapOpen('addMenuItemToCartV21');
     wrapBridgeConfigure(); wrapCommit(); wrapOrderSnapshot(); wrapCartRenderer(); bindDialogObserver();
     root.updateCartDisplay?.();

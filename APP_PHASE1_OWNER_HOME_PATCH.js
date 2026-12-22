@@ -1,7 +1,7 @@
 /*
  * Al-Mutamayiz Al-Aseel — Phase 1 repair layer
  * Keeps the existing UI, Supabase schema, data, and product photos untouched.
- * Scope: owner cloud/offline hand-off, dashboard data refresh, home assortment,
+ * Scope: cloud-only owner access, customer offline-order queue, dashboard data refresh, home assortment,
  * vertical category navigation, compact cards, and scroll-aware global bars.
  */
 (function () {
@@ -150,20 +150,11 @@
       try { sessionStorage.removeItem(P1_OFFLINE_KEY); } catch (_) {}
       window.v45OfflineOwnerIntent = false;
       if (window.v45IsCloudOwner?.() !== true || window.v45ShouldPauseBackgroundCloud?.() === true) {
-        setOwnerStatus('تم التحقق من المالك، لكن التطبيق ما زال في وضع محلي أو متوقف عن المزامنة. أعد فتح جلسة السحابة.', true);
+        setOwnerStatus('تم التحقق من الحساب، لكن جلسة الإدارة السحابية لم تكتمل أو أن المزامنة متوقفة. أعد المحاولة بعد التحقق من الاتصال.', true);
         return false;
       }
 
-      setOwnerStatus('تم التحقق من المالك. جارٍ تجهيز كلمة المرور المحلية ثم تحميل بيانات الإدارة…', false);
-      const uid = String((window.currentUser || currentUser || {}).auth_user_id || '');
-      const offlineState = window.v45GetOfflineCredentialState?.() || {ready:false,mustChange:false};
-      if (uid && typeof window.v45RestoreCloudCredential === 'function' && (!offlineState.ready || offlineState.mustChange)) {
-        try {
-          await withTimeout(window.v45RestoreCloudCredential(uid), 8000, 'استعادة كلمة المرور المحلية');
-        } catch (error) {
-          console.warn('[Phase 1] Offline credential restore was not completed:', error?.message || 'restore_failed');
-        }
-      }
+      setOwnerStatus('تم التحقق من المالك. جارٍ تحميل بيانات الإدارة السحابية…', false);
 
       if (typeof previousOwnerLoader !== 'function') {
         setOwnerStatus('جلسة المالك صالحة، لكن دالة تحميل بيانات لوحة الإدارة غير موجودة في هذه النسخة.', true);
@@ -204,28 +195,6 @@
   window.p1ForceOwnerCloudLoad = () => forceOwnerCloudLoad('manual');
 
 
-  async function prepareOfflineAccess() {
-    if (ownerVerifiedOnline() && typeof window.v45RestoreCloudCredential === 'function') {
-      const uid = String((window.currentUser || currentUser || {}).auth_user_id || '');
-      if (uid) {
-        try { await withTimeout(window.v45RestoreCloudCredential(uid), 8000, 'استعادة كلمة المرور المحلية'); } catch (_) {}
-      }
-    }
-    let state = {ready:false,mustChange:false};
-    try { state = window.v45GetOfflineCredentialState?.() || state; } catch (_) {}
-    if (!state.ready || state.mustChange === true) {
-      if (typeof window.v45ShowLocalPasswordChange === 'function') {
-        window.v45ShowLocalPasswordChange(!!state.mustChange);
-      } else {
-        alert('لم يتم العثور على كلمة مرور محلية جاهزة. سجّل دخول السحابة ثم أعد المحاولة.');
-      }
-      return false;
-    }
-    alert('الدخول المحلي جاهز على هذا الجهاز. استخدم كلمة المرور المحلية التي سبق أن أنشأتها.');
-    return true;
-  }
-  window.p1PrepareOfflineAccess = prepareOfflineAccess;
-
   function addOwnerQuickControls() {
     const panel = $('tab-owner-dashboard');
     if (!panel || $('p1-owner-quick-controls')) return;
@@ -237,11 +206,10 @@
       <p id="p1-owner-load-status" role="status" aria-live="polite">تظهر هنا نتيجة تحميل بيانات الإدارة.</p>
       <div class="p1-owner-quick-actions">
         <button type="button" id="p1-owner-refresh">تحديث بيانات الإدارة</button>
-        <button type="button" id="p1-owner-offline">تجهيز الدخول بدون إنترنت</button>
+
       </div>`;
     panel.insertBefore(box, panel.firstChild);
     $('p1-owner-refresh').addEventListener('click', () => forceOwnerCloudLoad('manual'));
-    $('p1-owner-offline').addEventListener('click', prepareOfflineAccess);
   }
 
   // Global, scroll-direction-aware header and bottom navigation on every tab.

@@ -32,7 +32,8 @@
    const adopted=await sb.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
    if(adopted?.error||!adopted?.data?.user||!adopted?.data?.session)throw new Error('لم يتمكن التطبيق من اعتماد جلسة العامل.');
    adoptedSession=true;
-   window.v53StoreWorkerSession(adopted.data.user,data.worker,adopted.data.session);
+   const stored=await window.v53StoreWorkerSession(adopted.data.user,data.worker,adopted.data.session);
+   if(!stored){adoptedSession=false;say('تم إلغاء الدخول قبل تغيير كلمة المرور.');return false;}
    say('تم التحقق والدخول إلى طلبات الفرع.');feedback?.success('تم دخول العامل والتحقق من الفرع.');return true;
   }catch(error){
    if(adoptedSession){try{await sb.auth.signOut();}catch(_){}}
@@ -40,22 +41,47 @@
   }
  };
 
- window.v53StoreWorkerSession=function(authUser,worker,session){
+ function workerPasswordChangeDialog(workerName){
+  return new Promise(resolve=>{
+   let overlay=document.getElementById('v53-worker-password-change');
+   if(overlay)overlay.remove();
+   overlay=document.createElement('div');overlay.id='v53-worker-password-change';
+   overlay.style.cssText='position:fixed;inset:0;z-index:70020;background:#000e;display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+   overlay.innerHTML=`<section style="width:min(100%,430px);background:#101827;color:#fff;border:1.5px solid #d4af37;border-radius:18px;padding:17px;box-shadow:0 18px 55px #000b"><h3 style="color:#f5d76e;font-size:18px;font-weight:1000">تأمين حساب العامل</h3><p style="font-size:12px;line-height:1.9;color:#cbd5e1;margin:8px 0">هذه أول مرة تدخل فيها إلى حساب العامل ${String(workerName||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}. اختر كلمة مرور جديدة لا تقل عن 10 خانات وتحتوي على حروف وأرقام.</p><input id="v53-worker-new-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" class="v45-field" placeholder="كلمة المرور الجديدة"><input id="v53-worker-new-password-confirm" type="password" autocomplete="new-password" minlength="10" maxlength="128" class="v45-field" placeholder="تأكيد كلمة المرور"><p id="v53-worker-password-status" role="status" aria-live="polite" style="min-height:36px;color:#fde68a;font-size:11px;line-height:1.8"></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button id="v53-worker-password-save" type="button" style="background:#d4af37;color:#111827;border-radius:10px;min-height:44px;font-weight:1000">حفظ والمتابعة</button><button id="v53-worker-password-cancel" type="button" style="border:1px solid #64748b;border-radius:10px;color:#fff;min-height:44px">إلغاء الدخول</button></div></section>`;
+   document.body.appendChild(overlay);
+   const next=overlay.querySelector('#v53-worker-new-password'),confirm=overlay.querySelector('#v53-worker-new-password-confirm'),status=overlay.querySelector('#v53-worker-password-status'),save=overlay.querySelector('#v53-worker-password-save');
+   let finished=false;
+   const done=value=>{if(finished)return;finished=true;overlay.remove();resolve(value);};
+   overlay.querySelector('#v53-worker-password-cancel').onclick=()=>done(null);
+   save.onclick=()=>{const a=String(next.value||''),b=String(confirm.value||'');if(a.length<10||!/\p{L}/u.test(a)||!/[0-9]/.test(a)){status.textContent='استخدم 10 خانات على الأقل، وحرفاً واحداً ورقماً واحداً على الأقل.';return;}if(a!==b){status.textContent='كلمتا المرور غير متطابقتين.';confirm.focus();return;}done(a);};
+   next.focus();
+  });
+ }
+ window.v53StoreWorkerSession=async function(authUser,worker,session){
   if(!authUser?.id||!worker?.id||worker.active!==true||!worker.branch_id||!session?.access_token||!session?.refresh_token)throw new Error('لا يمكن اعتماد حساب عامل غير نشط أو غير مرتبط بفرع.');
-  const user={id:authUser.id,auth_user_id:authUser.id,name:String(worker.name||'عامل'),email:String(authUser.email||''),phone:String(worker.phone||''),role:'worker',worker_id:worker.id,branch_id:worker.branch_id,worker_code:String(worker.worker_code||''),language:worker.language||'ar',active:true,must_change_password:worker.must_change_password===true,profilePic:''};
+  let mustChange=worker.must_change_password===true;
+  if(mustChange){
+   const newPassword=await workerPasswordChangeDialog(worker.name||'العامل');
+   if(!newPassword){try{await sb?.auth?.signOut?.();}catch(_){}localStorage.removeItem('almutamayiz_user_v9');sessionStorage.removeItem('almutamayiz_auth_session_v32');return false;}
+   const changed=await sb.auth.updateUser({password:newPassword});
+   if(changed?.error)throw changed.error;
+   const completed=await sb.rpc('owner_complete_password_setup',{p_worker_id:worker.id});
+   if(completed?.error||completed?.data?.success!==true)throw (completed?.error||new Error('تعذر تأكيد تغيير كلمة المرور في سجل العامل.'));
+   mustChange=false;worker.must_change_password=false;
+  }
+  const user={id:authUser.id,auth_user_id:authUser.id,name:String(worker.name||'عامل'),email:String(authUser.email||''),phone:String(worker.phone||''),role:'worker',worker_id:worker.id,branch_id:worker.branch_id,worker_code:String(worker.worker_code||''),language:worker.language||'ar',active:true,must_change_password:mustChange,profilePic:''};
   try{localStorage.setItem('almutamayiz_user_v9',JSON.stringify(user));sessionStorage.setItem('almutamayiz_auth_session_v32',JSON.stringify(session));sessionStorage.removeItem('v45_offline_owner_intent');}
   catch(_){throw new Error('تعذر حفظ جلسة العامل على هذا الجهاز. تحقق من مساحة المتصفح.');}
   window.currentUser=user;try{currentUser=user;}catch(_){}
   if($('auth-pass'))$('auth-pass').value='';if($('auth-pass-confirm'))$('auth-pass-confirm').value='';
   window.applyUserSession?.();window.switchTab?.('menu');
-  if(user.must_change_password)setTimeout(()=>alert('كلمة المرور الحالية محددة ككلمة مؤقتة. تواصل مع المالك لإكمال تغييرها قبل استخدام الحساب.'),150);
   return true;
  };
  window.v53OpenWorkerActivation=function(){
   if(!sb?.auth||!navigator.onLine){alert('تفعيل حساب العامل يحتاج اتصالاً بالإنترنت.');return false;}
   let modal=$('v53-worker-activation');
   if(!modal){modal=document.createElement('div');modal.id='v53-worker-activation';modal.style.cssText='position:fixed;inset:0;z-index:65010;background:#000e;display:none;align-items:center;justify-content:center;padding:12px;direction:rtl';
-   modal.innerHTML=`<section style="width:min(100%,440px);max-height:94vh;overflow:auto;background:#101827;color:#fff;border:1.5px solid #d4af37;border-radius:18px;padding:16px"><h3 style="color:#f5d76e;font-weight:900;text-align:center;font-size:18px">تفعيل حساب العامل</h3><p style="font-size:11px;line-height:1.8;color:#cbd5e1;margin:8px 0">هذه الشاشة خاصة بالعامل الذي أنشأ له المالك سجلاً وأعطاه رقم العامل ورمز التفعيل. لن يظهر هذا الخيار للعملاء.</p><input id="v53-act-phone" class="v45-field" inputmode="tel" placeholder="رقم الهاتف المسجل لدى الإدارة"><input id="v53-act-email" class="v45-field" type="email" autocomplete="email" placeholder="البريد الإلكتروني للعامل"><input id="v53-act-code" class="v45-field" placeholder="رقم العامل W-000000" autocomplete="off"><input id="v53-act-invite" class="v45-field" placeholder="رمز التفعيل السري من الإدارة" autocomplete="off"><input id="v53-act-password" class="v45-field" type="password" autocomplete="new-password" placeholder="كلمة المرور الجديدة (8 خانات على الأقل)"><input id="v53-act-confirm" class="v45-field" type="password" autocomplete="new-password" placeholder="تأكيد كلمة المرور"><p id="v53-act-status" class="v45-note" aria-live="polite"></p><button id="v53-act-submit" type="button" class="v45-btn v45-primary">تفعيل حسابي</button><button id="v53-act-close" type="button" class="v45-btn">إغلاق</button></section>`;
+   modal.innerHTML=`<section style="width:min(100%,440px);max-height:94vh;overflow:auto;background:#101827;color:#fff;border:1.5px solid #d4af37;border-radius:18px;padding:16px"><h3 style="color:#f5d76e;font-weight:900;text-align:center;font-size:18px">تفعيل حساب العامل</h3><p style="font-size:11px;line-height:1.8;color:#cbd5e1;margin:8px 0">هذه الشاشة خاصة بالعامل الذي أنشأ له المالك سجلاً وأعطاه رقم العامل ورمز التفعيل. كلمة المرور هنا مؤقتة لإكمال الربط؛ بعد التفعيل سيطلب منك التطبيق اختيار كلمة مرورك النهائية قبل فتح طلبات الفرع. لن يظهر هذا الخيار للعملاء.</p><input id="v53-act-phone" class="v45-field" inputmode="tel" placeholder="رقم الهاتف المسجل لدى الإدارة"><input id="v53-act-email" class="v45-field" type="email" autocomplete="email" placeholder="البريد الإلكتروني للعامل"><input id="v53-act-code" class="v45-field" placeholder="رقم العامل W-000000" autocomplete="off"><input id="v53-act-invite" class="v45-field" placeholder="رمز التفعيل السري من الإدارة" autocomplete="off"><input id="v53-act-password" class="v45-field" type="password" autocomplete="new-password" placeholder="كلمة المرور المؤقتة للتفعيل (8 خانات على الأقل)"><input id="v53-act-confirm" class="v45-field" type="password" autocomplete="new-password" placeholder="تأكيد كلمة المرور"><p id="v53-act-status" class="v45-note" aria-live="polite"></p><button id="v53-act-submit" type="button" class="v45-btn v45-primary">تفعيل حسابي</button><button id="v53-act-close" type="button" class="v45-btn">إغلاق</button></section>`;
    document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal)modal.style.display='none';});$('v53-act-close').onclick=()=>{modal.style.display='none';};
    $('v53-act-submit').onclick=activate;
   }
@@ -74,7 +100,7 @@
    if(!created.data?.user||!created.data?.session)throw new Error('لم تصدر جلسة دخول بعد إنشاء الحساب. تحقق من إعداد تأكيد البريد ثم أعد المحاولة أو اطلب من المالك مراجعة الحساب.');
    const result=await sb.functions.invoke('v54-customer-phone-auth',{body:{action:'worker_claim',phone,workerCode:code,enrollmentCode:invite},headers:{Authorization:`Bearer ${created.data.session.access_token}`}});
    if(result.error||!result.data?.success||!result.data?.worker)throw new Error(result.data?.message||result.error?.message||'لم يؤكد الخادم ربط حساب العامل.');
-   window.v53StoreWorkerSession(created.data.user,result.data.worker,created.data.session);
+   const stored=await window.v53StoreWorkerSession(created.data.user,result.data.worker,created.data.session);if(!stored)throw new Error('أُلغي الدخول قبل اعتماد الحساب.');
    $('v53-worker-activation').style.display='none';say('تم تفعيل الحساب وربطه بالفرع بنجاح.');alert('تم تفعيل حساب العامل. في المرات القادمة استخدم شاشة الدخول العامة برقم الهاتف أو البريد وكلمة المرور.');
   }catch(error){say(error?.message||'تعذر تفعيل حساب العامل. لم يتم تأكيد النجاح.',true);}
   finally{button.disabled=false;button.textContent='تفعيل حسابي';}

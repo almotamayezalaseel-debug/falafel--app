@@ -75,7 +75,7 @@
   function applyFreeToCustomerPicker() {
     const rows = catalog.free.filter(x => x.is_active !== false);
     const paid = catalog.paid.filter(x => x.is_active !== false).map(x => ({...x, is_active:true}));
-    if (typeof window.v56SetFreeAddonCatalog === 'function') window.v56SetFreeAddonCatalog(rows);
+    if (typeof window.v54SetFreeAddonCatalog === 'function') window.v54SetFreeAddonCatalog(rows);
     else window.v56FreeAddonCatalog = rows;
     if (typeof window.v41SetPaidAddons === 'function') window.v41SetPaidAddons(paid);
   }

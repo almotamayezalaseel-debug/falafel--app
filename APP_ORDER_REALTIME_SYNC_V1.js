@@ -1,10 +1,10 @@
-/* R8.3 — permission-scoped live order state sync.
+/* 54.9.4-P5.1 — permission-scoped live order state sync.
    Realtime events are only hints; each audience re-reads through its own RLS/RPC path. */
 (function installOrderRealtimeSync(root, doc) {
   'use strict';
 
   const state = root.__ASEEL_ORDER_REALTIME_SYNC__ = {
-    version: '1.1.0-priority-events', table: 'public.orders', status: 'waiting-client',
+    version: '1.3.0-p10.2-local-and-cloud-order-timeline', table: 'public.orders', status: 'waiting-client',
     lastEventAt: 0, lastRefreshAt: 0, lastError: '', eventCount: 0,
     lastRefreshReason: ''
   };
@@ -43,6 +43,15 @@
   function findLocalOrder(id) {
     return orders().find(order => String(order.id) === String(id)) || null;
   }
+  function safeOrderMapUrl(row, address) {
+    const lat = Number(row && row.delivery_latitude);
+    const lng = Number(row && row.delivery_longitude);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && row.delivery_latitude != null && row.delivery_longitude != null) {
+      return 'https://maps.google.com/?q=' + lat + ',' + lng;
+    }
+    const match = text(address || row && (row.delivery_address || row.address)).match(/https:\/\/(?:maps\.google\.com|www\.google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps)\/[^\s<>"']+/i);
+    return match ? match[0].replace(/[),،.]+$/g, '') : null;
+  }
   function statusArabic(row) {
     const raw = text(row && row.status).trim();
     if (raw === 'جديد' && row && row.accepted_at) return 'تم استلام الطلب';
@@ -79,12 +88,19 @@
       // RLS limits this read to the signed-in customer's own order (or another
       // explicitly permitted audience). No service key or broad REST endpoint is used.
       const result = await client.from('orders')
-        .select('id,user_id,status,accepted_at,priority,fulfillment_type,delivery_fee,subtotal,total,order_code,order_number,updated_at')
+        .select('id,user_id,status,accepted_at,priority,fulfillment_type,delivery_fee,customer_delivery_fee,expected_delivery_fee,delivery_fee_mismatch,subtotal,total,order_code,order_number,delivery_latitude,delivery_longitude,delivery_address,address,created_at,updated_at')
         .eq('id', String(id)).maybeSingle();
       if (result.error) throw result.error;
       const row = result.data;
       if (!row || String(row.id) !== String(local.id)) return false;
       local.status = row.status || local.status;
+      if (['ملغي','cancelled','canceled','مرفوض','ملغى'].includes(text(row.status).toLowerCase())) {
+        const cancelledAt = Date.parse(row.updated_at || row.created_at || local.cancelledAt || local.cancelled_at || '');
+        if (Number.isFinite(cancelledAt) && cancelledAt > 0) {
+          local.cancelledAt = cancelledAt;
+          local.cancelled_at = cancelledAt;
+        }
+      }
       local.statusArabic = statusArabic(row);
       local.status_ar = local.statusArabic;
       local.acceptedAt = row.accepted_at || null;
@@ -98,12 +114,41 @@
         local.deliveryFee = Number(row.delivery_fee) || 0;
         local.delivery_fee = Number(row.delivery_fee) || 0;
       }
+      if (row.customer_delivery_fee !== null && row.customer_delivery_fee !== undefined) {
+        local.customerDeliveryFee = Number(row.customer_delivery_fee) || 0;
+        local.customer_delivery_fee = Number(row.customer_delivery_fee) || 0;
+      }
+      if (row.expected_delivery_fee !== null && row.expected_delivery_fee !== undefined) {
+        local.expectedDeliveryFee = Number(row.expected_delivery_fee) || 0;
+        local.expected_delivery_fee = Number(row.expected_delivery_fee) || 0;
+      }
+      local.deliveryFeeMismatch = false;
+      local.delivery_fee_mismatch = false;
       if (row.subtotal !== null && row.subtotal !== undefined) local.subtotal = Number(row.subtotal) || 0;
       if (row.total !== null && row.total !== undefined) local.total = Number(row.total) || 0;
+      if (row.delivery_latitude != null) local.delivery_latitude = Number(row.delivery_latitude);
+      if (row.delivery_longitude != null) local.delivery_longitude = Number(row.delivery_longitude);
+      const savedMapUrl = safeOrderMapUrl(row, row.delivery_address || row.address || local.address);
+      if (savedMapUrl) local.mapUrl = savedMapUrl;
       if (row.order_code || row.order_number) local.orderNum = String(row.order_code || row.order_number);
       local.fromCloud = true;
       local.syncState = 'synced';
-      local.lastCloudStatusAt = row.updated_at || new Date().toISOString();
+      if (row.created_at) {
+        const clientCreated = local.clientCreatedAt || local.createdAt || local.created_at || row.created_at;
+        local.clientCreatedAt = clientCreated;
+        local.createdAt = clientCreated;
+        // Preserve database time separately: it is the moment the cloud received the request.
+        local.cloudReceivedAt = row.created_at;
+        local.cloud_received_at = row.created_at;
+        local.date = root.v54FormatOrderDateTime?.(clientCreated) || local.date;
+      }
+      if (row.updated_at) { local.updatedAt = row.updated_at; local.lastCloudStatusAt = row.updated_at; }
+      if (row.accepted_at) { local.acceptedAt = row.accepted_at; local.accepted_at = row.accepted_at; }
+      const statusValue = text(row.status).toLowerCase();
+      if (statusValue === 'تم التسليم' || statusValue === 'delivered') local.deliveredAt = row.updated_at || local.deliveredAt || null;
+      if (statusValue === 'قيد التجهيز' || statusValue === 'preparing' || statusValue === 'جاهز' || statusValue === 'ready') local.preparingAt = local.preparingAt || row.updated_at || null;
+      if (statusValue === 'جاهز' || statusValue === 'ready') local.readyAt = row.updated_at || local.readyAt || null;
+      local.lastCloudStatusAt = row.updated_at || local.lastCloudStatusAt || new Date().toISOString();
       persistOrders();
       renderCustomer();
       state.lastError = '';
@@ -127,15 +172,20 @@
   async function refreshOwnerOrder(id, reason) {
     if (!navigator.onLine || !isCloudOwner() || !id || !client.from) return false;
     try {
-      const result = await client.from('orders').select('id,order_number,branch_id,customer_id,customer_name,customer_phone,delivery_address,customer_note,status,subtotal,delivery_fee,discount_amount,total,created_at,updated_at').eq('id',String(id)).maybeSingle();
+      const result = await client.from('orders').select('id,user_id,order_number,order_code,branch_id,customer_id,customer_name,customer_phone,delivery_address,customer_note,payment_method,payment_reference,status,accepted_at,priority,fulfillment_type,subtotal,delivery_fee,customer_delivery_fee,expected_delivery_fee,delivery_fee_mismatch,delivery_latitude,delivery_longitude,discount_amount,total,points_awarded,created_at,updated_at').eq('id',String(id)).maybeSingle();
       if (result.error) throw result.error;
       const row=result.data; if(!row) return false;
       const items=await client.from('order_items').select('order_id,item_name,quantity,unit_price,line_total').eq('order_id',String(id));
       if(items.error) throw items.error;
+      let statusHistory=[];
+      try {
+        const history=await client.from('order_status_history').select('old_status,new_status,changed_by,created_at').eq('order_id',String(id)).order('created_at',{ascending:true});
+        if(!history.error && Array.isArray(history.data)) statusHistory=history.data;
+      } catch (_) { /* History visibility is supplementary; never block the order read. */ }
       const lines=Array.isArray(items.data)?items.data:[];
-      const local={id:row.id,orderNum:row.order_number,branchId:row.branch_id,branchName:(root.v21RemoteBranches||[]).find(b=>String(b.id)===String(row.branch_id))?.name||'غير محدد',customerName:row.customer_name,userPhone:row.customer_phone,address:row.delivery_address,customerNote:row.customer_note,itemsSummary:lines.map(i=>text(i.item_name)+' × '+text(i.quantity)).join('، '),total:Number(row.total)||0,subtotal:Number(row.subtotal)||0,deliveryFee:Number(row.delivery_fee)||0,discountAmount:Number(row.discount_amount)||0,status:row.status,isRegisteredUser:!!row.customer_id,pointsApproved:false,createdAt:row.created_at,updatedAt:row.updated_at,syncState:'synced',fromCloud:true};
+      const local={id:row.id,orderNum:row.order_code||row.order_number,order_code:row.order_code||null,order_number:row.order_number||null,userId:row.user_id||null,user_id:row.user_id||null,branchId:row.branch_id,branch_id:row.branch_id,branchName:(root.v21RemoteBranches||[]).find(b=>String(b.id)===String(row.branch_id))?.name||'غير محدد',delivery_latitude:row.delivery_latitude??null,delivery_longitude:row.delivery_longitude??null,mapUrl:safeOrderMapUrl(row,row.delivery_address||row.address),customerName:row.customer_name,userPhone:row.customer_phone,address:row.delivery_address||row.address,customerNote:row.customer_note,paymentMethod:row.payment_method||'كاش',paymentReference:row.payment_reference||'',itemsSummary:lines.map(i=>text(i.item_name)+' × '+text(i.quantity)).join('، '),total:Number(row.total)||0,subtotal:Number(row.subtotal)||0,deliveryFee:Number(row.delivery_fee)||0,delivery_fee:Number(row.delivery_fee)||0,customerDeliveryFee:Number(row.customer_delivery_fee??row.delivery_fee)||0,customer_delivery_fee:Number(row.customer_delivery_fee??row.delivery_fee)||0,expectedDeliveryFee:Number(row.expected_delivery_fee??row.delivery_fee)||0,expected_delivery_fee:Number(row.expected_delivery_fee??row.delivery_fee)||0,deliveryFeeMismatch:false,delivery_fee_mismatch:false,discountAmount:Number(row.discount_amount)||0,status:row.status,statusArabic:statusArabic(row),status_ar:statusArabic(row),acceptedAt:row.accepted_at||null,accepted_at:row.accepted_at||null,priority:row.priority||'normal',fulfillmentType:row.fulfillment_type||'delivery',fulfillment_type:row.fulfillment_type||'delivery',points_awarded:Number(row.points_awarded)||0,isRegisteredUser:!!row.customer_id,pointsApproved:false,createdAt:row.created_at,created_at:row.created_at,updatedAt:row.updated_at,syncState:'synced',fromCloud:true};
       const list=orders(),index=list.findIndex(x=>String(x.id)===String(row.id));
-      if(index>=0)Object.assign(list[index],local);else{list.push(local);notifyOwner('طلب جديد وصل إلى الإدارة','طلب رقم '+text(row.order_number||row.id)+' من '+text(row.customer_name||'عميل')+' — '+(Number(row.total)||0)+' ريال');}
+      if(index>=0)Object.assign(list[index],local);else{list.push(local);notifyOwner('طلب جديد وصل إلى الإدارة','طلب رقم '+text(row.order_code||row.order_number||row.id)+' من '+text(row.customer_name||'عميل')+' — رسوم التوصيل المقترحة '+(Number(row.customer_delivery_fee??row.delivery_fee)||0)+' ريال، والإجمالي '+(Number(row.total)||0)+' ريال.');}
       persistOrders();renderOwner();state.lastError='';state.lastRefreshReason=reason||'owner-order-single-row';state.lastRefreshAt=Date.now();return true;
     } catch(error){state.lastError=text(error&&error.message||error||'owner-order-single-row-failed');return false;}
   }

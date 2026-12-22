@@ -9,6 +9,8 @@
     107: 'falafel-sandwich-board.jpg',
     108: 'falafel-plate-green.jpg',
     109: 'falafel-plate-pita.jpg',
+    301: '../embedded/48225d8f66a836a4.jpg', 302: '../embedded/57704030fc63e38e.jpg', 303: '../embedded/48225d8f66a836a4.jpg',
+    305: '../embedded/48225d8f66a836a4.jpg', 401: '../embedded/57704030fc63e38e.jpg', 402: '../embedded/57704030fc63e38e.jpg', 403: '../embedded/57704030fc63e38e.jpg',
     201: 'falafel-sandwich-handheld.jpg',
     202: 'falafel-sandwich-egg.jpg',
     203: 'falafel-sandwich-egg.jpg',
@@ -26,8 +28,8 @@
     513: 'potato-fries.jpg', 514: 'potato-fries.jpg', 515: 'potato-fries.jpg',
     604: 'potato-chips.jpg', 605: 'potato-chips.jpg',
     606: 'potato-chips.jpg', 607: 'potato-chips.jpg',
-    608: 'falafel-plate-pita.jpg', 609: 'falafel-plate-green.jpg',
-    610: 'falafel-plate-pita.jpg', 611: 'falafel-plate-green.jpg'
+    608: 'falafel-plate-green.jpg', 609: 'falafel-plate-green.jpg',
+    610: 'falafel-plate-pita.jpg', 611: 'falafel-plate-green.jpg', 617: '../menu-v54-9/salad.webp'
   };
   const oldBuiltIns = /^assets\/(?:embedded|originals)\//i;
   function mappedItem(item) {
@@ -41,7 +43,7 @@
     if (!filename && /(شاي|شاهي|tea|مشروب|drink)/i.test(name + ' ' + category)) filename = 'tea-glass.jpg';
     if (!filename && /(صوص|كاتشب|ثوميه|ثومية|سحاوق|بسباس|شطة|صلصة|إضافات|اضافه|sauce|addon)/i.test(name + ' ' + category)) filename = 'sauces-set.jpg';
     if (!filename) return item;
-    return { ...item, img: ROOT + filename };
+    return { ...item, img: filename.startsWith('../') ? 'assets/' + filename.slice(3) : ROOT + filename };
   }
   const original = window.renderProductCards;
   if (typeof original === 'function' && !original.__v53PhotoVariants) {
@@ -88,7 +90,7 @@
     }
   }
   window.__ASEEL_PHASE3_IMAGES__ = {
-    version: '53.28',
+    version: '54.9.4-P3',
     mappedItems: Object.keys(byId).length,
     ownerImagesPreserved: true,
     resolve: mappedItem,

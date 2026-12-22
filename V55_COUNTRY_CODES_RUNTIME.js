@@ -49,13 +49,44 @@ function normalizePhoneInput(value,selectId){
  return '';
 }
 function ensurePicker(inputId,selectId,labelText,hintText){
- const input=document.getElementById(inputId);if(!input||document.getElementById(selectId))return;
- const wrap=document.createElement('div');wrap.id=selectId+'-wrap';wrap.dir='rtl';wrap.style.cssText='margin:0 0 8px 0;text-align:right';
- const label=document.createElement('label');label.htmlFor=selectId;label.textContent=labelText;label.style.cssText='display:block;color:#fbbf24;font-size:12px;font-weight:800;margin:0 0 5px';
- const select=document.createElement('select');select.id=selectId;select.className=input.className||'w-full rounded-xl p-3';select.style.cssText='width:100%;background:#111827;color:#fff;border:1px solid rgba(212,175,55,.55);border-radius:12px;padding:10px;font-size:13px';select.setAttribute('aria-label',labelText);
- for(const row of rows){const o=document.createElement('option');o.value=row.code;o.dataset.iso=row.iso;o.textContent=`${flag(row.iso)} ${row.name} (+${row.code})`;if(row.iso==='YE')o.selected=true;select.appendChild(o);}
- wrap.append(label,select);const hint=document.createElement('small');hint.textContent=hintText;hint.style.cssText='display:block;color:#cbd5e1;font-size:10px;margin-top:4px';wrap.appendChild(hint);input.insertAdjacentElement('beforebegin',wrap);
- input.placeholder='رقم الهاتف المحلي أو الدولي مثل +966…';input.maxLength=25;input.setAttribute('autocomplete','tel');input.setAttribute('inputmode','tel');
+ const input=document.getElementById(inputId);if(!input)return;
+ const existing=document.getElementById(selectId);
+ if(existing&&existing.dataset.v5490Inline==='1')return;
+ const wrap=document.createElement('div');wrap.id=selectId+'-wrap';wrap.dir='rtl';wrap.style.cssText='margin:0 0 8px 0;text-align:right;width:100%';
+ const label=document.createElement('label');label.htmlFor=inputId;label.textContent=labelText;label.style.cssText='display:block;color:#fbbf24;font-size:12px;font-weight:800;margin:0 0 5px';
+ const row=document.createElement('div');row.style.cssText='display:flex;direction:rtl;gap:6px;align-items:stretch;width:100%';
+ let select=existing;
+ if(!select){select=document.createElement('select');select.id=selectId;for(const rowData of rows){const o=document.createElement('option');o.value=rowData.code;o.dataset.iso=rowData.iso;o.textContent=`${flag(rowData.iso)} +${rowData.code}`;if(rowData.iso==='YE')o.selected=true;select.appendChild(o);}}
+ select.dataset.v5490Inline='1';select.className='v55-country-inline-select';select.style.cssText='flex:0 0 40%;min-width:0;max-width:44%;background:#111827;color:#fff;border:1px solid rgba(212,175,55,.65);border-radius:12px;padding:10px 7px;font-size:12px;font-weight:800';select.setAttribute('aria-label',labelText);
+ const parent=input.parentElement;
+ const existingPrefix=input.dataset.v55CountryPrefix||'';
+ let initial=String(input.value||'').trim();
+ const selectedCode=String(select.value||'967');
+ const currentDigits=digitsOnly(initial);
+ if(!initial)initial='+'+selectedCode+' ';
+ else if(!initial.startsWith('+')&&!initial.startsWith('00'))initial='+'+selectedCode+' '+initial;
+ input.value=initial;
+ input.dataset.v55CountryPrefix='+'+selectedCode;
+ input.placeholder='+'+selectedCode+' 7XXXXXXXX';input.maxLength=22;input.setAttribute('autocomplete','tel');input.setAttribute('inputmode','tel');input.className=(input.className||'')+' v55-country-inline-input';
+ input.style.cssText=(input.style.cssText||'')+';flex:1 1 0;width:100%;min-width:0;max-width:none;background:#090f1b;color:#fff;border:1px solid rgba(212,175,55,.55);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:800;direction:ltr;text-align:left;box-sizing:border-box';
+ if(parent){parent.insertBefore(wrap,input);}
+ wrap.append(label,row);row.append(input,select);
+ const hint=document.createElement('small');hint.textContent=hintText;hint.style.cssText='display:block;color:#cbd5e1;font-size:10px;margin-top:4px';wrap.appendChild(hint);
+ select.addEventListener('change',()=>{
+   const oldPrefix=input.dataset.v55CountryPrefix||'';
+   let raw=String(input.value||'').trim();
+   let digits=digitsOnly(raw);
+   const oldDigits=digitsOnly(oldPrefix);
+   if(oldDigits&&digits.startsWith(oldDigits))digits=digits.slice(oldDigits.length);
+   else if(raw.startsWith('+')||raw.startsWith('00'))digits='';
+   const next='+'+String(select.value||'967');
+   input.dataset.v55CountryPrefix=next;
+   input.placeholder=next+' 7XXXXXXXX';
+   input.value=next+(digits?' '+digits:' ');
+   input.focus();
+   try{input.setSelectionRange(input.value.length,input.value.length);}catch(_){}
+ });
+ input.addEventListener('focus',()=>{if(!String(input.value||'').trim())input.value=input.dataset.v55CountryPrefix+' ';});
 }
 function ensure(){
  ensurePicker('auth-phone','v55-phone-country','الدولة العربية / الإسلامية ورمز الاتصال','اختر دولة عربية أو إسلامية فقط، ثم اكتب الرقم المحلي أو الصق رقمها الدولي.');
