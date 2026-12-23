@@ -5,7 +5,7 @@
   const REPO = 'falafel--app';
   const RELEASE_API = `https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`;
   const RELEASE_PAGE = `https://github.com/${OWNER}/${REPO}/releases/latest`;
-  const APP_VERSION = '55.10.0';
+  const APP_VERSION = '55.11.0';
   const DISMISSED_PREFIX = 'aseel_android_update_dismissed_';
   const $ = (id) => document.getElementById(id);
   const state = { plugin: null, release: null, isNativeAndroid: false, checking: false, installing: false, installPermissionPending: false };
