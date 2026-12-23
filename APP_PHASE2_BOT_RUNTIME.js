@@ -235,7 +235,7 @@
       try { api()?.configureItem?.(item.id, quantity); }
       catch (_) { /* handled below */ }
       const minimum = Number.isFinite(price) && price > 0 ? price : 1;
-      addMessage(tr(`هذا الصنف سعره حسب الطلب. فتحت تفاصيله لتكتب المبلغ الذي تقترحه${minimum > 1 ? ` (من ${minimum} ريال فما فوق)` : ''}، والإدارة تؤكد السعر قبل التجهيز. لم أضفه بسعر صفر.`, `This item has a variable price. I opened its details so you can enter your proposed amount${minimum > 1 ? ` (minimum ${minimum} YER)` : ''}. The restaurant confirms it before preparation; I did not add it at zero.`));
+      addMessage(tr(`هذا الصنف سعره حسب الطلب. فتحت تفاصيله لتكتب المبلغ الذي تقترحه${minimum > 1 ? ` (من ${minimum} ريال فما فوق)` : ''}، والإدارة تؤكد السعر قبل التجهيز. لم أضفه بسعر صفر.`, `This item has a variable price. I opened its details so you can enter your proposed amount${minimum > 1 ? ` (minimum ${minimum} YER)` : ''}. Management confirms it before preparation; I did not add it at zero.`));
       return;
     }
     const count = Math.max(1, Math.min(99, Number(quantity) || 1));
@@ -303,8 +303,11 @@
     }
     if (/(دوام|فاتحين|مفتوح|متى تفتح|متى تقفل|ساعات العمل|working hours|open now)/.test(q)) {
       let time = '';
+      let available = null;
       try { time = new Intl.DateTimeFormat('ar-YE', { timeZone: 'Asia/Aden', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date()); } catch (_) {}
-      addMessage(tr(`دوام المطعم الرسمي من 9 صباحاً إلى 10 مساءً بتوقيت اليمن. الوقت الآن ${time || 'بتوقيت اليمن'}.`, `Our listed hours are 9:00 AM to 10:00 PM Yemen time. Current Yemen time: ${time || 'not available'}.`));
+      try { available = typeof window.v47IsServiceAvailable === 'function' ? window.v47IsServiceAvailable() : null; } catch (_) {}
+      const statusText = available === true ? 'الخدمة متاحة الآن.' : available === false ? 'الخدمة غير متاحة الآن وفق الحالة أو الجدول المحدد.' : 'تحقق من حالة الإتاحة الظاهرة في صفحة الطلب.';
+      addMessage(tr(`${statusText} الوقت الآن ${time || 'بتوقيت اليمن'}.`, `${available === true ? 'Service is available now.' : available === false ? 'Service is not available now according to the configured status.' : 'Check the availability shown in checkout.'} Current Yemen time: ${time || 'not available'}.`));
       return true;
     }
     if (/(الموقع الرسمي|موقعنا الالكتروني|الموقع الالكتروني|website|official site)/.test(q)) {
@@ -330,7 +333,7 @@
       return true;
     }
     if (/(موقع|وينكم|فينكم|عنوان|خريطه|location|address|map)/.test(q)) {
-      addMessage(`${tr('موقعنا: صنعاء — شارع مجاهد — مقابل محلات ياسين الزريقي.', 'Location: Mujahid Street, Sana’a, opposite Yassin Al-Zuraiki shops.')}<br><a class="text-amber-300 underline font-black" target="_blank" rel="noopener" href="https://share.google/6BHHnd3a4PZPzXpq7">${tr('افتح موقع المطعم على الخريطة', 'Open restaurant map')}</a>`, 'bot', true);
+      addMessage(`${tr('موقعنا: صنعاء — شارع مجاهد — مقابل محلات ياسين الزريقي.', 'Location: Mujahid Street, Sana’a, opposite Yassin Al-Zuraiki shops.')}<br><a class="text-amber-300 underline font-black" target="_blank" rel="noopener" href="https://share.google/6BHHnd3a4PZPzXpq7">${tr('افتح موقع المتميز الأصيل على الخريطة', 'Open Al-Mutamayiz Al-Aseel location map')}</a>`, 'bot', true);
       return true;
     }
     if (/(واتساب|تواصل|رقم|هاتف|اتصل|whatsapp|contact|phone|call)/.test(q)) {
@@ -338,7 +341,7 @@
       return true;
     }
     if (/(توصيل|دليفري|رسوم التوصيل|delivery|shipping)/.test(q)) {
-      addMessage(tr('التوصيل مجاني في شارع مجاهد والأماكن القريبة المجاورة لمقر العمل والفروع. أما المناطق الأخرى فتحدد رسوم التوصيل حسب المسافة والمنطقة، ويتم الاتفاق عليها قبل تأكيد التوصيل.', 'Delivery is free on Mujahid Street and nearby areas around the restaurant and branches. Other areas have a fee based on distance and location, agreed before delivery is confirmed.'));
+      addMessage(tr('التوصيل مجاني في شارع مجاهد والأماكن القريبة المجاورة لمقر العمل والفروع. أما المناطق الأخرى فتحدد رسوم التوصيل حسب المسافة والمنطقة، ويتم الاتفاق عليها قبل تأكيد التوصيل.', 'Delivery is free on Mujahid Street and nearby areas near the branch and nearby locations. Other areas have a fee based on distance and location, agreed before delivery is confirmed.'));
       return true;
     }
     if (/(نقاط|رصيد|مكافاه|ولاء|points|loyalty|reward)/.test(q)) {

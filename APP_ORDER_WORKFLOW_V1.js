@@ -1,8 +1,8 @@
-/* R8.3 — customer checkout workflow, agreed delivery fee input, and brand share styling. */
+/* 55.7.0 — customer checkout workflow, agreed delivery fee input, and brand share styling. */
 (function installAseelOrderWorkflow(root, doc) {
   'use strict';
   if (!root || !doc || root.__ASEEL_ORDER_WORKFLOW__) return;
-  const state = root.__ASEEL_ORDER_WORKFLOW__ = { version: '1.7.7-v55.2-static-fulfillment-buttons', installed: true, status: 'initializing' };
+  const state = root.__ASEEL_ORDER_WORKFLOW__ = { version: '1.7.8-v55.7-final-order-workflow', installed: true, status: 'initializing' };
   const $ = id => doc.getElementById(id);
   const allowedFulfillment = new Set(['delivery', 'local', 'takeaway']);
   const allowedPriority = new Set(['normal', 'fast', 'urgent']);
@@ -46,8 +46,8 @@
       #v41-order-actions .v41-platform-grid button[data-channel="sms"]{background:#64748b!important;border-color:#94a3b8!important}
       #tab-cart #r7-delivery-fee-wrap{padding:10px;border:1px solid rgba(212,175,55,.45);border-radius:12px;background:rgba(212,175,55,.07)}
       #tab-cart #r7-delivery-fee-wrap[hidden]{display:none!important}
-      #tab-cart #r7-order-delivery-fee{display:block;width:100%;margin-top:6px;padding:12px;border-radius:10px;background:#050b15;color:#fff;border:1px solid #d4af37;font-size:14px;font-weight:900;text-align:center}
-      #tab-cart #r7-delivery-fee-warning{font-size:10px;line-height:1.9;color:#fcd34d;margin:7px 0 0}
+      #tab-cart #r7-order-delivery-fee{display:block;width:100%;min-height:58px;margin-top:8px;padding:14px 15px;border-radius:12px;background:#050b15;color:#fff;border:2px solid #d4af37;font-size:20px;font-weight:1000;text-align:center;box-sizing:border-box;letter-spacing:.4px}
+      #tab-cart #r7-delivery-fee-warning{font-size:12px;line-height:2;color:#fff1bf;margin:9px 0 0;padding:9px 10px;border-radius:9px;background:rgba(146,64,14,.22);border-right:3px solid #f59e0b}
       #tab-cart #r7-order-priority{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
       #tab-cart #r7-order-priority-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:7px}
       #tab-cart #r7-order-priority-buttons button{min-height:44px;border:2px solid transparent;border-radius:11px;padding:9px 6px;color:#fff;font-weight:900;font-size:13px;transition:transform .12s,box-shadow .12s,opacity .12s}
@@ -188,10 +188,10 @@
       panel.innerHTML = '<div style="font-weight:900;color:#f5d76e;font-size:13px">طريقة استلام الطلب</div>' +
         '<label for="r7-order-fulfillment" style="font-size:11px;color:#cbd5e1">حدد طريقة استلام طلبك</label>' +
         '<select id="r7-order-fulfillment" style="width:100%;padding:10px;border-radius:9px;background:#050b15;color:#fff;border:1px solid #475569;font-size:12px">' +
-        '<option value="local">محلي — تناول داخل المطعم</option><option value="takeaway">سفري — استلام من الفرع</option><option value="delivery">توصيل إلى العنوان</option></select>' +
+        '<option value="local">محلي — داخل الفرع</option><option value="takeaway">سفري — استلام من الفرع</option><option value="delivery">توصيل إلى العنوان</option></select>' +
         '<div id="r7-delivery-fee-wrap"><label for="r7-order-delivery-fee" style="font-size:11px;color:#f5d76e;font-weight:900">اكتب المبلغ الذي تقترحه لرسوم التوصيل (ريال)</label>' +
         '<input id="r7-order-delivery-fee" type="number" inputmode="numeric" min="0" max="100000" step="1" required placeholder="اكتب 0 إذا كان التوصيل مجانياً" autocomplete="off">' +
-        '<p id="r7-delivery-fee-warning">تنبيه: التوصيل مجاني في شارع مجاهد والمناطق القريبة والمجاورة للمطعم. إذا كان موقعك ضمن هذه المناطق فاكتب 0 ريال. أما المواقع الأبعد فاكتب المبلغ الذي تقترحه بدقة بعد تحديد موقعك. لا توجد تعرفة ثابتة؛ تراجع الإدارة الموقع والمبلغ قبل قبول الطلب، وقد تلغي الطلب إذا كان المبلغ غير كافٍ.</p></div>' +
+        '<p id="r7-delivery-fee-warning">تنبيه: التوصيل مجاني في شارع مجاهد والمناطق القريبة من موقع العمل. إذا كان موقعك ضمن هذه المناطق فاكتب 0 ريال. أما المواقع الأبعد فاكتب المبلغ الذي تقترحه بدقة بعد تحديد موقعك. لا توجد تعرفة ثابتة؛ تراجع الإدارة الموقع والمبلغ قبل قبول الطلب، وقد تلغي الطلب إذا كان المبلغ غير كافٍ.</p></div>' +
         '<div id="r7-order-priority-label" style="font-size:11px;color:#cbd5e1;font-weight:900">اختر أولوية تجهيز الطلب</div>' +
         '<select id="r7-order-priority" style="width:100%;padding:10px;border-radius:9px;background:#050b15;color:#fff;border:1px solid #475569;font-size:12px">' +
         '<option value="normal">عادي</option><option value="fast">سريع</option><option value="urgent">عاجل</option></select>' +
@@ -201,7 +201,7 @@
     let feeWrap = $('r7-delivery-fee-wrap');
     if (!feeWrap) {
       feeWrap = doc.createElement('div'); feeWrap.id = 'r7-delivery-fee-wrap';
-      feeWrap.innerHTML = '<label for="r7-order-delivery-fee">اكتب المبلغ الذي تقترحه لرسوم التوصيل (ريال)</label><input id="r7-order-delivery-fee" type="number" inputmode="numeric" min="0" max="100000" step="1" required placeholder="اكتب 0 إذا كان التوصيل مجانياً"><p id="r7-delivery-fee-warning">تنبيه: التوصيل مجاني في شارع مجاهد والمناطق القريبة والمجاورة للمطعم. إذا كان موقعك ضمن هذه المناطق فاكتب 0 ريال. أما المواقع الأبعد فاكتب المبلغ الذي تقترحه بدقة بعد تحديد موقعك. لا توجد تعرفة ثابتة؛ تراجع الإدارة الموقع والمبلغ قبل قبول الطلب، وقد تلغي الطلب إذا كان المبلغ غير كافٍ.</p>';
+      feeWrap.innerHTML = '<label for="r7-order-delivery-fee">اكتب المبلغ الذي تقترحه لرسوم التوصيل (ريال)</label><input id="r7-order-delivery-fee" type="number" inputmode="numeric" min="0" max="100000" step="1" required placeholder="اكتب 0 إذا كان التوصيل مجانياً"><p id="r7-delivery-fee-warning">تنبيه: التوصيل مجاني في شارع مجاهد والمناطق القريبة من موقع العمل. إذا كان موقعك ضمن هذه المناطق فاكتب 0 ريال. أما المواقع الأبعد فاكتب المبلغ الذي تقترحه بدقة بعد تحديد موقعك. لا توجد تعرفة ثابتة؛ تراجع الإدارة الموقع والمبلغ قبل قبول الطلب، وقد تلغي الطلب إذا كان المبلغ غير كافٍ.</p>';
       const priorityLabel = panel.querySelector('label[for="r7-order-priority"]');
       if (priorityLabel) panel.insertBefore(feeWrap, priorityLabel); else panel.appendChild(feeWrap);
     }
@@ -263,12 +263,12 @@
     const feeWrap = $('r7-delivery-fee-wrap');
     const feeInput = $('r7-order-delivery-fee');
     const noDelivery = mode !== 'delivery';
-    const modeLabel = mode === 'takeaway' ? 'سفري — استلام من الفرع' : mode === 'local' ? 'محلي — تناول داخل المطعم' : 'توصيل إلى العنوان';
+    const modeLabel = mode === 'takeaway' ? 'سفري — استلام من الفرع' : mode === 'local' ? 'محلي — داخل الفرع' : 'توصيل إلى العنوان';
     paintFulfillmentButtons();
     if (address) {
       address.readOnly = noDelivery;
       address.setAttribute('aria-readonly', String(noDelivery));
-      address.placeholder = mode === 'takeaway' ? 'سيُجهز الطلب سفرياً للاستلام من الفرع المحدد.' : mode === 'local' ? 'طلب محلي داخل المطعم — اختر الفرع.' : 'العنوان بالتفصيل (صنعاء - شارع مجاهد أو الأماكن المجاورة...)';
+      address.placeholder = mode === 'takeaway' ? 'سيُجهز الطلب سفرياً للاستلام من الفرع المحدد.' : mode === 'local' ? 'طلب محلي داخل الفرع — اختر الفرع.' : 'العنوان بالتفصيل (صنعاء - شارع مجاهد أو الأماكن المجاورة...)';
       address.setAttribute('data-fulfillment-label', modeLabel);
     }
     if (feeWrap) feeWrap.hidden = noDelivery;
@@ -276,8 +276,8 @@
     if (note) note.textContent = mode === 'takeaway'
       ? 'طلب سفري: اختر الفرع الذي ستستلم منه. لا تُضاف رسوم توصيل.'
       : mode === 'local'
-        ? 'طلب محلي داخل المطعم: اختر الفرع. لا تُضاف رسوم توصيل.'
-        : 'للتوصيل إلى العنوان: التوصيل مجاني في شارع مجاهد والمناطق القريبة والمجاورة للمطعم؛ اكتب 0 إذا كان موقعك ضمنها. للمواقع الأبعد اكتب المبلغ الذي تقترحه بعد تحديد موقعك، وستراجع الإدارة الموقع والمبلغ قبل القبول.';
+        ? 'طلب محلي داخل الفرع: اختر الفرع. لا تُضاف رسوم توصيل.'
+        : 'للتوصيل إلى العنوان: التوصيل مجاني في شارع مجاهد والمناطق القريبة من موقع العمل؛ اكتب 0 إذا كان موقعك ضمنها. للمواقع الأبعد اكتب المبلغ الذي تقترحه بعد تحديد موقعك، وستراجع الإدارة الموقع والمبلغ قبل القبول.';
     if (fee && noDelivery) fee.textContent = modeLabel + ' — لا توجد رسوم توصيل.';
     else if (fee && typeof root.updateCheckoutBranchV21 === 'function') { try { root.updateCheckoutBranchV21(); } catch (_) {} }
     savePrefs();
@@ -304,7 +304,7 @@
     state.observer = observer;
   }
   state.ensure = boot; state.updateMode = updateMode; state.syncCashPaymentButtons = syncCashPaymentButtons; state.feeValue = feeValue; state.setPriority = setPriority; state.paintPriorityButtons = paintPriorityButtons; state.setFulfillment = setFulfillment; state.paintFulfillmentButtons = paintFulfillmentButtons;
-  state.fulfillmentLabel = value => value === 'takeaway' ? 'سفري — استلام من الفرع' : value === 'local' ? 'محلي — تناول داخل المطعم' : 'توصيل إلى العنوان';
+  state.fulfillmentLabel = value => value === 'takeaway' ? 'سفري — استلام من الفرع' : value === 'local' ? 'محلي — داخل الفرع' : 'توصيل إلى العنوان';
   state.serverFulfillmentType = value => allowedFulfillment.has(value) ? value : 'delivery';
   state.validateDeliveryFee = value => /^\d{1,6}$/.test(String(value ?? '').trim()) && Number.isSafeInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 100000;
   state.status = state.status === 'ready' ? 'ready' : 'waiting';

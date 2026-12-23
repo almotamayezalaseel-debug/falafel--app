@@ -97,7 +97,7 @@
       if (orderFeedbackCard) attachPanel(orderFeedbackCard, 'p9-order-feedback-panel', 'طلبات العملاء والآراء', 'مراجعة الطلبات والآراء من لوحة المالك السحابية. تحديث الحالات يمر عبر إجراء AAL2 السحابي.');
 
       const branchCard = $('v22-branches-list')?.closest('.v22-admin');
-      if (branchCard) attachPanel(branchCard, 'p9-branches-panel', 'إدارة الفروع', 'إنشاء الفروع وتعديلها وإيقافها وإعادة تفعيلها في السحابة. لا يفتح التعديل فرعاً مغلقاً تلقائياً.');
+      if (branchCard) attachPanel(branchCard, 'p9-branches-panel', 'إدارة الفروع', 'إنشاء الفروع وتعديلها وإيقافها وإعادة تفعيلها في السحابة. لا يفعّل التعديل الفرع تلقائياً.');
 
       const botCard = $('v22-training-list')?.closest('.v22-admin');
       if (botCard) attachPanel(botCard, 'p9-bot-panel', 'تدريب المساعد', 'إدارة أسئلة المساعد وإجاباته. تُحفظ التغييرات وفق حالة اتصال السحابة.');

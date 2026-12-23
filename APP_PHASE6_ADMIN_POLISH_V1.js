@@ -245,7 +245,7 @@
         if (key === 'customers') out.push(addSearchResult('عميل', r.name || 'عميل', `${r.phone || ''} · ${r.customer_code || ''} · ${Number(r.points_balance)||0} نقطة`, 'owner-customers-list', r.phone || r.name));
         else if (key === 'menu') out.push(addSearchResult('صنف', r.name, `${Number(r.price)||0} ريال · ${r.category || ''} · ${r.available === false ? 'متوقف' : 'متاح'}`, 'owner-items-manage-list', r.name));
         else if (key === 'workers') out.push(addSearchResult('عامل', r.name, `${r.phone || ''} · ${r.worker_code || ''}`, 'v24-workers-list', r.phone || r.name));
-        else if (key === 'branches') out.push(addSearchResult('فرع', r.name, `${r.city || ''} · ${r.is_active === false ? 'مغلق' : 'نشط'}`, 'v22-branches-list', r.name));
+        else if (key === 'branches') out.push(addSearchResult('فرع', r.name, `${r.city || ''} · ${r.is_active === false ? 'غير متاح' : 'نشط'}`, 'v22-branches-list', r.name));
         else if (key === 'wallets') out.push(addSearchResult('محفظة', r.name || r.provider, `${r.account_number || ''} · ${r.wallet_type || ''}`, 'v46-wallet-manager', r.account_number || r.name));
         else if (key === 'reviews') out.push(addSearchResult('رأي عميل', r.user_name || 'عميل', `${r.comment || ''} · ${r.status || 'قيد المراجعة'}`, 'owner-feedback-v21', r.user_name));
         else if (key === 'campaigns') out.push(addSearchResult('إعلان', r.title, `${r.message || ''} · ${r.status || ''}`, 'v46-fcm-owner-section', r.title));

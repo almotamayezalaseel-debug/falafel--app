@@ -1,127 +1,82 @@
 (function () {
   'use strict';
-  const STORAGE_KEY = 'aseel_native_screen_secure_v1';
   const cap = window.Capacitor;
-  const isAndroidNative = !!(
-    cap &&
-    typeof cap.isNativePlatform === 'function' &&
-    cap.isNativePlatform() &&
-    typeof cap.getPlatform === 'function' &&
-    cap.getPlatform() === 'android'
-  );
-
+  const nativeAndroid = !!(cap && cap.isNativePlatform?.() && cap.getPlatform?.() === 'android');
   let plugin = null;
-  try {
-    if (isAndroidNative && typeof cap.registerPlugin === 'function') {
-      plugin = cap.registerPlugin('ScreenSecurity');
-    }
-  } catch (error) {
-    console.warn('[AseelScreenSecurity] Native plugin registration failed.', error);
+  try { if (nativeAndroid) plugin = cap.registerPlugin('ScreenSecurity'); } catch (e) { console.warn('[AseelScreenSecurity]', e); }
+  const $ = (id) => document.getElementById(id);
+
+  function ensureOwnerControl() {
+    const host = $('v46-settings-security');
+    if (!host || $('aseel-native-screen-secure-block')) return;
+    const block = document.createElement('div');
+    block.id = 'aseel-native-screen-secure-block';
+    block.className = 'v45-owner-badge';
+    block.innerHTML = '<b style="display:block;color:#bae6fd;font-size:13px;margin-bottom:7px">منع تصوير الشاشة والتسجيل</b><p class="v45-note">حماية خاصة بجهاز المالك داخل تطبيق Android الأصلي. تبدأ متوقفة ويمكن تفعيلها من هنا.</p><button id="aseel-native-screen-secure-toggle" type="button" role="switch" aria-checked="false" data-enabled="0" style="display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:10px 12px;border-radius:12px;background:#1f2937;color:#fff;border:1px solid #38bdf8"><span>حماية لقطات الشاشة</span><b id="aseel-native-screen-secure-state">متوقفة</b></button><p id="aseel-native-screen-secure-status" class="v45-note" role="status" aria-live="polite">تعمل في تطبيق Android الأصلي فقط.</p>';
+    host.appendChild(block);
+    refresh();
   }
 
-  const byId = (id) => document.getElementById(id);
-
-  function paint(button, enabled, status) {
+  function paint(enabled, message) {
+    const button = $('aseel-native-screen-secure-toggle');
     if (!button) return;
     button.dataset.enabled = enabled ? '1' : '0';
     button.setAttribute('aria-checked', enabled ? 'true' : 'false');
     button.style.background = enabled ? '#075985' : '#1f2937';
-    const state = byId('aseel-native-screen-secure-state');
+    const state = $('aseel-native-screen-secure-state');
     if (state) state.textContent = enabled ? 'مفعّلة' : 'متوقفة';
-    const message = byId('aseel-native-screen-secure-status');
-    if (message && status) message.textContent = status;
+    const status = $('aseel-native-screen-secure-status');
+    if (status && message) status.textContent = message;
   }
 
-  async function readNativeStatus() {
-    if (!plugin) return false;
-    const result = await plugin.getStatus();
-    return result?.enabled === true;
-  }
-
-  async function applySavedState() {
-    if (!plugin) return;
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === null) return;
-    await plugin.setEnabled({ enabled: saved === '1' });
-  }
-
-  async function refreshButton() {
-    const button = byId('aseel-native-screen-secure-toggle');
+  async function refresh() {
+    const button = $('aseel-native-screen-secure-toggle');
     if (!button) return;
-
-    if (!isAndroidNative || !plugin) {
+    if (!nativeAndroid || !plugin) {
       button.disabled = true;
       button.setAttribute('aria-disabled', 'true');
-      paint(button, false, 'ميزة منع لقطات الشاشة تعمل في تطبيق Android الأصلي بصيغة APK فقط، ولا تعمل من Chrome أو اختصار الشاشة الرئيسية.');
+      paint(false, 'ميزة منع التصوير تعمل في تطبيق Android الأصلي فقط، ولا تعمل من المتصفح أو اختصار الشاشة الرئيسية.');
       return;
     }
-
     button.disabled = true;
-    button.setAttribute('aria-disabled', 'true');
     try {
-      const enabled = await readNativeStatus();
-      paint(button, enabled, 'هذا الإعداد يخص هذا الجهاز. عند تفعيله يمنع Android التقاط شاشة التطبيق في الوسائل المدعومة.');
+      const result = await plugin.getStatus();
+      paint(result?.enabled === true, 'عند التفعيل يمنع Android لقطات الشاشة والتسجيل على شاشات التطبيق المدعومة.');
       button.disabled = false;
       button.setAttribute('aria-disabled', 'false');
     } catch (error) {
-      paint(button, false, 'تعذر قراءة حالة حماية الشاشة: ' + (error?.message || 'خطأ غير معروف'));
+      paint(false, 'تعذر قراءة حالة الحماية: ' + String(error?.message || 'خطأ غير معروف'));
     }
   }
 
   async function toggle(button) {
-    if (!plugin || !isAndroidNative || button.disabled) return;
-    const next = button.dataset.enabled !== '1';
+    if (!plugin || !nativeAndroid || button.disabled) return;
+    const enabled = button.dataset.enabled !== '1';
     button.disabled = true;
-    const message = byId('aseel-native-screen-secure-status');
-    if (message) message.textContent = next ? 'جارٍ تفعيل منع تصوير الشاشة…' : 'جارٍ إيقاف منع تصوير الشاشة…';
     try {
-      const result = await plugin.setEnabled({ enabled: next });
-      if (result?.enabled !== next) throw new Error('native_state_not_confirmed');
-      localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
-      paint(button, next, next ? 'تم تفعيل الحماية على هذا الجهاز. قد تظهر الشاشة سوداء في لقطات الشاشة والتسجيلات المدعومة.' : 'تم إيقاف الحماية على هذا الجهاز.');
+      const result = await plugin.setEnabled({ enabled });
+      if (result?.enabled !== enabled) throw new Error('native_state_not_confirmed');
+      paint(enabled, enabled ? 'تم تفعيل حماية الشاشة على هذا الجهاز.' : 'تم إيقاف حماية الشاشة على هذا الجهاز.');
     } catch (error) {
-      paint(button, !next, 'تعذر تغيير حماية الشاشة: ' + (error?.message || 'خطأ غير معروف'));
+      paint(!enabled, 'تعذر تغيير الحماية: ' + String(error?.message || 'خطأ غير معروف'));
     } finally {
       button.disabled = false;
-      button.setAttribute('aria-disabled', 'false');
     }
   }
 
   document.addEventListener('click', (event) => {
     const button = event.target?.closest?.('#aseel-native-screen-secure-toggle');
-    if (button) {
-      event.preventDefault();
-      toggle(button);
-    }
+    if (button) { event.preventDefault(); toggle(button); }
   });
 
   function boot() {
-    if (plugin) {
-      applySavedState().catch((error) => console.warn('[AseelScreenSecurity] Restore failed.', error));
-    }
-    refreshButton();
+    ensureOwnerControl();
     if (document.body && window.MutationObserver) {
-      let lastButton = null;
-      const observer = new MutationObserver(() => {
-        const currentButton = byId('aseel-native-screen-secure-toggle');
-        if (currentButton !== lastButton) {
-          lastButton = currentButton;
-          if (currentButton) refreshButton();
-        }
-      });
+      const observer = new MutationObserver(ensureOwnerControl);
       observer.observe(document.body, { childList: true, subtree: true });
     }
   }
-
-  window.AseelNativeScreenSecurity = {
-    available: isAndroidNative && !!plugin,
-    refresh: refreshButton,
-    getEnabled: readNativeStatus
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot, { once: true });
-  } else {
-    boot();
-  }
+  window.AseelNativeScreenSecurity = { available: nativeAndroid && !!plugin, refresh };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
 })();

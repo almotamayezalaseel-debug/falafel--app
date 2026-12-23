@@ -417,7 +417,7 @@
         const branch = item.branchName || 'لم يحدد';
         const saladText = item.saladType ? `<br>نوع السلطة: ${esc(item.saladType)}` : '';
         const proposed = item.priceIsCustomerProposed === true && Number(item.customerProposedPrice) > 0
-          ? `<br><span style="color:#fcd34d">مبلغ مقترح من العميل: ${formatYER(item.customerProposedPrice)} — بانتظار تأكيد المطعم</span>` : '';
+          ? `<br><span style="color:#fcd34d">مبلغ مقترح من العميل: ${formatYER(item.customerProposedPrice)} — بانتظار تأكيد الإدارة</span>` : '';
         meta.innerHTML = `${flavorText}الإضافات المجانية: ${esc(freeText)}${saladText}<br>الفرع: ${esc(branch)}${proposed}`;
       });
       const paidToggle = $('v41-paid-addon-toggle');

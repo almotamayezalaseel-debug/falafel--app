@@ -1,0 +1,162 @@
+package __PACKAGE_NAME__;
+
+import android.app.DownloadManager;
+import android.content.ClipData;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.Settings;
+import android.database.Cursor;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.net.URL;
+
+@CapacitorPlugin(name = "ApkUpdater")
+public class ApkUpdaterPlugin extends Plugin {
+    private static final String PREFS = "alaseel_apk_updater";
+    private static final String KEY_DOWNLOAD_ID = "download_id";
+    private static final String APK_NAME = "alaseel-update.apk";
+
+    @PluginMethod
+    public void getAppInfo(PluginCall call) {
+        JSObject result = new JSObject();
+        try {
+            PackageInfo info;
+            if (Build.VERSION.SDK_INT >= 33) {
+                info = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), android.content.pm.PackageManager.PackageInfoFlags.of(0));
+            } else {
+                info = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            }
+            result.put("versionCode", Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode);
+            result.put("versionName", info.versionName == null ? "" : info.versionName);
+            result.put("packageName", getContext().getPackageName());
+            result.put("canInstallPackages", canInstallPackages());
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject("app_info_unavailable", e);
+        }
+    }
+
+    @PluginMethod
+    public void downloadApk(PluginCall call) {
+        String rawUrl = call.getString("url");
+        if (rawUrl == null || rawUrl.trim().isEmpty()) {
+            call.reject("release_url_required");
+            return;
+        }
+        try {
+            URL parsed = new URL(rawUrl);
+            String host = parsed.getHost() == null ? "" : parsed.getHost().toLowerCase();
+            if (!"https".equalsIgnoreCase(parsed.getProtocol()) || !(host.equals("github.com") || host.equals("api.github.com"))) {
+                call.reject("release_url_not_allowed");
+                return;
+            }
+            DownloadManager manager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+            if (manager == null) {
+                call.reject("download_manager_unavailable");
+                return;
+            }
+            SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            long oldId = prefs.getLong(KEY_DOWNLOAD_ID, -1L);
+            if (oldId > 0) {
+                try { manager.remove(oldId); } catch (Exception ignored) { }
+            }
+            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(rawUrl));
+            request.setTitle("تحديث المتميز الأصيل");
+            request.setDescription("تنزيل تحديث التطبيق من GitHub Releases");
+            request.setMimeType("application/vnd.android.package-archive");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(false);
+            request.setDestinationInExternalFilesDir(getContext(), Environment.DIRECTORY_DOWNLOADS, APK_NAME);
+            long id = manager.enqueue(request);
+            prefs.edit().putLong(KEY_DOWNLOAD_ID, id).apply();
+            JSObject result = new JSObject();
+            result.put("queued", true);
+            result.put("downloadId", id);
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject("apk_download_start_failed", e);
+        }
+    }
+
+    @PluginMethod
+    public void getDownloadStatus(PluginCall call) {
+        try {
+            long id = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_DOWNLOAD_ID, -1L);
+            if (id <= 0) {
+                JSObject none = new JSObject(); none.put("status", "not_found"); call.resolve(none); return;
+            }
+            DownloadManager manager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+            if (manager == null) throw new IllegalStateException("download_manager_unavailable");
+            DownloadManager.Query query = new DownloadManager.Query().setFilterById(id);
+            Cursor cursor = manager.query(query);
+            if (cursor == null) throw new IllegalStateException("download_query_failed");
+            try {
+                if (!cursor.moveToFirst()) {
+                    JSObject missing = new JSObject(); missing.put("status", "not_found"); call.resolve(missing); return;
+                }
+                int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                long total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                long downloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                JSObject result = new JSObject();
+                if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    result.put("status", "success");
+                    result.put("progress", 100);
+                } else if (status == DownloadManager.STATUS_FAILED) {
+                    int reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+                    result.put("status", "failed");
+                    result.put("message", "download_failed_" + reason);
+                } else {
+                    result.put("status", "pending");
+                    result.put("progress", total > 0 ? Math.max(0, Math.min(99, (int) ((downloaded * 100L) / total))) : -1);
+                }
+                call.resolve(result);
+            } finally {
+                cursor.close();
+            }
+        } catch (Exception e) {
+            call.reject("apk_download_status_failed", e);
+        }
+    }
+
+    @PluginMethod
+    public void installDownloaded(PluginCall call) {
+        try {
+            long id = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_DOWNLOAD_ID, -1L);
+            if (id <= 0) { call.reject("downloaded_apk_not_found"); return; }
+            DownloadManager manager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+            if (manager == null) { call.reject("download_manager_unavailable"); return; }
+            Uri apkUri = manager.getUriForDownloadedFile(id);
+            if (apkUri == null) { call.reject("downloaded_apk_uri_unavailable"); return; }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !canInstallPackages()) {
+                Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getContext().getPackageName()));
+                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(settings);
+                JSObject result = new JSObject(); result.put("needsPermission", true); call.resolve(result); return;
+            }
+            Intent install = new Intent(Intent.ACTION_VIEW);
+            install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+            install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            install.setClipData(ClipData.newRawUri("apk-update", apkUri));
+            getContext().startActivity(install);
+            JSObject result = new JSObject(); result.put("launched", true); call.resolve(result);
+        } catch (Exception e) {
+            call.reject("apk_installer_launch_failed", e);
+        }
+    }
+
+    private boolean canInstallPackages() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true;
+        return getContext().getPackageManager().canRequestPackageInstalls();
+    }
+}

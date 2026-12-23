@@ -321,8 +321,8 @@
     { title:'إدارة الفروع', items:[['v56-branch-management','الفروع والمحافظ والعاملون']] },
     { title:'المنيو والإضافات والمحتوى', items:[['v22-owner-tools','إدارة الأصناف'],['v56-addons-manager','الإضافات المجانية والمدفوعة'],['v46-content-manager','الصور والنصوص وصفحات من نحن والتواصل'],['v22-training-list','تدريب الروبوت']] },
     { title:'الإشعارات والعروض', items:[['v46-fcm-owner-section','إشعارات الطلبات والعروض الخارجية']] },
-    { title:'المطعم والمزامنة', items:[['v47-hours-panel','الدوام العادي ونهار رمضان'],['v56-quick-sync-panel','مزامنة الصور والأصناف والنصوص'],['v546-cloud-sync-center','المزامنة والنسخ الاحتياطي']] },
-    { title:'الإصدارات والأمان والتشغيل', items:[['v56-release-section','إدارة الإصدارات وروابط التحميل'],['v55-handbook-sections','مرجعية التشغيل'],['v46-settings-passkey','البصمة ومفتاح المرور']] }
+    { title:'التشغيل والمزامنة', items:[['v47-hours-panel','الدوام العادي ونهار رمضان'],['v56-quick-sync-panel','مزامنة الصور والأصناف والنصوص'],['v546-cloud-sync-center','المزامنة والنسخ الاحتياطي']] },
+    { title:'الإصدارات والأمان والتشغيل', items:[['v56-release-section','إدارة الإصدارات وروابط التحميل'],['v55-handbook-sections','دليل التشغيل والعمل'],['v46-settings-passkey','الإعدادات العامة والأذونات']] }
   ];
   function findReleaseSection() {
     const input = $('owner-release-app-name-v21');
@@ -348,6 +348,12 @@
   }
   function ensureDrawer() {
     const panel = $('tab-owner-dashboard'); if (!panel || !$('v46-owner-landing')) return;
+    // P7 is the canonical grouped sidebar. Do not create the retired V56 drawer beside it.
+    if (window.P7OwnerWorkspace || $('p7-admin-sidebar')) {
+      $('v56-owner-drawer-open')?.remove();
+      $('v56-owner-drawer')?.remove();
+      return;
+    }
     let button = $('v56-owner-drawer-open');
     if (!button) {
       button = document.createElement('button'); button.id = 'v56-owner-drawer-open'; button.type = 'button'; button.textContent = '☰ القائمة الإدارية';

@@ -107,7 +107,7 @@
       event.stopImmediatePropagation();
       const submit = form.querySelector('button[type="submit"]');
       if (submit?.disabled) return;
-      if (!navigator.onLine) { showFormMessage(form, 'يتطلب إرسال الحجز اتصالاً بالإنترنت حتى يصل إلى إدارة المطعم. لم نحذف بياناتك؛ حاول عند عودة الاتصال.', true); return; }
+      if (!navigator.onLine) { showFormMessage(form, 'يتطلب إرسال الحجز اتصالاً بالإنترنت حتى يصل إلى الإدارة. لم نحذف بياناتك؛ حاول عند عودة الاتصال.', true); return; }
       const rawPhone = asciiDigits($('v22-book-phone')?.value || '').replace(/\D/g, '');
       const payload = {
         action: 'submit',

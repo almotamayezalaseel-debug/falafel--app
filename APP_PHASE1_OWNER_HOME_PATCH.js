@@ -244,6 +244,9 @@
   const lastPositions = new WeakMap();
   let lastWindowPosition = 0;
   function updateBars(event) {
+    // Release 55.7 owns the single scroll policy. Keep this legacy listener inert
+    // once the unified runtime has been installed, avoiding class tug-of-war.
+    if (window.ASEEL_SETTINGS_SCROLL_COMPAT?.version === '55.7.0') return;
     const header = $('main-header');
     const navs = document.querySelectorAll('.bottom-nav');
     const target = event?.target;

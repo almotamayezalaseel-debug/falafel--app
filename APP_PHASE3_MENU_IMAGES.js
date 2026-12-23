@@ -30,7 +30,8 @@
     .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
     .replace(/[ًٌٍَُِّْـ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
   const absolute = path => {
-    try { return new URL(String(path).replace(/^\/+/, ''), location.origin + '/').href; }
+    // Resolve under the app's actual deployment path (also works in a nested Pages path).
+    try { return new URL(String(path).replace(/^\/+/, ''), document.baseURI).href; }
     catch (_) { return ''; }
   };
 
@@ -53,24 +54,23 @@
     if (/شاهي|شاي|tea/.test(name)) return ASSETS.tea;
     if (/صحن سلطه|سلطه|سلطة|salad/.test(name)) return ASSETS.salad;
     if (/صوص|كاتشب|ثوميه|ثومية|سحاوق|بسباس|شطة|صلصه|صلصة|اضافات|إضافات|sauce/.test(name)) return ASSETS.sauces;
-    if (/كيس خبز|روتي|خبز|صامولي|صامولى|bread/.test(name)) return '';
+    if (/كيس خبز|روتي|خبز|صامولي|صامولى|bread/.test(name) && !/صحن منوع|منوع|تشكيله|تشكيلة|طبق مشكل/.test(name)) return '';
 
     // Yemeni terminology: "شيبس/شبس" = finger fries; round potato slices = crisps.
     if (/شرائح البطاط|بطاطس مدور|بطاط مدور|بطاطس مقلية|رقائق البطاط|potato slices/.test(name + ' ' + description)) return ASSETS.potatoSlices;
     if (/مدهش/.test(name)) return ASSETS.madahesh;
 
-    // Resolve the main item before included ingredients to avoid showing fries for sandwiches/plates.
+    // Resolve the principal dish before its ingredients or included sides.
+    if (/صحن منوع|منوع|تشكيله|تشكيلة|طبق مشكل/.test(name)) return ASSETS.mixedPlate;
+    if (isPlate && /فلافل|طعمية|falafel/.test(text)) return ASSETS.falafelPlate;
+    if (/بطاط مسلوق|بطاطه مسلوق|بطاطس مسلوق|boiled potato/.test(name + ' ' + description) || category === 'potatoes') {
+      return isSandwich ? ASSETS.potatoSandwich : ASSETS.boiledPotato;
+    }
     if (isSandwich && /ماكس|max/.test(name)) return ASSETS.maxSandwich;
     if (isSandwich && /فلافل|طعمية|falafel/.test(text)) return ASSETS.falafelSandwich;
     if (isSandwich && /بيض|egg/.test(text)) return ASSETS.eggSandwich;
     if (isSandwich && /بطاط|potato/.test(text)) return ASSETS.potatoSandwich;
-
-    if (/بطاط مسلوق|بطاطه مسلوق|بطاطس مسلوق|boiled potato/.test(name + ' ' + description) || category === 'potatoes') {
-      return isSandwich ? ASSETS.potatoSandwich : ASSETS.boiledPotato;
-    }
     if (/بيض|egg/.test(name) || category === 'eggs') return isSandwich ? ASSETS.eggSandwich : ASSETS.boiledEgg;
-    if (/صحن منوع|منوع|تشكيله|تشكيلة|طبق مشكل/.test(name)) return ASSETS.mixedPlate;
-    if (isPlate && /فلافل|طعمية|falafel/.test(text)) return ASSETS.falafelPlate;
     if (/شيبس|شبس|شيب|fries|chips|crisps/.test(name) || category === 'chips') return ASSETS.fries;
     if (/فلافل|طعمية|falafel/.test(name) || category === 'falafel') {
       if (isSandwich) return ASSETS.falafelSandwich;

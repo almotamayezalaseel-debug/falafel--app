@@ -1,13 +1,13 @@
 {
   "name": "almotamayez-alaseel-android",
-  "version": "1.0.0",
+  "version": "55.10.0",
   "private": true,
-  "description": "Native Android wrapper for Almotamayez Alaseel PWA using Capacitor",
+  "description": "Native Android wrapper for Almotamayiz Alaseel with GitHub Release updates",
   "scripts": {
     "android:prepare-web": "node scripts/prepare-android-web.mjs",
     "android:patch": "node scripts/patch-android.mjs",
     "android:sync": "npx cap sync android",
-    "android:build": "npm run android:prepare-web && npx cap add android && npm run android:patch && npm run android:sync && cd android && ./gradlew assembleDebug"
+    "android:build": "npm run android:prepare-web && npx cap add android && npm run android:patch && npm run android:sync && cd android && ./gradlew assembleRelease"
   },
   "dependencies": {
     "@capacitor/android": "9.2.0",

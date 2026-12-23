@@ -370,13 +370,58 @@
     try {const user=await sessionUser();const {error}=await SB().from('payment_receipts').update({status,reviewed_at:new Date().toISOString(),reviewed_by:user.id}).eq('id',id);if(error)throw error;msg(status==='accepted'?'تم اعتماد الإيصال.':'تم رفض الإيصال.');await loadReceipts();}
     catch(e){msg('تعذر تحديث حالة الإيصال: '+e.message,true);}
   }
+  async function bulkSetReviewStatus(status, onlyArchived = false) {
+    if (!isOwner()) return false;
+    const host = $('p2-review-list');
+    const selected = [...(host?.querySelectorAll('[data-p2-review-select]:checked') || [])];
+    const ids = selected
+      .filter(input => !onlyArchived || input.dataset.status === 'archived')
+      .map(input => String(input.value || input.dataset.id || '').trim())
+      .filter(Boolean);
+    if (!ids.length) { msg(onlyArchived ? 'حدد رأياً مؤرشفاً واحداً على الأقل.' : 'حدد رأياً واحداً على الأقل.', true); return false; }
+    const label = status === 'archived' ? 'أرشفة' : 'إعادة إلى قائمة المراجعة';
+    if (!confirm(`سيتم ${label} ${ids.length} من الآراء المحددة. لن تُحذف الآراء. متابعة؟`)) return false;
+    try {
+      const user = await sessionUser();
+      const payload = {
+        status,
+        moderated_at: new Date().toISOString(),
+        moderated_by: user.id,
+        published_at: status === 'approved' ? new Date().toISOString() : null
+      };
+      const { data, error } = await SB().from('reviews').update(payload).in('id', ids).select('id');
+      if (error) throw error;
+      const changed = Array.isArray(data) ? data.length : 0;
+      msg(`تم تحديث ${changed} رأياً. لم يُحذف أي سجل.`);
+      await loadOwnerReviews();
+      await renderCloudPublicReviews();
+      return changed === ids.length;
+    } catch (e) {
+      msg('تعذرت العملية الجماعية: ' + (e?.message || 'خطأ غير معروف'), true);
+      return false;
+    }
+  }
+
   async function loadOwnerReviews() {
     const host=$('p2-review-list');if(!host||!isOwner()||reviewBusy)return;
     reviewBusy=true;
     try {
       const {data,error}=await SB().from('reviews').select('id,user_id,user_name,rating,comment,status,created_at,published_at').order('created_at',{ascending:false}).limit(100);
       if(error)throw error;
-      host.innerHTML=(data||[]).length?(data||[]).map(r=>`<article class="p2-card"><b>${'★'.repeat(Math.max(1,Math.min(5,Number(r.rating)||1)))}</b><small>${esc(r.status)} · ${new Date(r.created_at).toLocaleString('ar-YE',{timeZone:'Asia/Aden'})}</small><p>${esc(r.comment)}</p><p class="p2-note">الاسم الظاهر: ${esc(r.user_name||'عميل')} — لا يظهر رقم الهاتف للعموم.</p><div class="p2-row"><button type="button" class="p2-action" data-p2-review="approved" data-id="${esc(r.id)}">اعتماد ونشر</button><button type="button" class="p2-action danger" data-p2-review="rejected" data-id="${esc(r.id)}">رفض</button><button type="button" class="p2-action secondary" data-p2-review="archived" data-id="${esc(r.id)}">أرشفة</button></div></article>`).join(''):'<p class="p2-note">لا توجد آراء للمراجعة.</p>';
+      const rows = data || [];
+      const toolbar = `<div class="p2-card" style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"><b style="width:100%">تحديد الآراء وإدارتها</b><button type="button" class="p2-action secondary" data-p2-review-select-all>تحديد الكل</button><button type="button" class="p2-action secondary" data-p2-review-clear>إلغاء التحديد</button><button type="button" class="p2-action danger" data-p2-review-bulk-archive>أرشفة المحدد</button><button type="button" class="p2-action" data-p2-review-bulk-restore>إعادة المؤرشف للمراجعة</button><small style="width:100%">الأرشفة تحفظ الرأي ولا تحذفه. الاستعادة تعيده إلى حالة انتظار المراجعة.</small></div>`;
+      const cards = rows.map(r => {
+        const status = String(r.status || 'pending');
+        const singleAction = status === 'archived'
+          ? `<button type="button" class="p2-action" data-p2-review="pending" data-id="${esc(r.id)}">إعادة للمراجعة</button>`
+          : `<button type="button" class="p2-action" data-p2-review="approved" data-id="${esc(r.id)}">اعتماد ونشر</button><button type="button" class="p2-action danger" data-p2-review="rejected" data-id="${esc(r.id)}">رفض</button><button type="button" class="p2-action secondary" data-p2-review="archived" data-id="${esc(r.id)}">أرشفة</button>`;
+        return `<article class="p2-card"><label style="display:flex;gap:7px;align-items:center;font-size:11px;color:#cbd5e1"><input type="checkbox" data-p2-review-select value="${esc(r.id)}" data-id="${esc(r.id)}" data-status="${esc(status)}" style="width:18px;height:18px"> تحديد هذا الرأي</label><b>${'★'.repeat(Math.max(1,Math.min(5,Number(r.rating)||1)))}</b><small>${esc(status)} · ${new Date(r.created_at).toLocaleString('ar-YE',{timeZone:'Asia/Aden'})}</small><p>${esc(r.comment)}</p><p class="p2-note">الاسم الظاهر: ${esc(r.user_name||'عميل')} — لا يظهر رقم الهاتف للعموم.</p><div class="p2-row">${singleAction}</div></article>`;
+      }).join('');
+      host.innerHTML = toolbar + (cards || '<p class="p2-note">لا توجد آراء للمراجعة.</p>');
+      host.querySelector('[data-p2-review-select-all]')?.addEventListener('click',()=>host.querySelectorAll('[data-p2-review-select]').forEach(x=>x.checked=true));
+      host.querySelector('[data-p2-review-clear]')?.addEventListener('click',()=>host.querySelectorAll('[data-p2-review-select]').forEach(x=>x.checked=false));
+      host.querySelector('[data-p2-review-bulk-archive]')?.addEventListener('click',()=>bulkSetReviewStatus('archived'));
+      host.querySelector('[data-p2-review-bulk-restore]')?.addEventListener('click',()=>bulkSetReviewStatus('pending',true));
       host.querySelectorAll('[data-p2-review]').forEach(b=>b.addEventListener('click',()=>moderateReview(b.dataset.id,b.dataset.p2Review)));
     } finally { reviewBusy=false; }
   }
@@ -605,8 +650,8 @@
       const cash=/كاش|نقد/i.test(chosen);
       const other=/^غيرها/.test(chosen);
       const otherText=String($('p2-other-method')?.value||'').trim();
-      if(cash&&!featureEnabled('cash_payments')){alert('الدفع النقدي متوقف حالياً من إعدادات المطعم. اختر محفظة إلكترونية أو وسيلة متاحة.');return false;}
-      if(other&&!featureEnabled('other_payments')){alert('طرق الدفع الأخرى متوقفة حالياً من إعدادات المطعم.');return false;}
+      if(cash&&!featureEnabled('cash_payments')){alert('الدفع النقدي متوقف حالياً من إعدادات التشغيل. اختر محفظة إلكترونية أو وسيلة متاحة.');return false;}
+      if(other&&!featureEnabled('other_payments')){alert('طرق الدفع الأخرى متوقفة حالياً من إعدادات التشغيل.');return false;}
       if(!cash&&!other&&!featureEnabled('wallet_payments')){alert('المحافظ الإلكترونية متوقفة حالياً. اختر وسيلة دفع متاحة.');return false;}
       if(other&&otherText.length<2){alert('اكتب اسم وسيلة الدفع الأخرى أولاً.');$('p2-other-method')?.focus();return false;}
       if(file&&!cash){try{validateReceipt(file);}catch(e){alert(e.message);return false;}}

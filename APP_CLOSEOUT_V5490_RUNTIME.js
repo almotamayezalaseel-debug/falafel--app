@@ -37,7 +37,7 @@
   const getCart = () => { try { return root.v31V22API?.getCart?.() || (typeof cart !== 'undefined' ? cart.map(x => ({ ...x })) : []); } catch (_) { return []; } };
   const cartApi = () => root.v31V22API || null;
   const userNow = () => { try { return root.v31V22API?.getCurrentUser?.() || root.currentUser || null; } catch (_) { return root.currentUser || null; } };
-  const channelLabels = { application:'التطبيق', whatsapp:'واتساب', sms:'رسالة SMS', call:'اتصال', share:'مشاركة خارجية', manual:'إدخال يدوي' };
+  const channelLabels = { application:'داخل التطبيق', whatsapp:'واتساب', sms:'رسالة SMS', sms2:'رسالة SMS إلى الرقم الثاني', call:'اتصال هاتفي', call2:'اتصال بالرقم الثاني', email:'البريد الإلكتروني', share:'مشاركة من الهاتف', manual:'إدخال يدوي' };
   const orderStatus = row => String(row?.status || row?.status_ar || 'جديد').trim();
   const statusKey = row => {
     const s = orderStatus(row).toLowerCase();
@@ -178,7 +178,7 @@
   }
   function fulfillmentLabelFor(row) {
     const mode=fulfillmentModeFor(row);
-    return mode==='takeaway'?'سفري — استلام من الفرع':mode==='local'?'محلي — تناول داخل المطعم':'توصيل إلى العنوان';
+    return mode==='takeaway'?'سفري — استلام من الفرع':mode==='local'?'محلي — داخل الفرع':'توصيل إلى العنوان';
   }
   function mapCloudOrder(row) {
     return {
@@ -393,6 +393,8 @@
 
   // ---------------- External order intent (never creates an ordinary orders row) ----------------
   const shopPhoneIntl = '+967734620405';
+  const shopPhoneSecondaryIntl = '+967779592211';
+  const channelForStorage = channel => ({call2:'call',sms2:'sms',email:'share'})[channel] || channel;
   function snapshotExternalOrder() {
     const api = cartApi(), items = getCart();
     if (root.v41HasUnmappedLegacyPaidAddons?.()) throw new Error('توجد إضافات مدفوعة قديمة لم تُطابق مع القائمة الحالية. اتصل بالإنترنت لإعادة تحميل قسم «إضافات» قبل مشاركة الطلب.');
@@ -403,8 +405,8 @@
     const localPickup = fulfillmentMode !== 'delivery';
     const context = api?.getContext?.() || {};
     const branch = context.branch || null;
-    const address = localPickup ? (branch ? (fulfillmentMode==='takeaway'?'سفري — استلام من فرع: ':'محلي داخل المطعم — فرع: ')+branch.name : 'استلام محلي من الفرع المحدد') : String($('c-address')?.value || '').trim();
-    const modeText = fulfillmentMode === 'takeaway' ? 'سفري — استلام من الفرع' : fulfillmentMode === 'local' ? 'محلي — تناول داخل المطعم' : 'توصيل إلى العنوان';
+    const address = localPickup ? (branch ? (fulfillmentMode==='takeaway'?'سفري — استلام من فرع: ':'محلي داخل الفرع — فرع: ')+branch.name : 'استلام محلي من الفرع المحدد') : String($('c-address')?.value || '').trim();
+    const modeText = fulfillmentMode === 'takeaway' ? 'سفري — استلام من الفرع' : fulfillmentMode === 'local' ? 'محلي — داخل الفرع' : 'توصيل إلى العنوان';
     const priorityValue = ['normal','fast','urgent'].includes($('r7-order-priority')?.value) ? $('r7-order-priority').value : 'normal';
     const priorityText = ({normal:'عادي',fast:'سريع',urgent:'عاجل'})[priorityValue];
     const notes = ['طريقة الطلب: '+modeText, 'الأولوية: '+priorityText, String($('c-note-v21')?.value || '').trim()].filter(Boolean).join(' | ');
@@ -449,7 +451,7 @@
     return { id:uuid(), source_channel:'share', customer_name:name, customer_phone:phone, address, notes, items:cleanItems, subtotal:Math.round(itemSubtotal), delivery_fee:fee, total:Math.round(itemSubtotal+fee), branch_id:branch?.id || null, localPickup, itemText };
   }
   function externalMessage(order) {
-    return `طلب خارجي من المتميز الأصيل للفلافل\nالاسم: ${order.customer_name}\nرقم الهاتف: ${order.customer_phone}\nالعنوان: ${order.address}\nطريقة الاستلام: ${order.localPickup?(order.notes.includes('سفري')?'سفري — استلام من الفرع':'محلي داخل المطعم'):'توصيل إلى العنوان'}\nالأصناف: ${order.itemText}\nالمجموع: ${order.subtotal} ريال\nرسوم التوصيل: ${order.delivery_fee} ريال\nالإجمالي: ${order.total} ريال${order.notes?'\nملاحظات: '+order.notes:''}\n\nهذا الطلب بانتظار تأكيد الإدارة، ولا تُحتسب له نقاط حتى التحقق من التسليم.`;
+    return `طلب خارجي من المتميز الأصيل للفلافل\nالاسم: ${order.customer_name}\nرقم الهاتف: ${order.customer_phone}\nالعنوان: ${order.address}\nطريقة الاستلام: ${order.localPickup?(order.notes.includes('سفري')?'سفري — استلام من الفرع':'محلي داخل الفرع'):'توصيل إلى العنوان'}\nالأصناف: ${order.itemText}\nالمجموع: ${order.subtotal} ريال\nرسوم التوصيل: ${order.delivery_fee} ريال\nالإجمالي: ${order.total} ريال${order.notes?'\nملاحظات: '+order.notes:''}\n\nهذا الطلب بانتظار تأكيد الإدارة، ولا تُحتسب له نقاط حتى التحقق من التسليم.`;
   }
   async function queueExternalIntent(args, channel) {
     const queue = readExternalQueue();
@@ -513,7 +515,7 @@
     const status=$('v5490-external-draft-status');if(button){button.disabled=true;button.textContent='جارٍ التسجيل…';}
     if(status)status.textContent='جارٍ حفظ الطلب الخارجي في قائمته المستقلة.';
     try{
-      const result=await queueExternalIntent(draft,draft.source_channel);
+      const result=await queueExternalIntent(draft,channelForStorage(draft.source_channel));
       saveExternalDraft(null);$('v5490-external-draft-confirmation')?.remove();
       const message=result.localOnly?'تم حفظ طلب المشاركة على هذا الجهاز؛ سيصل إلى الإدارة عند عودة الاتصال.':'تم تسجيل الطلب في «بانتظار التأكيد». لا تُحتسب نقاط حتى تؤكد الإدارة التسليم.';
       alert(message);
@@ -522,64 +524,116 @@
     finally{state.externalBusy=false;}
   }
   async function sendExternalOrder(channel) {
-    if (state.externalBusy) { alert('جارٍ تجهيز مشاركة أخرى. أكمل العملية الحالية أو ألغِها أولاً.'); return; }
+    if (state.externalBusy) { alert('جارٍ تجهيز وسيلة أخرى. أكمل العملية الحالية أو ألغِها أولاً.'); return; }
     state.externalBusy = true;
     let popup = null;
-    if (channel === 'whatsapp' || channel === 'sms' || channel === 'call') { try { popup = root.open('about:blank','_blank'); } catch (_) {} }
+    const launchesExternal = ['whatsapp','email','sms','sms2','call','call2'].includes(channel);
+    if (launchesExternal) { try { popup = root.open('about:blank','_blank'); } catch (_) {} }
     try {
       const order=snapshotExternalOrder();
       const message=externalMessage(order);
-      const draft={...order,source_channel:channel,preparedAt:Date.now()};
+      const methodNote='وسيلة التواصل المختارة: '+(channelLabels[channel]||'مشاركة خارجية');
+      const draft={...order,notes:[order.notes,methodNote].filter(Boolean).join(' | '),source_channel:channel,preparedAt:Date.now()};
       if(channel==='whatsapp'){
         const url=`https://wa.me/967734620405?text=${encodeURIComponent(message)}`;
         if(popup){popup.opener=null;popup.location.href=url;}else root.open(url,'_blank','noopener');
-      }else if(channel==='sms'){
-        const url=`sms:${shopPhoneIntl}?body=${encodeURIComponent(message)}`;
+      }else if(channel==='email'){
+        const subject=encodeURIComponent('طلب جديد - المتميز الأصيل');
+        const body=encodeURIComponent(message);
+        const url=`mailto:almotamayazalaseel@gmail.com?subject=${subject}&body=${body}`;
         if(popup){popup.location.href=url;}else root.location.href=url;
-      }else if(channel==='call'){
-        const url=`tel:${shopPhoneIntl}`;
+      }else if(channel==='sms'||channel==='sms2'){
+        const phone=channel==='sms2'?shopPhoneSecondaryIntl:shopPhoneIntl;
+        const url=`sms:${phone}?body=${encodeURIComponent(message)}`;
+        if(popup){popup.location.href=url;}else root.location.href=url;
+      }else if(channel==='call'||channel==='call2'){
+        const phone=channel==='call2'?shopPhoneSecondaryIntl:shopPhoneIntl;
+        const url=`tel:${phone}`;
         if(popup){popup.location.href=url;}else root.location.href=url;
       }else if(channel==='copy'){
         try{await root.navigator.clipboard.writeText(message);}catch(_){root.prompt('انسخ تفاصيل الطلب كاملة:',message);}
       }else{
         if(typeof root.navigator.share==='function'){
-          try{await root.navigator.share({title:'طلب المتميز الأصيل للفلافل',text:message});
+          try{
+            await root.navigator.share({title:'طلب المتميز الأصيل للفلافل',text:message});
             const saved=await queueExternalIntent(draft,'share');
-            alert(saved.localOnly?'تمت المشاركة وحُفظ الطلب محلياً بانتظار المزامنة.':'تمت المشاركة وتسجيلها في قائمة «بانتظار التأكيد».');return;
-          }catch(error){if(error?.name==='AbortError'){alert('تم إلغاء المشاركة؛ لم نسجل طلباً خارجياً.');return;}try{await root.navigator.clipboard.writeText(message);}catch(_){root.prompt('انسخ تفاصيل الطلب وشاركه:',message);}}
+            alert(saved.localOnly?'تمت المشاركة وحُفظ الطلب محلياً بانتظار المزامنة.':'تمت المشاركة وتسجيلها في قائمة «بانتظار التأكيد».');
+            return;
+          }catch(error){
+            if(error?.name==='AbortError'){alert('تم إلغاء المشاركة؛ لم نسجل طلباً خارجياً.');return;}
+            try{await root.navigator.clipboard.writeText(message);}catch(_){root.prompt('انسخ تفاصيل الطلب وشاركه:',message);}
+          }
         }else{try{await root.navigator.clipboard.writeText(message);}catch(_){root.prompt('انسخ تفاصيل الطلب وشاركه:',message);}}
       }
-      // No server or local order record is created until the user confirms the external send.
       if(!saveExternalDraft(draft))throw new Error('تعذر حفظ مسودة المشاركة على الجهاز.');
       renderExternalDraftConfirmation();
-      const note=channel==='call'?'بعد انتهاء الاتصال':'بعد إتمام الإرسال في التطبيق الخارجي';
-      alert(`تم فتح ${channelLabels[channel]||'وسيلة المشاركة'}. ${note} ارجع إلى التطبيق واضغط «تم الإرسال — سجّل الطلب». لن يظهر في قائمة الإدارة قبل هذا التأكيد.`);
+      const note=(channel==='call'||channel==='call2')?'بعد انتهاء الاتصال':(channel==='sms'||channel==='sms2')?'بعد إرسال الرسالة فعلياً':'بعد إتمام الإرسال في التطبيق الخارجي';
+      alert(`تم تجهيز ${channelLabels[channel]||'وسيلة التواصل'}. ${note} ارجع إلى التطبيق واضغط «تم الإرسال — سجّل الطلب». لن يظهر في قائمة الإدارة قبل هذا التأكيد.`);
     }catch(error){try{popup?.close();}catch(_){}alert(error?.message||'تعذر تجهيز تفاصيل المشاركة. بقيت السلة كما هي.');}
     finally{state.externalBusy=false;}
   }
 
-  function ensureExternalActions() {
-    const cartTab = $('tab-cart'), submit = $('v41-submit-order');
-    if (!cartTab || !submit) return;
-    submit.textContent = 'إرسال إلى الإدارة';
-    submit.setAttribute('aria-label','إرسال الطلب رسمياً إلى إدارة المتميز الأصيل');
-    submit.onclick = () => root.confirmOrderV21?.();
-    let section = $('v5490-external-actions');
-    if (!section) {
-      section = doc.createElement('section'); section.id='v5490-external-actions'; section.dir='rtl';
-      section.className='mt-3 rounded-2xl border border-gray-700 bg-gray-950/80 p-3 space-y-2';
-      section.innerHTML = `<div><b class="text-sm text-amber-200">طرق مشاركة خارجية (اختيارية)</b><p class="text-[11px] text-gray-400 leading-6">هذه ليست بديلاً عن «إرسال إلى الإدارة». المشاركة الخارجية تسجل في قائمة مستقلة «بانتظار التأكيد»، ولا تمنح نقاطاً حتى تتحقق الإدارة من التسليم.</p></div><div class="grid grid-cols-2 gap-2"><button type="button" data-v5490-external="whatsapp" class="rounded-xl bg-green-700 text-white py-3 text-xs font-black">إرسال عبر واتساب</button><button type="button" data-v5490-external="sms" class="rounded-xl bg-blue-700 text-white py-3 text-xs font-black">رسالة SMS</button><button type="button" data-v5490-external="copy" class="rounded-xl bg-slate-700 text-white py-3 text-xs font-black">نسخ تفاصيل الطلب</button><button type="button" data-v5490-external="call" class="rounded-xl bg-amber-500 text-black py-3 text-xs font-black">اتصال بالمطعم</button><button type="button" data-v5490-external="share" class="col-span-2 rounded-xl border border-amber-500/50 text-amber-100 py-3 text-xs font-black">مشاركة من الهاتف…</button></div>`;
-      submit.insertAdjacentElement('afterend',section);
-      section.addEventListener('click', event => {
-        const button=event.target?.closest?.('[data-v5490-external]');if(button){sendExternalOrder(button.dataset.v5490External);return;}
-        if(event.target?.closest?.('[data-v5490-confirm-external-draft]')){confirmExternalDraft();return;}
-        if(event.target?.closest?.('[data-v5490-discard-external-draft]')){saveExternalDraft(null);$('v5490-external-draft-confirmation')?.remove();return;}
+  function openOrderMethodDialog(show = true) {
+    let modal=$('v557-order-method-dialog');
+    if(!modal){
+      modal=doc.createElement('div');modal.id='v557-order-method-dialog';modal.dir='rtl';
+      modal.style.cssText='position:fixed;inset:0;z-index:70000;background:rgba(2,6,23,.82);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:14px;overflow:auto';
+      modal.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="v557-order-method-title" style="width:min(100%,520px);max-height:92vh;overflow:auto;background:#f8faf7;color:#172d22;border:2px solid #d5b44a;border-radius:22px;padding:16px;box-shadow:0 20px 70px #0009">
+        <header style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><h2 id="v557-order-method-title" style="font-size:19px;font-weight:1000;color:#075b43;margin:0">إتمام الطلب</h2><p style="font-size:11px;color:#52645a;line-height:1.8;margin:4px 0 0">اختر طريقة إبلاغ الإدارة. الطلب الخارجي يحتاج تأكيداً بعد الإرسال، والطلب داخل التطبيق يُحفظ للمزامنة.</p></div><button type="button" data-v557-close aria-label="إغلاق" style="width:38px;height:38px;border-radius:50%;background:#e5ece7;color:#164a35;font-size:23px;font-weight:900">×</button></header>
+        <div style="margin-top:14px;border:1px solid #d8e3da;background:#fff;border-radius:15px;padding:12px"><h3 style="font-size:14px;font-weight:1000;color:#7c3f08;margin:0 0 5px">1. بدون إنترنت — اتصال أو رسالة نصية</h3><p style="font-size:10px;color:#64756a;line-height:1.7;margin:0 0 9px">يفتح تطبيق الهاتف. لن يصل الطلب تلقائياً إلى لوحة الإدارة؛ أكّد بعد الاتصال أو إرسال الرسالة.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px"><button type="button" data-v557-channel="call" style="background:#c77a13;color:#fff;border-radius:10px;padding:11px 6px;font-size:11px;font-weight:900">اتصال 734620405</button><button type="button" data-v557-channel="call2" style="background:#b45309;color:#fff;border-radius:10px;padding:11px 6px;font-size:11px;font-weight:900">اتصال 779592211</button><button type="button" data-v557-channel="sms" style="background:#475569;color:#fff;border-radius:10px;padding:11px 6px;font-size:11px;font-weight:900">SMS للرقم الأول</button><button type="button" data-v557-channel="sms2" style="background:#334155;color:#fff;border-radius:10px;padding:11px 6px;font-size:11px;font-weight:900">SMS للرقم الثاني</button></div></div>
+        <div style="margin-top:10px;border:1px solid #cfe0ed;background:#fff;border-radius:15px;padding:12px"><h3 style="font-size:14px;font-weight:1000;color:#075985;margin:0 0 5px">2. عبر الإنترنت</h3><p style="font-size:10px;color:#64756a;line-height:1.7;margin:0 0 9px">اختر وسيلة التواصل، أو افتح قائمة المشاركة واختر ماسنجر أو فيسبوك أو تليجرام أو أي تطبيق متاح في هاتفك.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px"><button type="button" data-v557-channel="whatsapp" style="background:#15803d;color:#fff;border-radius:10px;padding:11px 6px;font-size:11px;font-weight:900">واتساب</button><button type="button" data-v557-channel="email" style="background:#2563eb;color:#fff;border-radius:10px;padding:11px 6px;font-size:11px;font-weight:900">البريد الإلكتروني</button><button type="button" data-v557-channel="share" style="grid-column:1/-1;background:#0866ff;color:#fff;border-radius:10px;padding:11px 6px;font-size:11px;font-weight:900">مشاركة إلى ماسنجر / فيسبوك / تليجرام…</button></div><p style="font-size:10px;color:#52645a;margin:7px 0 0">البريد: almotamayazalaseel@gmail.com</p></div>
+        <div style="margin-top:10px;border:1px solid #b8d9c3;background:#eaf6ed;border-radius:15px;padding:12px"><h3 style="font-size:14px;font-weight:1000;color:#075b43;margin:0 0 5px">3. داخل التطبيق — الإدارة والسحابة</h3><p style="font-size:10px;color:#466052;line-height:1.7;margin:0 0 9px">يحفظ الطلب في التطبيق ويضعه في قائمة المزامنة، ثم يظهر للإدارة بعد تأكيد وصوله إلى الخادم.</p><button type="button" data-v557-channel="application" style="width:100%;background:#075b43;color:#fff;border-radius:11px;padding:13px 8px;font-size:13px;font-weight:1000">حفظ الطلب وإرساله داخل التطبيق</button></div>
+        <button type="button" data-v557-close style="width:100%;margin-top:10px;padding:10px;border-radius:10px;background:#e5e7eb;color:#334155;font-size:11px;font-weight:900">العودة إلى السلة</button>
+      </section>`;
+      doc.body.appendChild(modal);
+      modal.addEventListener('click',event=>{
+        if(event.target===modal||event.target?.closest?.('[data-v557-close]')){modal.style.display='none';return;}
+        const button=event.target?.closest?.('[data-v557-channel]');if(!button)return;
+        const channel=button.dataset.v557Channel;modal.style.display='none';
+        if(channel==='application'){
+          try{root.confirmOrderV21?.();}catch(error){alert(error?.message||'تعذر إتمام الطلب داخل التطبيق.');}
+        }else sendExternalOrder(channel);
       });
+      doc.addEventListener('keydown',event=>{if(event.key==='Escape'&&modal.style.display!=='none')modal.style.display='none';});
     }
+    if (show) {
+      modal.style.display='flex';
+      const first=modal.querySelector('[data-v557-channel="application"]');first?.focus({preventScroll:true});
+    } else {
+      modal.style.display='none';
+    }
+    return true;
+  }
+  function ensureExternalActions() {
+    const cartTab=$('tab-cart'),submit=$('v41-submit-order');
+    if(!cartTab||!submit)return;
+    submit.textContent='إتمام الطلب';
+    submit.setAttribute('aria-label','إتمام الطلب واختيار طريقة إبلاغ الإدارة');
+    submit.style.setProperty('background','linear-gradient(135deg,#0b6b4b,#d2a83c)','important');
+    submit.style.setProperty('background-image','linear-gradient(135deg,#0b6b4b,#d2a83c)','important');
+    submit.style.setProperty('color','#fff','important');
+    submit.style.setProperty('border','1px solid #d7b64c','important');
+    submit.style.setProperty('font-weight','1000','important');
+    submit.onclick=event=>{event?.preventDefault?.();openOrderMethodDialog();};
+    let section=$('v5490-external-actions');
+    if(!section){
+      section=doc.createElement('section');section.id='v5490-external-actions';section.dir='rtl';
+      section.className='mt-3 rounded-2xl border border-emerald-700/40 bg-emerald-950/30 p-3 space-y-2';
+      section.innerHTML='<p style="margin:0;color:#466052;font-size:11px;line-height:1.8">بعد إتمام الطلب اختر طريقة التواصل. احتفظ بالسلة حتى تظهر نتيجة الحفظ، ولا تعتبر الاتصال أو المشاركة الخارجية استلاماً مؤكداً من الإدارة.</p>';
+      submit.insertAdjacentElement('afterend',section);
+    }
+    ensureOrderMethodDialog();
+  }
+  function ensureOrderMethodDialog(){
+    if($('v557-order-method-dialog'))return;
+    // Build the dialog while keeping it hidden; never flash it during page startup.
+    openOrderMethodDialog(false);
+    const modal=$('v557-order-method-dialog');if(modal)modal.style.display='none';
   }
   root.sendWhatsApp = () => sendExternalOrder('whatsapp');
   try { sendWhatsApp = root.sendWhatsApp; } catch (_) {}
   root.v5490SendExternalOrder = sendExternalOrder;
+  root.v557OpenOrderMethodDialog = openOrderMethodDialog;
 
   // ---------------- Ramadan single-toggle control ----------------
   function ensureRamadanControl() {
@@ -590,7 +644,7 @@
     card.style.cssText='border:1px solid #c9a227;border-radius:16px;padding:13px;background:linear-gradient(135deg,#063b2c,#0b1b18);color:#fff';
     card.innerHTML = `<div class="flex items-center gap-3"><img src="assets/ramadan/ramadan-menu-emerald-gold.webp" alt="تصميم قسم رمضان للمتميز الأصيل" loading="lazy" decoding="async" style="width:64px;height:82px;object-fit:cover;border-radius:10px;border:1px solid #d4af37"><div class="min-w-0 flex-1"><b class="text-amber-200">وضع رمضان</b><p id="v5490-ramadan-state" class="text-[11px] text-emerald-100 leading-6">جارٍ قراءة حالة القسم…</p></div></div><button type="button" id="v5490-ramadan-toggle" class="w-full mt-3 rounded-xl py-3 font-black bg-amber-400 text-black">تفعيل وضع رمضان</button><p class="text-[10px] text-emerald-100/80 mt-2">زر واحد لتشغيل أو إغلاق قسم رمضان. عند الإغلاق يعود العرض للقائمة العادية. الأسعار من بيانات الأصناف المحفوظة.</p>`;
     if (header?.insertAdjacentElement) header.insertAdjacentElement('afterend',card); else panel.prepend(card);
-    const paint = () => { const on = root.v37GetRamadanDayOpen?.() === true; const btn=$('v5490-ramadan-toggle'), status=$('v5490-ramadan-state'); if(btn){btn.textContent=on?'إيقاف وضع رمضان':'تفعيل وضع رمضان';btn.style.background=on?'#991b1b':'#fbbf24';btn.style.color='#fff';} if(status)status.textContent=on?'قسم رمضان مفعّل الآن، ويظهر للعملاء بحسب الجدول المعتمد.':'قسم رمضان مغلق، والقائمة العادية هي الظاهرة.'; };
+    const paint = () => { const on = root.v37GetRamadanDayOpen?.() === true; const btn=$('v5490-ramadan-toggle'), status=$('v5490-ramadan-state'); if(btn){btn.textContent=on?'إيقاف وضع رمضان':'تفعيل وضع رمضان';btn.style.background=on?'#991b1b':'#fbbf24';btn.style.color='#fff';} if(status)status.textContent=on?'قسم رمضان مفعّل الآن، ويظهر للعملاء بحسب الجدول المعتمد.':'قسم رمضان غير متاح، والقائمة العادية هي الظاهرة.'; };
     $('v5490-ramadan-toggle')?.addEventListener('click',async()=>{
       if(!isOwner())return;
       const next = root.v37GetRamadanDayOpen?.() !== true;

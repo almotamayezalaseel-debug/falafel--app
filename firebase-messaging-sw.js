@@ -10,7 +10,7 @@ if (self.ALASEEL_FIREBASE_PROJECT_MATCH === true && self.ALASEEL_FIREBASE_CONFIG
     const data = payload?.data || {};
     const notification = payload?.notification || {};
     const title = data.title || notification.title || 'المتميز الأصيل للفلافل';
-    const body = data.body || notification.body || 'لديك تحديث جديد من المطعم.';
+    const body = data.body || notification.body || 'لديك تحديث جديد من المتميز الأصيل.';
     const image = data.image_url || notification.image || undefined;
     const targetUrl = data.url || '/';
     return self.registration.showNotification(title, {
