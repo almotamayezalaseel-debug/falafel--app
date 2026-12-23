@@ -23,6 +23,7 @@ const LOCAL_FILES = [
   new URL('APP_PHASE10_CLOUD_BOOKINGS_V1.js?v=55-imagefix-1', APP_BASE).href,
   new URL('APP_FINAL_UX_V56.js?v=55.4-final', APP_BASE).href,
   new URL('APP_RELEASE_55_4_FEEDBACK.js?v=55.4-final', APP_BASE).href,
+  new URL('APP_NATIVE_SCREEN_SECURITY.js?v=1.0.0', APP_BASE).href,
   new URL('APP_PHASE1_OWNER_HOME_PATCH.js', APP_BASE).href,
   new URL('APP_PHASE2_BOT_RUNTIME.js', APP_BASE).href,
   new URL('APP_PHASE3_MENU_IMAGES.js', APP_BASE).href,
