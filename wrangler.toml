@@ -1,3 +1,5 @@
+# Static-assets-only deployment. Intentionally no "main" Worker entrypoint.
+# Internal repository and server files are excluded by .assetsignore beside this file.
 name = "falafel--app-v3"
 compatibility_date = "2026-12-17"
 
