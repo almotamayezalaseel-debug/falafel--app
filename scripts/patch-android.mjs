@@ -42,6 +42,7 @@ const mainLines = [
   '    @Override',
   '    protected void onCreate(Bundle savedInstanceState) {',
   '        registerPlugin(ScreenSecurityPlugin.class);',
+  '        registerPlugin(ApkUpdaterPlugin.class);',
   '        super.onCreate(savedInstanceState);',
   '        applyPersistedScreenSecurity();',
   '        EdgeToEdge.enable(this);',
@@ -71,6 +72,42 @@ const pluginPath = path.join(packageDir, 'ScreenSecurityPlugin.java');
 const pluginTemplatePath = path.join(ROOT, 'native', 'ScreenSecurityPlugin.java.template');
 const pluginText = await fs.readFile(pluginTemplatePath, 'utf8');
 await fs.writeFile(pluginPath, pluginText.replaceAll('__PACKAGE_NAME__', APP_ID), 'utf8');
+
+
+const apkUpdaterTemplatePath = path.join(ROOT, 'native', 'ApkUpdaterPlugin.java.template');
+const apkUpdaterPath = path.join(packageDir, 'ApkUpdaterPlugin.java');
+const apkUpdaterText = await fs.readFile(apkUpdaterTemplatePath, 'utf8');
+await fs.writeFile(apkUpdaterPath, apkUpdaterText.replaceAll('__PACKAGE_NAME__', APP_ID), 'utf8');
+
+const manifestPath = path.join(ANDROID, 'app', 'src', 'main', 'AndroidManifest.xml');
+let manifest = await fs.readFile(manifestPath, 'utf8');
+const installPermission = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />';
+if (!manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES')) {
+  manifest = manifest.replace(/<application\\b/, installPermission + '\\n    <application');
+}
+if (!manifest.includes(APP_ID + '.fileprovider')) {
+  const provider = [
+    '        <provider',
+    '            android:name="androidx.core.content.FileProvider"',
+    '            android:authorities="' + APP_ID + '.fileprovider"',
+    '            android:exported="false"',
+    '            android:grantUriPermissions="true">',
+    '            <meta-data',
+    '                android:name="android.support.FILE_PROVIDER_PATHS"',
+    '                android:resource="@xml/apk_file_paths" />',
+    '        </provider>'
+  ].join('\\n');
+  manifest = manifest.replace('</application>', provider + '\\n    </application>');
+}
+await fs.writeFile(manifestPath, manifest, 'utf8');
+
+const xmlDir = path.join(ANDROID, 'app', 'src', 'main', 'res', 'xml');
+await fs.mkdir(xmlDir, { recursive: true });
+const pathsXml = '<?xml version="1.0" encoding="utf-8"?>\\n' +
+  '<paths xmlns:android="http://schemas.android.com/apk/res/android">\\n' +
+  '    <external-files-path name="apk_downloads" path="Download/" />\\n' +
+  '</paths>\\n';
+await fs.writeFile(path.join(xmlDir, 'apk_file_paths.xml'), pathsXml, 'utf8');
 
 const gradlePath = path.join(ANDROID, 'app', 'build.gradle');
 let gradle = await fs.readFile(gradlePath, 'utf8');
@@ -118,6 +155,7 @@ console.log(JSON.stringify({
   appId: APP_ID,
   mainActivity: path.relative(ROOT, mainActivityPath),
   nativePlugin: path.relative(ROOT, pluginPath),
+  apkUpdaterPlugin: path.relative(ROOT, apkUpdaterPath),
   screenSecurityDefault: 'OFF',
   stableSigningSupport: true
 }, null, 2));
