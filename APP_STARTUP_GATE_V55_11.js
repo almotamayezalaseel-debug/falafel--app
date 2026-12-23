@@ -124,7 +124,43 @@
     }
     return enterHome();
   }
+  function retireLegacyWebWorker() {
+    if (!nativeAndroid() || !('serviceWorker' in navigator)) return;
+    try {
+      navigator.serviceWorker.getRegistrations().then(async (registrations) => {
+        const legacy = registrations.filter((registration) => {
+          const workers = [registration.active, registration.waiting, registration.installing].filter(Boolean);
+          return workers.some((worker) => {
+            try { return new URL(worker.scriptURL).pathname.endsWith('/app-shell-sw.js'); }
+            catch (_) { return false; }
+          });
+        });
+        let cacheNames = [];
+        try { cacheNames = await caches.keys(); } catch (_) {}
+        const oldShellCaches = cacheNames.filter((name) => name.startsWith('alaseel-app-shell-'));
+        await Promise.all([
+          ...legacy.map((registration) => registration.unregister().catch(() => false)),
+          ...oldShellCaches.map((name) => caches.delete(name).catch(() => false))
+        ]);
+
+        // Unregistering does not detach the current document from its controller.
+        // Reload once so the next Android launch uses the APK-bundled assets directly.
+        let reloadAttempted = false;
+        try { reloadAttempted = sessionStorage.getItem('aseel_native_sw_retired_reload_v1') === '1'; } catch (_) {}
+        if (legacy.length && navigator.serviceWorker.controller && !reloadAttempted) {
+          try { sessionStorage.setItem('aseel_native_sw_retired_reload_v1', '1'); } catch (_) {}
+          setTimeout(() => window.location.reload(), 300);
+        } else if (reloadAttempted) {
+          try { sessionStorage.removeItem('aseel_native_sw_retired_reload_v1'); } catch (_) {}
+        }
+      }).catch((error) => console.warn('[55.11] Legacy web-worker cleanup postponed:', error));
+    } catch (error) {
+      console.warn('[55.11] Legacy web-worker cleanup unavailable:', error);
+    }
+  }
+
   function bind() {
+    retireLegacyWebWorker();
     const checkbox=$('policy-consent-check-v21'), button=$('policy-accept-v21');
     if(checkbox&&!checkbox.dataset.aseel5511Bound){
       checkbox.dataset.aseel5511Bound='1';
