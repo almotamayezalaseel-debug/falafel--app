@@ -1,4 +1,4 @@
-/* Release 55.1 UX completion patch for Al-Mutamayiz Al-Aseel.
+/* Release 55.2 UX completion patch for Al-Mutamayiz Al-Aseel.
  * Local-first UI improvements; cloud writes continue through existing authenticated sync paths.
  * No schema changes, destructive bulk deletes, or new credentials.
  */

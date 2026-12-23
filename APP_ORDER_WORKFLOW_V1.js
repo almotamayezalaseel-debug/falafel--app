@@ -2,7 +2,7 @@
 (function installAseelOrderWorkflow(root, doc) {
   'use strict';
   if (!root || !doc || root.__ASEEL_ORDER_WORKFLOW__) return;
-  const state = root.__ASEEL_ORDER_WORKFLOW__ = { version: '1.7.6-v55-final-fulfillment-payment-options', installed: true, status: 'initializing' };
+  const state = root.__ASEEL_ORDER_WORKFLOW__ = { version: '1.7.7-v55.2-static-fulfillment-buttons', installed: true, status: 'initializing' };
   const $ = id => doc.getElementById(id);
   const allowedFulfillment = new Set(['delivery', 'local', 'takeaway']);
   const allowedPriority = new Set(['normal', 'fast', 'urgent']);
@@ -157,6 +157,24 @@
     return true;
   }
 
+
+  function paintFulfillmentButtons() {
+    const select = $('r7-order-fulfillment'); const wrap = $('r7-order-fulfillment-buttons'); if (!select || !wrap) return;
+    const value = allowedFulfillment.has(select.value) ? select.value : 'delivery';
+    wrap.querySelectorAll('button[data-fulfillment]').forEach(button => { const selected = button.getAttribute('data-fulfillment') === value; button.setAttribute('aria-pressed', String(selected)); button.style.opacity = selected ? '1' : '.78'; });
+  }
+  function setFulfillment(value) {
+    if (!allowedFulfillment.has(value)) return false; const select = $('r7-order-fulfillment'); if (!select) return false;
+    select.value = value; state.fulfillment = value; paintFulfillmentButtons(); savePrefs(); updateMode(); return true;
+  }
+  function ensureFulfillmentButtons() {
+    const select = $('r7-order-fulfillment'); if (!select) return false; let wrap = $('r7-order-fulfillment-buttons');
+    if (!wrap) { wrap = doc.createElement('div'); wrap.id = 'r7-order-fulfillment-buttons'; wrap.setAttribute('role','group'); wrap.setAttribute('aria-label','نوع الطلب'); select.insertAdjacentElement('afterend',wrap); }
+    if (!wrap.querySelector('button[data-fulfillment]')) wrap.innerHTML = '<button type="button" data-fulfillment="local" aria-pressed="false">محلي</button><button type="button" data-fulfillment="delivery" aria-pressed="false">توصيل</button><button type="button" data-fulfillment="takeaway" aria-pressed="false">استلام من الفرع</button>';
+    if (!wrap.dataset.r7Bound) { wrap.dataset.r7Bound='1'; wrap.addEventListener('click',event=>{const button=event.target?.closest?.('button[data-fulfillment]');const value=button?.getAttribute?.('data-fulfillment');if(value)setFulfillment(value);}); }
+    select.setAttribute('aria-hidden','true'); select.tabIndex=-1; paintFulfillmentButtons(); return true;
+  }
+
   function ensureControls() {
     const cart = $('tab-cart');
     const branch = $('checkout-branch-v21');
@@ -207,6 +225,7 @@
     else fulfillment.value = 'delivery';
     if (allowedPriority.has(prefs.priority)) priority.value = prefs.priority;
     else priority.value = 'normal';
+    ensureFulfillmentButtons();
     ensurePriorityButtons();
     updateMode();
     installBrandStyles();
@@ -245,6 +264,7 @@
     const feeInput = $('r7-order-delivery-fee');
     const noDelivery = mode !== 'delivery';
     const modeLabel = mode === 'takeaway' ? 'سفري — استلام من الفرع' : mode === 'local' ? 'محلي — تناول داخل المطعم' : 'توصيل إلى العنوان';
+    paintFulfillmentButtons();
     if (address) {
       address.readOnly = noDelivery;
       address.setAttribute('aria-readonly', String(noDelivery));
@@ -283,7 +303,7 @@
     observer.observe(doc.getElementById('tab-cart') || doc.body, { childList: true, subtree: true });
     state.observer = observer;
   }
-  state.ensure = boot; state.updateMode = updateMode; state.syncCashPaymentButtons = syncCashPaymentButtons; state.feeValue = feeValue; state.setPriority = setPriority; state.paintPriorityButtons = paintPriorityButtons;
+  state.ensure = boot; state.updateMode = updateMode; state.syncCashPaymentButtons = syncCashPaymentButtons; state.feeValue = feeValue; state.setPriority = setPriority; state.paintPriorityButtons = paintPriorityButtons; state.setFulfillment = setFulfillment; state.paintFulfillmentButtons = paintFulfillmentButtons;
   state.fulfillmentLabel = value => value === 'takeaway' ? 'سفري — استلام من الفرع' : value === 'local' ? 'محلي — تناول داخل المطعم' : 'توصيل إلى العنوان';
   state.serverFulfillmentType = value => allowedFulfillment.has(value) ? value : 'delivery';
   state.validateDeliveryFee = value => /^\d{1,6}$/.test(String(value ?? '').trim()) && Number.isSafeInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 100000;

@@ -3,8 +3,8 @@
   <meta charset="UTF-8">
 <meta id="aseel-application-version" name="application-version" content="dynamic">
 <script id="aseel-release-config">
-const ASEEL_RELEASE_VERSION = '55.1.0';
-window.ASEEL_RELEASE = Object.freeze({ version: ASEEL_RELEASE_VERSION, webVersion: ASEEL_RELEASE_VERSION, checkpoint: 'ALMOTAMAYIZ_ALASEEL_55_1_UX_FINAL', logo: 'assets/originals/splash-chef-visual.webp', headerLogo: 'assets/originals/splash-chef-visual.webp', appIcon: 'icon-512.png', robot: 'assets/originals/assistant-robot-gold.png' });
+const ASEEL_RELEASE_VERSION = '55.2.0';
+window.ASEEL_RELEASE = Object.freeze({ version: ASEEL_RELEASE_VERSION, webVersion: ASEEL_RELEASE_VERSION, checkpoint: 'ALMOTAMAYIZ_ALASEEL_55_2_STARTUP_CHECKOUT_ADMIN_FIX', logo: 'assets/originals/splash-chef-visual.webp', headerLogo: 'assets/originals/splash-chef-visual.webp', appIcon: 'icon-512.png', robot: 'assets/originals/assistant-robot-gold.png' });
 window.v54FormatOrderDateTime = function(value) {
   const raw = value ?? '';
   if (raw === '' || raw === null || raw === undefined) return 'وقت وتاريخ الطلب غير متوفرين في السجل';
@@ -268,7 +268,7 @@ body.extra20-chat-mode{overflow:hidden!important}
 #tab-chat:not(.extra20-chat-open){display:none!important}
 </style>
 
-<link rel="manifest" href="./manifest.webmanifest?v=55.1-final">
+<link rel="manifest" href="./manifest.webmanifest?v=55.2-final">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -318,9 +318,10 @@ window.__V46_SUPABASE_LIBRARY_READY__ = !!supabase;
 </script>
 
 <style id="v52-original-assets-style">
-#v52-install-help{position:fixed;inset:0;z-index:14500;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+#v52-install-help{position:fixed;inset:0;z-index:130500;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
 #v52-install-help[hidden]{display:none!important}
 #v52-install-help .v52-install-card{position:relative;width:min(100%,420px);background:#f8fafc;color:#111827;border:3px solid #d4af37;border-radius:22px;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.55);text-align:right}
+#v52-install-help .v52-install-later{display:block;width:100%;margin-top:9px;padding:11px;border-radius:10px;background:#e2e8f0;color:#334155;font-size:12px;font-weight:900;text-decoration:underline;cursor:pointer}
 #v52-install-help .v52-install-close{position:absolute;left:10px;top:10px;width:36px;height:36px;border-radius:50%;background:#111827;color:#fff;font-size:21px;font-weight:900}
 #v52-install-help .v52-install-action{background:#f4c542;color:#17120a;border-radius:12px;padding:11px 14px;width:100%;font-weight:900;margin-top:10px}
 </style>
@@ -371,6 +372,101 @@ html[data-v56-theme="black"] body{background:#000!important}html[data-v56-device
 #v41-item-station-options{min-height:32px;max-height:128px;overflow:auto;overscroll-behavior:contain}
 #v41-item-station .v41-addons-heading img{width:30px!important;height:30px!important;max-width:30px!important;max-height:30px!important;flex-basis:30px!important;object-fit:contain!important}
 </style>
+
+<style id="aseel-release55-fix-style">
+/* Stable brand image treatment: preserve the circular chef medallion. */
+#aseel-v56-startup-splash img,#header-logo-img,#v39-first-logo{border-radius:50%!important;object-fit:contain!important;object-position:center!important;background:transparent!important;border:2px solid #d4af37!important;box-shadow:0 4px 18px rgba(0,0,0,.30)!important;overflow:hidden!important}
+#aseel-v56-startup-splash img{width:min(76vw,300px)!important;height:min(76vw,300px)!important;padding:7px!important}
+#header-logo-img{width:48px!important;height:48px!important;padding:2px!important;flex:0 0 48px!important;visibility:visible!important;display:block!important}
+#privacy-brand-chef-logo{width:72px!important;height:72px!important;border-radius:50%!important;object-fit:contain!important}
+#v39-first-logo{width:min(72vw,250px)!important;height:min(72vw,250px)!important;padding:7px!important;margin:0 auto 13px!important}
+/* Public navigation must never advertise the owner account. */
+#owner-nav-slot[hidden],#owner-nav-slot:empty{display:none!important}
+#tab-owner-dashboard:not(.active){display:none!important}
+/* Blue / white settings with true switch-shaped controls, independent of deferred JS. */
+#tab-owner-dashboard,#p2-general-settings{background:linear-gradient(145deg,#07172b,#0d2440)!important;border-color:#3b82f6!important;color:#eff6ff!important}
+#p2-general-settings{border:1px solid #60a5fa!important;border-radius:16px!important;padding:14px!important}
+#p2-general-settings>h3,#p2-general-settings h3{color:#bfdbfe!important}
+#p2-general-settings .p2-toggle-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:12px!important;border:1px solid #36577d!important;border-radius:13px!important;background:#10243d!important;color:#eff6ff!important}
+#p2-general-settings .p2-toggle-row span{display:grid!important;gap:4px!important}
+#p2-general-settings .p2-toggle-row b{color:#fff!important;font-weight:900!important}
+#p2-general-settings .p2-toggle-row small{color:#cbdcf0!important}
+#p2-general-settings .p2-toggle-row em{color:#93c5fd!important;font-style:normal!important;font-weight:900!important}
+#p2-general-settings .p2-toggle-row input[type=checkbox]{appearance:none!important;-webkit-appearance:none!important;position:relative!important;width:52px!important;height:30px!important;min-width:52px!important;flex:0 0 52px!important;border:1px solid #64748b!important;border-radius:999px!important;background:#334155!important;accent-color:transparent!important;cursor:pointer!important;transition:background .18s,border-color .18s!important;outline-offset:3px!important;margin:0!important}
+#p2-general-settings .p2-toggle-row input[type=checkbox]::before{content:''!important;position:absolute!important;top:3px!important;right:3px!important;width:22px!important;height:22px!important;border-radius:50%!important;background:#e2e8f0!important;box-shadow:0 1px 4px #0008!important;transition:transform .18s!important}
+#p2-general-settings .p2-toggle-row input[type=checkbox]:checked{background:#2563eb!important;border-color:#93c5fd!important}
+#p2-general-settings .p2-toggle-row input[type=checkbox]:checked::before{transform:translateX(-22px)!important;background:#fff!important}
+#p2-general-settings .p2-toggle-row:has(input:checked){border-color:#3b82f6!important;background:linear-gradient(120deg,#102b4e,#0b1729)!important}
+#p2-general-settings .p2-toggle-row input:disabled{opacity:.55!important;cursor:wait!important}
+/* Higher-specificity blue/white admin theme: overrides older injected gold cards. */
+body#app-body #tab-owner-dashboard .v21-section,
+body#app-body #tab-owner-dashboard .v22-admin,
+body#app-body #tab-owner-dashboard .bg-black.p-4,
+body#app-body #tab-owner-dashboard #v27-owner-orders-reviews,
+body#app-body #tab-owner-dashboard #v27-public-reviews{
+ background:linear-gradient(145deg,#102743,#0b1a2d)!important;
+ color:#f8fbff!important;
+ border:1px solid #4387cf!important;
+ border-radius:17px!important;
+ box-shadow:0 8px 22px rgba(2,12,27,.28)!important;
+}
+body#app-body #tab-owner-dashboard h1,
+body#app-body #tab-owner-dashboard h2,
+body#app-body #tab-owner-dashboard h3,
+body#app-body #tab-owner-dashboard h4,
+body#app-body #tab-owner-dashboard .v21-section strong,
+body#app-body #tab-owner-dashboard .v22-admin strong{color:#bfdbfe!important}
+body#app-body #tab-owner-dashboard p,
+body#app-body #tab-owner-dashboard label,
+body#app-body #tab-owner-dashboard small,
+body#app-body #tab-owner-dashboard li{color:#e2edfa!important}
+body#app-body #tab-owner-dashboard input:not([type=checkbox]),
+body#app-body #tab-owner-dashboard select,
+body#app-body #tab-owner-dashboard textarea{
+ background:#07172b!important;color:#fff!important;border:1px solid #5787b7!important;border-radius:10px!important;
+}
+body#app-body #tab-owner-dashboard button:not(.danger):not([data-danger]),
+body#app-body #tab-owner-dashboard .v22-btn:not(.bg-red-700):not(.bg-red-600){
+ border-color:#5b91c5!important;
+}
+body#app-body #tab-owner-dashboard .v21-section button:not(.bg-red-700):not(.bg-red-600),
+body#app-body #tab-owner-dashboard .v22-admin button:not(.bg-red-700):not(.bg-red-600){
+ box-shadow:0 2px 8px rgba(2,12,27,.18)!important;
+}
+/* Blue/white navigation inside the private owner workspace. */
+body.p7-owner-active #p7-admin-sidebar{background:linear-gradient(180deg,#0b1c31,#102945)!important;border-color:#4387cf!important;color:#f8fbff!important}
+body.p7-owner-active #p7-admin-sidebar .p7-brand{border-color:#31577f!important}
+body.p7-owner-active #p7-admin-sidebar .p7-brand strong,
+body.p7-owner-active #p7-admin-sidebar .p7-nav-group summary{color:#bfdbfe!important}
+body.p7-owner-active #p7-admin-sidebar .p7-nav-link{color:#e5f1ff!important}
+body.p7-owner-active #p7-admin-sidebar .p7-nav-link:before{color:#60a5fa!important}
+body.p7-owner-active #p7-admin-sidebar .p7-nav-link:hover,
+body.p7-owner-active #p7-admin-sidebar .p7-nav-link:focus-visible,
+body.p7-owner-active #p7-admin-sidebar .p7-nav-link[aria-current='page']{background:#1e4772!important;border-color:#60a5fa!important;color:#fff!important}
+body.p7-owner-active #p7-admin-main-header{background:linear-gradient(120deg,#102743,#0b1a2d)!important;border-color:#4387cf!important}
+body.p7-owner-active #p7-admin-main-header .p7-main-header-title b{color:#bfdbfe!important}
+/* No legacy owner drawer/navigation is visible to a guest or customer. */
+body:not(.p7-owner-active) #v56-owner-drawer-open,
+body:not(.p7-owner-active) #v56-owner-drawer,
+body:not(.p7-owner-active) #p7-admin-sidebar,
+body:not(.p7-owner-active) #p7-owner-mobile-menu,
+body:not(.p7-owner-active) #p7-owner-backdrop{display:none!important}
+/* Switch rows are rendered dynamically after owner authentication. */
+body#app-body #p2-general-settings .p2-toggle-row{background:#10243d!important;border-color:#4778aa!important}
+body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizing:border-box!important}
+/* Stable checkout choice buttons. */
+.v56-owner-drawer-panel{left:0!important;right:auto!important;border-left:0!important;border-right:2px solid #d4af37!important;box-shadow:15px 0 40px #0009!important}
+#r7-order-workflow-panel{border:1px solid #60a5fa!important;background:linear-gradient(145deg,#0b1d33,#102844)!important;border-radius:16px!important;padding:13px!important;color:#fff!important;display:grid!important;gap:10px!important}
+#r7-order-fulfillment{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+#r7-order-fulfillment-buttons{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+#r7-order-fulfillment-buttons button{min-height:48px!important;padding:9px 5px!important;border-radius:11px!important;border:1px solid #52749a!important;background:#172b46!important;color:#dbeafe!important;font-size:12px!important;font-weight:900!important}
+#r7-order-fulfillment-buttons button[aria-pressed="true"]{background:#2563eb!important;border:2px solid #bfdbfe!important;color:#fff!important;box-shadow:0 4px 14px #0006!important}
+#r7-order-priority{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+#r7-order-priority-buttons{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+#r7-order-priority-buttons button{min-height:44px!important;border-radius:11px!important;font-weight:900!important}
+@media(max-width:360px){#r7-order-fulfillment-buttons button{font-size:10px!important;padding-inline:2px!important}}
+</style>
+
 </head>
 <body id="app-body" style="background-color: rgb(9, 14, 23);">
 <div id="aseel-v56-startup-splash" role="status" aria-label="المتميز الأصيل للفلافل" style="position:fixed;inset:0;z-index:99000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#090e17;color:#fff;padding:24px;text-align:center;transition:opacity .35s ease,visibility .35s ease">
@@ -384,6 +480,7 @@ html[data-v56-theme="black"] body{background:#000!important}html[data-v56-device
 
 <div aria-labelledby="privacy-policy-title" aria-modal="true" class="hidden fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-3" id="privacy-policy-modal" role="dialog">
 <div class="w-full max-w-lg bg-[#111927] border-2 border-blue-500/70 rounded-2xl p-4 shadow-2xl space-y-3">
+<div class="flex justify-center"><img id="privacy-brand-chef-logo" src="assets/originals/splash-chef-visual.webp" alt="شعار الشيف الدائري للمتميز الأصيل" width="72" height="72" loading="eager" decoding="async" style="width:72px;height:72px;border-radius:50%;object-fit:contain;border:2px solid #60a5fa;padding:2px;background:transparent"></div>
 <div class="flex items-center justify-between gap-3 border-b border-gray-700 pb-3">
 <h2 class="text-base font-black text-blue-300" id="privacy-policy-title">سياسة الخصوصية والشروط</h2>
 <button aria-label="إغلاق السياسة" class="w-9 h-9 rounded-full bg-gray-800 text-white" onclick="closePrivacyPolicyV21()" type="button">×</button>
@@ -421,7 +518,7 @@ html[data-v56-theme="black"] body{background:#000!important}html[data-v56-device
     <div class="container mx-auto px-3 py-3 flex justify-between items-center max-w-2xl">
       <!-- الجانب الأيمن: الشعار واسم المطعم -->
       <div class="flex items-center gap-2.5">
-        <img id="header-logo-img" src="assets/originals/splash-chef-visual.webp" alt="شعار الشيف الدائري للمتميز الأصيل" class="w-10 h-10 border-0 object-contain shadow" style="border-radius:0!important;background:transparent">
+        <img id="header-logo-img" src="assets/originals/splash-chef-visual.webp" alt="شعار الشيف الدائري للمتميز الأصيل" class="w-10 h-10 border-0 object-contain shadow" style="border-radius:50%!important;background:transparent;object-fit:contain;border:2px solid #d4af37">
         <div id="default-logo-badge" class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-400 to-yellow-600 text-black flex items-center justify-center text-xl font-black shadow border border-amber-200 hidden">🧆</div>
         <div>
           <h1 id="app-brand-title" class="v43-brand-title">المتميز الأصيل للفلافل</h1>
@@ -493,8 +590,8 @@ html[data-v56-theme="black"] body{background:#000!important}html[data-v56-device
 
     <div class="text-center mb-5 leading-relaxed">
       <span class="text-xs text-gray-400 font-medium">حسابي الحالي</span><br>
-      <span id="sidebar-name" class="text-sm font-black text-white">الإدارة</span><br>
-      <span id="sidebar-phone" class="text-xs text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full inline-block mt-1">734620405</span>
+      <span id="sidebar-name" class="text-sm font-black text-white">زائر كريم</span><br>
+      <span id="sidebar-phone" class="text-xs text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full inline-block mt-1">غير مسجل</span>
     </div>
 
     <div class="space-y-1.5 pb-6">
@@ -508,7 +605,7 @@ html[data-v56-theme="black"] body{background:#000!important}html[data-v56-device
       <a href="javascript:void(0)" onclick="navTo('why-us')"><i class="fa fa-award text-amber-400 w-5"></i> لماذا نحن؟</a>
       <a href="javascript:void(0)" onclick="navTo('updates')" class="text-amber-300"><i class="fa fa-sync-alt text-amber-400 w-5"></i> التحديثات وتحميل التطبيق</a>
       <a href="javascript:void(0)" onclick="navTo('contact')"><i class="fa fa-headset text-amber-400 w-5"></i> تواصل معنا والدعم</a>
-      <div id="owner-nav-slot"></div>
+      <div id="owner-nav-slot" hidden></div>
       <div class="pt-3 mt-2 border-t border-gray-800">
         <button type="button" onclick="confirmAccountLogout()" class="w-full flex items-center justify-center gap-2 bg-red-600/20 hover:bg-red-600/30 border border-red-500/60 text-red-400 py-3 px-4 rounded-xl text-xs font-black transition shadow">
           <i class="fa fa-sign-out-alt"></i> تسجيل الخروج من الحساب
@@ -1779,6 +1876,25 @@ html[data-v56-theme="black"] body{background:#000!important}html[data-v56-device
         <textarea id="c-note-v21" placeholder="ملاحظة للطلب ()" class="w-full border border-gray-700 p-3 rounded-xl text-xs bg-black text-white focus:outline-none focus:border-amber-400"></textarea>
         <label class="block text-xs text-amber-200 font-bold">اختر الفرع المسؤول عن تجهيز الطلب</label>
         <select id="checkout-branch-v21" class="w-full border border-gray-700 p-3 rounded-xl text-xs bg-black text-white" onchange="updateCheckoutBranchV21()"><option value="">اختر الفرع (وعند انقطاع الاتصال سيُحفظ الطلب بانتظار تعيين الفرع)</option></select>
+        <section id="r7-order-workflow-panel" dir="rtl" aria-label="خيارات الطلب" style="margin:12px 0;padding:12px;border:1px solid #60a5fa;border-radius:15px;background:#0b1d33;color:#fff;display:grid;gap:10px">
+          <b style="font-size:13px;color:#bfdbfe">طريقة استلام الطلب</b>
+          <label for="r7-order-fulfillment-buttons" style="font-size:12px;color:#e2e8f0">اختر نوع الطلب</label>
+          <select id="r7-order-fulfillment" aria-hidden="true" tabindex="-1"><option value="delivery">توصيل</option><option value="local">محلي</option><option value="takeaway">استلام من الفرع</option></select>
+          <div id="r7-order-fulfillment-buttons" role="group" aria-label="نوع الطلب">
+            <button type="button" data-fulfillment="local" aria-pressed="false" onclick="window.aseelChooseFulfillment55('local')">محلي</button>
+            <button type="button" data-fulfillment="delivery" aria-pressed="true" onclick="window.aseelChooseFulfillment55('delivery')">توصيل</button>
+            <button type="button" data-fulfillment="takeaway" aria-pressed="false" onclick="window.aseelChooseFulfillment55('takeaway')">استلام من الفرع</button>
+          </div>
+          <div id="r7-delivery-fee-wrap"><label for="r7-order-delivery-fee" style="font-size:12px;color:#bfdbfe;font-weight:900">رسوم التوصيل المقترحة (ريال)</label><input id="r7-order-delivery-fee" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="اكتب 0 إذا كان مجانياً" autocomplete="off"><p id="r7-delivery-fee-warning" style="font-size:10px;line-height:1.8;color:#bfdbfe;margin-top:6px">أدخل المبلغ المقترح للتوصيل فقط. تراجع الإدارة الموقع والمبلغ قبل اعتماد الطلب.</p></div>
+          <div id="r7-order-priority-label" style="font-size:12px;color:#e2e8f0;font-weight:900">أولوية تجهيز الطلب</div>
+          <select id="r7-order-priority" aria-hidden="true" tabindex="-1"><option value="normal">عادي</option><option value="fast">سريع</option><option value="urgent">عاجل</option></select>
+          <div id="r7-order-priority-buttons" role="group" aria-label="أولوية الطلب">
+            <button type="button" data-priority="urgent" aria-pressed="false" onclick="window.aseelChoosePriority55('urgent')">عاجل</button>
+            <button type="button" data-priority="fast" aria-pressed="false" onclick="window.aseelChoosePriority55('fast')">سريع</button>
+            <button type="button" data-priority="normal" aria-pressed="true" onclick="window.aseelChoosePriority55('normal')">عادي</button>
+          </div>
+          <p id="r7-order-workflow-note" role="status" style="font-size:10px;line-height:1.8;color:#bfdbfe;margin:0"></p>
+        </section>
         <p id="checkout-delivery-fee-v21" class="text-[11px] text-gray-400">اختر الفرع، ثم حدد موقع التوصيل واكتب المبلغ الذي تقترحه.</p><p id="v52-delivery-fee-note" class="text-[10px] text-gray-400 leading-relaxed">لا توجد تعرفة ثابتة لرسوم التوصيل في التطبيق؛ العميل يقترح المبلغ، والإدارة تراجعه مع الموقع قبل قبول الطلب.</p>
       </div>
 
@@ -2495,6 +2611,7 @@ html[data-v56-theme="black"] body{background:#000!important}html[data-v56-device
 
     function applyUserSession() {
       const slot = document.getElementById('owner-nav-slot');
+      if (slot) { slot.innerHTML = ''; slot.hidden = true; slot.style.display = 'none'; }
       const headerLoginText = document.getElementById('header-login-text');
       if (!currentUser) {
         document.getElementById('sidebar-name').innerText = 'زائر كريم';
@@ -2530,8 +2647,9 @@ html[data-v56-theme="black"] body{background:#000!important}html[data-v56-device
       }
       if (currentUser.role === 'owner' && window.v45IsCloudOwner?.() === true) {
         slot.innerHTML = `<a href="javascript:void(0)" onclick="navTo('owner-dashboard')" class="text-amber-300"><i class="fa fa-crown text-amber-400 w-5"></i> إدارة المتميز الأصيل</a>`;
+        slot.hidden = false; slot.style.display = 'block';
       } else {
-        slot.innerHTML = '';
+        slot.innerHTML = ''; slot.hidden = true; slot.style.display = 'none';
       }
     }
 
@@ -7117,7 +7235,7 @@ const V39_STYLE=`
 #v39-first-screen{position:fixed;inset:0;z-index:12500;background:#f8fafc;overflow-y:auto;overscroll-behavior:contain;display:flex;justify-content:center;align-items:flex-start;padding:16px 12px calc(22px + env(safe-area-inset-bottom));direction:rtl;color:#172554;font-family:inherit}
 #v39-first-screen[hidden]{display:none!important}
 #v39-first-card{width:min(100%,560px);margin:auto;background:#fff;border:1px solid #dbeafe;border-radius:26px;padding:18px 15px 20px;box-shadow:0 20px 60px rgba(30,64,175,.14)}
-#v39-first-logo{display:block;width:min(72vw,250px);height:min(72vw,250px);max-width:250px;max-height:250px;box-sizing:border-box;object-fit:contain;object-position:center;padding:12px;transform:scale(.96);margin:0 auto 13px;background:transparent;border-radius:0;overflow:visible;box-shadow:none}
+#v39-first-logo{display:block;width:min(72vw,250px);height:min(72vw,250px);max-width:250px;max-height:250px;box-sizing:border-box;object-fit:contain;object-position:center;padding:7px;transform:scale(.96);margin:0 auto 13px;background:transparent;border-radius:50%;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.3)}
 #v39-first-title{margin:0;text-align:center;color:#b88716;font-size:clamp(23px,5.8vw,30px);font-weight:1000;line-height:1.5}
 #v39-first-slogan{text-align:center;color:#64748b;font-size:13px;font-weight:700;margin:2px 0 15px}
 #v39-step-banner{border:1px solid #bfdbfe;background:linear-gradient(110deg,#eff6ff,#dbeafe);border-radius:15px;text-align:center;padding:12px 9px;color:#1d4ed8;font-size:14px;font-weight:900;margin-bottom:13px}
@@ -9537,7 +9655,7 @@ window.addEventListener('load',()=>{bindTenTap();installPrivateOwnerSidebar();bi
 window.addEventListener('v45-owner-dashboard-open',()=>{if(!document.getElementById('v22-owner-tools'))ensureOwnerTools();});
 if(currentUser?.role!=='owner')scrubPublicTechnicalText();
 // Register the offline app shell only on HTTPS. This is deliberately non-blocking.
-function v52RegisterAppShellWorker(){if(!('serviceWorker'in navigator)||!window.isSecureContext||location.protocol!=='https:')return;const script=new URL('app-shell-sw.js?v=55.1-final',location.href).href,scope=new URL('.',location.href).pathname;navigator.serviceWorker.register(script,{scope}).then(reg=>{if(reg.update)reg.update().catch(()=>{});}).catch(err=>console.warn('V52 offline shell registration postponed:',err));}
+function v52RegisterAppShellWorker(){if(!('serviceWorker'in navigator)||!window.isSecureContext||location.protocol!=='https:')return;const script=new URL('app-shell-sw.js?v=55.2-final',location.href).href,scope=new URL('.',location.href).pathname;navigator.serviceWorker.register(script,{scope}).then(reg=>{if(reg.update)reg.update().catch(()=>{});}).catch(err=>console.warn('V52 offline shell registration postponed:',err));}
 if(document.readyState==='complete')setTimeout(v52RegisterAppShellWorker,250);else window.addEventListener('load',()=>setTimeout(v52RegisterAppShellWorker,250),{once:true});
 // Cloud-only portal: legacy device PIN helpers remain inert for compatibility with old
 // storage records, but no UI path can create or enter a local owner session.
@@ -10876,7 +10994,7 @@ setTimeout(()=>window.v48RenderUpdatesPage(),0);
  const instructions=()=>platform()==='ios'?'على iPhone: افتح الرابط في Safari، واضغط زر المشاركة، ثم اختر «إضافة إلى الشاشة الرئيسية».':platform()==='android'?'على Android: افتح الرابط في Chrome، واضغط قائمة ⋮، ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، وبعدها أكد التثبيت.':'من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». يمكنك تثبيته مباشرة إذا ظهر الخيار.';
  function markPushDecision(value){try{localStorage.setItem(PUSH_KEY,value);}catch(_){} }
  function schedulePermissions(){return false;}
- function close(){const box=document.getElementById('v52-install-help');if(box)box.hidden=true;try{sessionStorage.setItem(KEY,'1');}catch(_){}return true;}
+ function close(){const box=document.getElementById('v52-install-help');if(box){box.hidden=true;box.setAttribute('aria-hidden','true');box.style.display='none';}try{sessionStorage.setItem(KEY,'1');}catch(_){}return true;}
  function showPermissions(){
   if(document.getElementById('v57-permission-onboarding'))return;
   try{if(localStorage.getItem('aseel_v57_permissions_onboarding_seen')==='1')return;}catch(_){}
@@ -10916,17 +11034,18 @@ setTimeout(()=>window.v48RenderUpdatesPage(),0);
  function show(){
   if(shown||location.protocol!=='https:'||isStandalone()||isNative())return;
   try{if(sessionStorage.getItem(KEY)==='1'||localStorage.getItem('aseel_pwa_installed_54_6')==='1')return;}catch(_){}
-  let box=document.getElementById('v52-install-help');if(!box){box=document.createElement('div');box.id='v52-install-help';box.hidden=true;box.innerHTML='<div class="v52-install-card" dir="rtl"><button type="button" class="v52-install-close" aria-label="إغلاق">×</button><div class="text-xl font-black text-amber-700 mb-2">ثبّت تطبيق المتميز الأصيل</div><p id="v52-install-instructions" class="text-sm leading-7 text-gray-800"></p><button type="button" class="v52-install-action">تثبيت / عرض التعليمات</button><button type="button" class="w-full mt-2 text-gray-600 text-xs underline">ليس الآن</button></div>';document.body.appendChild(box);box.querySelector('.v52-install-close')?.addEventListener('click',close);box.querySelector('.v52-install-action')?.addEventListener('click',install);box.querySelector('.w-full.mt-2')?.addEventListener('click',close);}
-  const text=document.getElementById('v52-install-instructions');if(text)text.textContent=instructions();box.hidden=false;shown=true;
+  let box=document.getElementById('v52-install-help');if(!box){box=document.createElement('div');box.id='v52-install-help';box.hidden=true;box.innerHTML='<div class="v52-install-card" dir="rtl"><button type="button" class="v52-install-close" aria-label="إغلاق">×</button><div class="text-xl font-black text-amber-700 mb-2">ثبّت تطبيق المتميز الأصيل</div><p id="v52-install-instructions" class="text-sm leading-7 text-gray-800"></p><button type="button" class="v52-install-action">تثبيت / عرض التعليمات</button><button type="button" class="v52-install-later">ليس الآن</button></div>';document.body.appendChild(box);box.addEventListener('click',event=>{if(event.target?.closest?.('.v52-install-close,.v52-install-later')){event.preventDefault();event.stopPropagation();close();return;}if(event.target?.closest?.('.v52-install-action')){event.preventDefault();install();}});}
+  const text=document.getElementById('v52-install-instructions');if(text)text.textContent=instructions();box.hidden=false;box.setAttribute('aria-hidden','false');box.style.display='flex';shown=true;
  }
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;});
  window.addEventListener('appinstalled',()=>{installEvent=null;try{localStorage.setItem('aseel_pwa_installed_54_6','1');}catch(_){}close();});
  window.v56MaybeShowBrowserInstallHelp=show;
  window.v57OpenOptionalPermissionSettings=showPermissions;
- let scheduled=false;const schedule=()=>{if(scheduled)return;scheduled=true;setTimeout(()=>{let dismissed=false,installed=false;try{dismissed=sessionStorage.getItem(KEY)==='1';installed=localStorage.getItem('aseel_pwa_installed_54_6')==='1';}catch(_){}if(isStandalone()||isNative()||installed||location.protocol!=='https:')return;if(!dismissed)show();},900);};
- window.addEventListener('aseel:menu-bootstrap-ready',schedule,{once:true});
- window.addEventListener('load',schedule,{once:true});
- setTimeout(schedule,5900);
+ let scheduled=false;
+ const onboardingVisible=()=>{const modal=document.getElementById('privacy-policy-modal'),welcome=document.getElementById('v39-first-screen');const visible=el=>!!(el&&!el.hidden&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden'&&!el.classList.contains('hidden'));return visible(modal)||visible(welcome);};
+ const schedule=()=>{if(scheduled)return;scheduled=true;const run=()=>{let dismissed=false,installed=false;try{dismissed=sessionStorage.getItem(KEY)==='1';installed=localStorage.getItem('aseel_pwa_installed_54_6')==='1';}catch(_){}if(isStandalone()||isNative()||installed||dismissed||location.protocol!=='https:'||onboardingVisible())return;show();};if(onboardingVisible()){scheduled=false;window.addEventListener('aseel:main-ui-ready',()=>setTimeout(()=>{scheduled=false;schedule();},1200),{once:true});return;}setTimeout(run,1200);};
+ window.addEventListener('aseel:main-ui-ready',()=>{scheduled=false;schedule();});
+ if(document.readyState==='complete')schedule();else window.addEventListener('load',schedule,{once:true});
 })();
 </script>
 
@@ -11426,7 +11545,10 @@ document.addEventListener('v46-owner-ready',()=>{ensureOwnerHandbook();installOr
 #v55-owner-handbook details p{font-size:11px;line-height:2;color:#e2e8f0;margin:9px 2px}
 </style>
 <script src="APP_OPERATION_FEEDBACK_V1.js"></script>
-<script src="APP_ORDER_WORKFLOW_V1.js?v=55-imagefix-1"></script>
+<script id="aseel-release55-checkout-fallback">
+(function(){'use strict';const $=id=>document.getElementById(id);const modes=['local','delivery','takeaway'],priorities=['normal','fast','urgent'];function paint(){const f=$('r7-order-fulfillment')?.value||'delivery',p=$('r7-order-priority')?.value||'normal';$('r7-order-fulfillment-buttons')?.querySelectorAll('[data-fulfillment]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fulfillment===f)));$('r7-order-priority-buttons')?.querySelectorAll('[data-priority]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.priority===p)));const no=f!=='delivery',wrap=$('r7-delivery-fee-wrap'),fee=$('r7-order-delivery-fee'),addr=$('c-address');if(wrap)wrap.hidden=no;if(fee){fee.disabled=no;fee.required=!no;if(no)fee.value='';}if(addr){addr.readOnly=no;addr.placeholder=f==='local'?'طلب محلي داخل المطعم — اختر الفرع.':f==='takeaway'?'استلام من الفرع المحدد.':'العنوان بالتفصيل وموقع التوصيل.';}const d=$('aseel-cash-on-delivery'),b=$('aseel-cash-at-branch');if(d){d.hidden=no;d.style.display=no?'none':'';}if(b){b.hidden=!no;b.style.display=no?'':'none';}const note=$('r7-order-workflow-note');if(note)note.textContent=f==='local'?'طلب محلي داخل المطعم. لا توجد رسوم توصيل.':f==='takeaway'?'استلام من الفرع. لا توجد رسوم توصيل.':'توصيل إلى العنوان. أدخل رسوم التوصيل المقترحة.';try{localStorage.setItem('alaseel_order_checkout_preferences_v1',JSON.stringify({fulfillment:f,priority:p}));}catch(_){}}window.aseelChooseFulfillment55=function(v){if(!modes.includes(v))return false;const s=$('r7-order-fulfillment');if(!s)return false;s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));paint();return true;};window.aseelChoosePriority55=function(v){if(!priorities.includes(v))return false;const s=$('r7-order-priority');if(!s)return false;s.value=v;s.dispatchEvent(new Event('change',{bubbles:true}));paint();return true;};document.addEventListener('DOMContentLoaded',paint);window.addEventListener('pageshow',paint);setTimeout(paint,0);})();
+</script>
+<script src="APP_ORDER_WORKFLOW_V1.js?v=55.2-fix-1"></script>
 <script src="APP_ORDER_REALTIME_SYNC_V1.js?v=55-imagefix-1"></script>
 <script src="APP_PUSH_ONBOARDING_V1.js"></script>
 <script src="APP_PHASE1_OWNER_HOME_PATCH.js"></script>
@@ -11680,78 +11802,67 @@ window.addEventListener('v27-releases-updated',()=>{if(standalone()||nativeVersi
 <script id="aseel-p104-startup-policy-guard">
 (function(){
  'use strict';
- const KEY='almutamayiz_policy_consent_v21', VERSION='44.0';
- const $=id=>document.getElementById(id);
- if(!$('aseel-p104-startup-actions-style')){const style=document.createElement('style');style.id='aseel-p104-startup-actions-style';style.textContent='#v39-policy-open{position:relative;z-index:1;pointer-events:auto!important;cursor:pointer!important}#v39-start-now:disabled{opacity:.46!important;filter:grayscale(.45)!important;cursor:not-allowed!important;pointer-events:none!important}#v39-start-now:not(:disabled){opacity:1!important;filter:none!important;pointer-events:auto!important;cursor:pointer!important}#privacy-policy-modal{z-index:13000!important;pointer-events:auto!important}#policy-consent-check-v21,#policy-accept-v21{pointer-events:auto!important}';document.head.appendChild(style);}
+ const KEY='almutamayiz_policy_consent_v21',VERSION='44.0';const $=id=>document.getElementById(id);
  const hasConsent=()=>{try{const c=JSON.parse(localStorage.getItem(KEY)||'null');return !!(c&&c.version===VERSION&&c.acceptedAt);}catch(_){return false;}};
- function refresh(){
-  const btn=$('v39-start-now'),hint=$('v39-welcome-consent-state'),ok=hasConsent();
-  if(btn)btn.disabled=!ok;
-  if(hint)hint.textContent=ok?'تم حفظ الموافقة. اضغط «ابدأ الطلب الآن» للمتابعة.':'افتح سياسة الخصوصية، ثم حدّد مربع الموافقة للمتابعة.';
-  return ok;
- }
- function close(){
-  const modal=$('privacy-policy-modal');
-  if(modal){modal.classList.add('hidden');modal.style.display='none';}
-  document.body.style.overflow=$('v39-first-screen')&&!$('v39-first-screen').hidden?'hidden':'';
- }
+ function enterApp(){const welcome=$('v39-first-screen');if(welcome){welcome.hidden=true;welcome.style.display='none';welcome.style.pointerEvents='none';}const modal=$('privacy-policy-modal');if(modal){modal.classList.add('hidden');modal.hidden=true;modal.style.display='none';modal.style.pointerEvents='none';}document.body.style.overflow='';try{localStorage.setItem('alaseel_v42_first_launch_done','yes');}catch(_){}try{if(typeof window.switchTab==='function')window.switchTab('home');else $('tab-home')?.classList.add('active');}catch(e){console.warn('[55.2] app entry:',e);}window.dispatchEvent(new CustomEvent('aseel:main-ui-ready'));}
  function update(){const check=$('policy-consent-check-v21'),accept=$('policy-accept-v21');if(accept)accept.disabled=!(check&&check.checked);}
- function open(){
-  const modal=$('privacy-policy-modal'),content=$('privacy-policy-content'),check=$('policy-consent-check-v21'),accept=$('policy-accept-v21');
-  if(!modal||!content||!check||!accept){console.error('[P10.5] privacy modal elements missing');alert('تعذر فتح سياسة الخصوصية. حدّث الصفحة وحاول مرة أخرى.');return false;}
-  modal.hidden=false;modal.classList.remove('hidden');
-  Object.assign(modal.style,{position:'fixed',inset:'0',display:'flex',alignItems:'center',justifyContent:'center',overflowY:'auto',padding:'12px',backgroundColor:'rgba(0,0,0,.92)',zIndex:'13000',pointerEvents:'auto'});
-  check.disabled=false;check.checked=false;check.style.pointerEvents='auto';accept.disabled=true;accept.style.pointerEvents='auto';
-  content.style.maxHeight='58vh';content.style.overflowY='auto';content.style.overscrollBehavior='contain';content.scrollTop=0;
-  const hint=$('policy-read-hint-v21');if(hint){hint.classList.remove('hidden');hint.textContent='راجع البنود، ثم حدّد مربع الموافقة للمتابعة.';}
-  const label=check.parentElement?.querySelector('span');if(label)label.textContent='راجعت سياسة الخصوصية والشروط، وأوافق على بنودها.';
-  document.body.style.overflow='hidden';update();return true;
- }
- function accept(){
-  const check=$('policy-consent-check-v21');
-  if(!check?.checked){alert('حدّد مربع الموافقة على سياسة الخصوصية والشروط أولاً.');return false;}
-  const record={version:VERSION,acceptedAt:new Date().toISOString(),policyUpdatedAt:'2026-12-22'};
-  try{localStorage.setItem(KEY,JSON.stringify(record));}
-  catch(_){alert('تعذر حفظ الموافقة على هذا الجهاز. تحقق من مساحة التخزين ثم أعد المحاولة.');return false;}
-  close();refresh();
-  const welcome=$('v39-first-screen');if(welcome){welcome.hidden=false;welcome.style.pointerEvents='auto';document.body.style.overflow='hidden';}
-  return true;
- }
- function start(){
-  if(!hasConsent()){open();return false;}
-  try{localStorage.setItem('alaseel_v42_first_launch_done','yes');}catch(_){}
-  const welcome=$('v39-first-screen');if(welcome){welcome.hidden=true;welcome.style.pointerEvents='none';}
-  document.body.style.overflow='';
-  try{if(typeof window.switchTab==='function')window.switchTab('home');else{$('tab-home')?.classList.add('active');}}
-  catch(e){console.warn('[P10.5] home navigation:',e);}
-  return true;
- }
- function bind(){
-  const policy=$('v39-policy-open'),begin=$('v39-start-now');
-  if(policy){policy.type='button';policy.disabled=false;policy.style.pointerEvents='auto';policy.onclick=open;}
-  if(begin){begin.type='button';begin.style.pointerEvents='auto';begin.onclick=start;}
-  const check=$('policy-consent-check-v21'),acceptBtn=$('policy-accept-v21');
-  if(check&&!check.dataset.p104Bound){check.dataset.p104Bound='1';check.disabled=false;check.addEventListener('change',update);}
-  if(acceptBtn)acceptBtn.onclick=accept;
-  const closeBtn=$('privacy-policy-modal')?.querySelector('button[onclick*="closePrivacyPolicyV21"]');if(closeBtn)closeBtn.onclick=close;
-  refresh();
- }
- window.extra21HasConsent=hasConsent;window.extra21GetConsent=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch(_){return null;}};
- window.showPrivacyPolicyV21=open;window.closePrivacyPolicyV21=close;window.checkPolicyReachedEndV21=()=>{};window.updatePolicyConsentButtonV21=update;window.acceptPolicyV21=accept;
- // Delegation remains a fallback if another part recreates the welcome layer.
- document.addEventListener('click',function(event){
-  const policy=event.target?.closest?.('#v39-policy-open');
-  if(policy){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();open();return;}
-  const begin=event.target?.closest?.('#v39-start-now');
-  if(begin){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();if(begin.disabled&&!hasConsent()){open();return;}start();return;}
- },true);
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(bind,0),{once:true});else bind();
- window.addEventListener('pageshow',()=>setTimeout(bind,0));
- window.addEventListener('storage',e=>{if(e.key===KEY)refresh();});
- const observer=new MutationObserver(records=>{if(records.some(record=>Array.from(record.addedNodes||[]).some(node=>node&&node.nodeType===1&&(node.id==='v39-first-screen'||node.querySelector?.('#v39-first-screen')))))bind();});
- if(document.body)observer.observe(document.body,{childList:true});
+ function open(){const modal=$('privacy-policy-modal'),check=$('policy-consent-check-v21'),accept=$('policy-accept-v21'),content=$('privacy-policy-content');if(!modal||!check||!accept){console.error('[55.2] privacy controls missing');return false;}modal.hidden=false;modal.classList.remove('hidden');Object.assign(modal.style,{display:'flex',position:'fixed',inset:'0',zIndex:'130000',pointerEvents:'auto',overflowY:'auto'});check.disabled=false;check.checked=false;check.style.pointerEvents='auto';accept.disabled=true;accept.textContent='موافق والمتابعة';accept.style.pointerEvents='auto';if(content){content.style.maxHeight='58vh';content.style.overflowY='auto';content.style.overscrollBehavior='contain';content.scrollTop=0;}const hint=$('policy-read-hint-v21');if(hint)hint.textContent='راجع السياسة، ثم فعّل الموافقة واضغط متابعة.';document.body.style.overflow='hidden';update();return true;}
+ function accept(){const check=$('policy-consent-check-v21');if(!check?.checked){alert('فعّل مربع الموافقة على سياسة الخصوصية أولاً.');return false;}try{localStorage.setItem(KEY,JSON.stringify({version:VERSION,acceptedAt:new Date().toISOString(),policyUpdatedAt:'2026-12-23'}));}catch(_){alert('تعذر حفظ الموافقة على هذا الجهاز.');return false;}enterApp();return true;}
+ function start(){if(!hasConsent())return open();enterApp();return true;}
+ function bind(){const policy=$('v39-policy-open'),begin=$('v39-start-now'),check=$('policy-consent-check-v21'),acceptBtn=$('policy-accept-v21');if(policy){policy.type='button';policy.onclick=open;}if(begin){begin.type='button';begin.disabled=false;begin.onclick=start;}if(check){check.disabled=false;check.onchange=update;}if(acceptBtn){acceptBtn.type='button';acceptBtn.onclick=accept;acceptBtn.disabled=!(check&&check.checked);acceptBtn.textContent='موافق والمتابعة';}const closeBtn=$('privacy-policy-modal')?.querySelector('button[onclick*="closePrivacyPolicyV21"]');if(closeBtn)closeBtn.onclick=()=>{if(hasConsent())enterApp();else{$('privacy-policy-modal')?.classList.add('hidden');$('privacy-policy-modal').style.display='none';document.body.style.overflow='hidden';}};if(hasConsent()){const firstDone=(()=>{try{return localStorage.getItem('alaseel_v42_first_launch_done')==='yes';}catch(_){return false;}})();if(firstDone)enterApp();else{const w=$('v39-first-screen');if(w){w.hidden=false;w.style.display='block';w.style.pointerEvents='auto';}$('privacy-policy-modal')?.classList.add('hidden');$('privacy-policy-modal').style.display='none';}}else{const w=$('v39-first-screen');if(w){w.hidden=false;w.style.display='block';w.style.pointerEvents='auto';}open();}}
+ window.extra21HasConsent=hasConsent;window.extra21GetConsent=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch(_){return null;}};window.showPrivacyPolicyV21=open;window.closePrivacyPolicyV21=()=>{if(hasConsent())enterApp();else{$('privacy-policy-modal')?.classList.add('hidden');$('privacy-policy-modal').style.display='none';document.body.style.overflow='hidden';}};window.checkPolicyReachedEndV21=()=>{};window.updatePolicyConsentButtonV21=update;window.acceptPolicyV21=accept;
+ document.addEventListener('click',e=>{const p=e.target?.closest?.('#v39-policy-open');if(p){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();open();return;}const b=e.target?.closest?.('#v39-start-now');if(b){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();start();}},true);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();window.addEventListener('pageshow',()=>setTimeout(bind,0));window.addEventListener('storage',e=>{if(e.key===KEY&&hasConsent())enterApp();});
 })();
 </script>
 
-<script src="APP_FINAL_UX_V56.js?v=55.1-final" defer></script>
+<script src="APP_FINAL_UX_V56.js?v=55.2-final" defer></script>
+<script id="aseel-release55-owner-visibility-gate">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const owner=()=>{try{return window.v45IsCloudOwner?.()===true&&window.v21OwnerIsVerified?.()===true&&navigator.onLine===true;}catch(_){return false;}};
+ function paint(){
+  const slot=$('owner-nav-slot'),panel=$('tab-owner-dashboard');
+  if(!owner()){
+   if(slot){slot.innerHTML='';slot.hidden=true;slot.style.display='none';}
+   ['v56-owner-drawer-open','v56-owner-drawer','p7-owner-mobile-menu','p7-owner-backdrop'].forEach(id=>$(id)?.remove());
+   document.body.classList.remove('p7-owner-active','p7-admin-backdrop-open');
+   panel?.classList.remove('p7-owner-workspace','p7-sidebar-open');
+   if(panel?.classList.contains('active')){panel.classList.remove('active');$('tab-home')?.classList.add('active');}
+   return;
+  }
+  if(slot){slot.hidden=false;slot.style.display='block';}
+ }
+ function installRouteGuard(){
+  const prior=window.switchTab;
+  if(typeof prior!=='function'||prior.__aseel55OwnerGate)return;
+  const guarded=function(tab){
+   const target=String(tab||'').replace(/^tab-/,'');
+   if(target==='owner-dashboard'&&!owner()){
+    alert('دخول المالك السحابي الموثّق مطلوب.');
+    try{return prior.call(this,'auth');}catch(_){return false;}
+   }
+   const args=Array.from(arguments);args[0]=target;
+   const result=prior.apply(this,args);
+   if(target==='owner-dashboard')setTimeout(paint,0);
+   return result;
+  };
+  guarded.__aseel55OwnerGate=true;guarded.__aseel55Prior=prior;
+  window.switchTab=guarded;try{switchTab=guarded;}catch(_){}
+ }
+ function boot(){installRouteGuard();paint();}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,0),{once:true});else setTimeout(boot,0);
+ window.addEventListener('pageshow',()=>{installRouteGuard();paint();});
+ document.addEventListener('v45-owner-ready',()=>{window.applyUserSession?.();installRouteGuard();paint();});
+ document.addEventListener('v46-owner-ready',()=>{window.applyUserSession?.();installRouteGuard();paint();});
+ document.addEventListener('v45-owner-logout',paint);
+ window.addEventListener('storage',paint);
+ const panel=$('tab-owner-dashboard');
+ if(panel&&window.MutationObserver){new MutationObserver(()=>{if(!owner()&&panel.classList.contains('active'))paint();}).observe(panel,{attributes:true,attributeFilter:['class']});}
+})();
+</script>
+<script id="aseel-release55-brand-logo-restore">
+(function(){'use strict';const src='assets/originals/splash-chef-visual.webp';function restore(){const img=document.getElementById('header-logo-img');if(!img)return;img.src=src;img.classList.remove('hidden');img.style.visibility='visible';img.style.display='block';img.style.borderRadius='50%';img.style.objectFit='contain';}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore,{once:true});else restore();window.addEventListener('pageshow',restore);window.addEventListener('v54-shared-settings-applied',restore);})();
+</script>
 </body></html>

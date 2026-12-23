@@ -133,7 +133,7 @@
       }
 
       // Remove duplicate floating/old drawers and the old horizontal quick nav; P7 is the sole admin nav.
-      ['v46-owner-float', 'v56-owner-drawer-open', 'v56-owner-drawer', 'v46-owner-section-nav'].forEach(id => $(id)?.remove());
+      ['v46-owner-float', 'v46-owner-section-nav'].forEach(id => $(id)?.remove()); // Keep the owner-only admin drawer.
       const landingActions = $('v46-owner-landing')?.querySelector('.v46-owner-actions');
       if (landingActions) landingActions.hidden = true;
     } finally { moving = false; }
@@ -356,8 +356,7 @@
     window.addOwnerCustomerPanel = function () { return false; };
     window.v29RenderOwnerCustomers = function () { return false; };
     const float = $('v46-owner-float'); if (float) float.remove();
-    const oldDrawer = $('v56-owner-drawer'); if (oldDrawer) oldDrawer.remove();
-    const oldDrawerButton = $('v56-owner-drawer-open'); if (oldDrawerButton) oldDrawerButton.remove();
+    // Keep the verified-owner drawer/button supplied by APP_OWNER_ADMIN_V56.js.
     const oldSectionNav = $('v46-owner-section-nav'); if (oldSectionNav) oldSectionNav.remove();
     const actions = $('v46-owner-landing')?.querySelector('.v46-owner-actions'); if (actions) actions.hidden = true;
     const duplicateBackup = $('v39-download-backup'); if (duplicateBackup) duplicateBackup.hidden = true;
