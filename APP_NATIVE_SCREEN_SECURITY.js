@@ -40,8 +40,9 @@
 
   async function applySavedState() {
     if (!plugin) return;
-    const saved = localStorage.getItem(STORAGE_KEY) === '1';
-    await plugin.setEnabled({ enabled: saved });
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === null) return;
+    await plugin.setEnabled({ enabled: saved === '1' });
   }
 
   async function refreshButton() {
@@ -100,7 +101,14 @@
     }
     refreshButton();
     if (document.body && window.MutationObserver) {
-      const observer = new MutationObserver(() => refreshButton());
+      let lastButton = null;
+      const observer = new MutationObserver(() => {
+        const currentButton = byId('aseel-native-screen-secure-toggle');
+        if (currentButton !== lastButton) {
+          lastButton = currentButton;
+          if (currentButton) refreshButton();
+        }
+      });
       observer.observe(document.body, { childList: true, subtree: true });
     }
   }
