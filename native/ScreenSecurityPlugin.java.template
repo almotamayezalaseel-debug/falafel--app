@@ -1,0 +1,60 @@
+package __PACKAGE_NAME__;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.view.WindowManager;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "ScreenSecurity")
+public class ScreenSecurityPlugin extends Plugin {
+    private static final String PREFS = "alaseel_native_security";
+    private static final String KEY_SCREEN_SECURE = "screen_secure_enabled";
+
+    @PluginMethod
+    public void getStatus(PluginCall call) {
+        boolean enabled = getContext()
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_SCREEN_SECURE, false);
+        JSObject result = new JSObject();
+        result.put("enabled", enabled);
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void setEnabled(PluginCall call) {
+        Boolean requested = call.getBoolean("enabled");
+        if (requested == null) {
+            call.reject("enabled_boolean_required");
+            return;
+        }
+
+        final boolean enabled = requested.booleanValue();
+        final Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("activity_unavailable");
+            return;
+        }
+
+        activity.runOnUiThread(() -> {
+            SharedPreferences prefs = getContext()
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            prefs.edit().putBoolean(KEY_SCREEN_SECURE, enabled).apply();
+
+            if (enabled) {
+                activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            } else {
+                activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            }
+
+            JSObject result = new JSObject();
+            result.put("enabled", enabled);
+            call.resolve(result);
+        });
+    }
+}

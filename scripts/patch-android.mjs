@@ -1,0 +1,124 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ANDROID = path.join(ROOT, 'android');
+const JAVA_ROOT = path.join(ANDROID, 'app', 'src', 'main', 'java');
+const APP_ID = 'com.almotamayezalaseel.falafel';
+
+async function findMainActivity(dir) {
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const found = await findMainActivity(full);
+      if (found) return found;
+    } else if (entry.isFile() && entry.name === 'MainActivity.java') {
+      return full;
+    }
+  }
+  return null;
+}
+
+const mainActivityPath = await findMainActivity(JAVA_ROOT);
+if (!mainActivityPath) throw new Error('Capacitor did not generate a Java MainActivity.');
+const packageDir = path.dirname(mainActivityPath);
+
+const mainLines = [
+  'package ' + APP_ID + ';',
+  '',
+  'import android.content.Context;',
+  'import android.content.SharedPreferences;',
+  'import android.os.Bundle;',
+  'import android.view.WindowManager;',
+  'import androidx.activity.EdgeToEdge;',
+  'import com.getcapacitor.BridgeActivity;',
+  '',
+  'public class MainActivity extends BridgeActivity {',
+  '    private static final String PREFS = "alaseel_native_security";',
+  '    private static final String KEY_SCREEN_SECURE = "screen_secure_enabled";',
+  '',
+  '    @Override',
+  '    protected void onCreate(Bundle savedInstanceState) {',
+  '        registerPlugin(ScreenSecurityPlugin.class);',
+  '        super.onCreate(savedInstanceState);',
+  '        applyPersistedScreenSecurity();',
+  '        EdgeToEdge.enable(this);',
+  '    }',
+  '',
+  '    @Override',
+  '    protected void onResume() {',
+  '        super.onResume();',
+  '        applyPersistedScreenSecurity();',
+  '    }',
+  '',
+  '    private void applyPersistedScreenSecurity() {',
+  '        SharedPreferences prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);',
+  '        boolean enabled = prefs.getBoolean(KEY_SCREEN_SECURE, false);',
+  '        if (enabled) {',
+  '            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);',
+  '        } else {',
+  '            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);',
+  '        }',
+  '    }',
+  '}',
+  ''
+];
+await fs.writeFile(mainActivityPath, mainLines.join('\n'), 'utf8');
+
+const pluginPath = path.join(packageDir, 'ScreenSecurityPlugin.java');
+const pluginTemplatePath = path.join(ROOT, 'native', 'ScreenSecurityPlugin.java.template');
+const pluginText = await fs.readFile(pluginTemplatePath, 'utf8');
+await fs.writeFile(pluginPath, pluginText.replaceAll('__PACKAGE_NAME__', APP_ID), 'utf8');
+
+const gradlePath = path.join(ANDROID, 'app', 'build.gradle');
+let gradle = await fs.readFile(gradlePath, 'utf8');
+if (!gradle.includes('ANDROID_KEYSTORE_PATH')) {
+  gradle = gradle.replace(
+    /    buildTypes\s*\{/,
+    '    signingConfigs {\n' +
+    '        release {\n' +
+    '            def releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")\n' +
+    '            if (releaseKeystorePath) {\n' +
+    '                storeFile file(releaseKeystorePath)\n' +
+    '                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")\n' +
+    '                keyAlias System.getenv("ANDROID_KEY_ALIAS")\n' +
+    '                keyPassword System.getenv("ANDROID_KEY_PASSWORD")\n' +
+    '            }\n' +
+    '        }\n' +
+    '    }\n\n' +
+    '    buildTypes {'
+  );
+  gradle = gradle.replace(
+    /        release\s*\{/,
+    '        release {\n            if (System.getenv("ANDROID_KEYSTORE_PATH")) {\n                signingConfig signingConfigs.release\n            }'
+  );
+  gradle = gradle.replace(/versionCode\s+1/, 'versionCode (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()');
+  gradle = gradle.replace(/versionName\s+"1\.0"/, 'versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")');
+  await fs.writeFile(gradlePath, gradle, 'utf8');
+}
+
+const stringsPath = path.join(ANDROID, 'app', 'src', 'main', 'res', 'values', 'strings.xml');
+let strings = await fs.readFile(stringsPath, 'utf8');
+strings = strings.replace(/<string name="app_name">[^<]*<\/string>/, '<string name="app_name">المتميز الأصيل</string>');
+strings = strings.replace(/<string name="title_activity_main">[^<]*<\/string>/, '<string name="title_activity_main">المتميز الأصيل</string>');
+await fs.writeFile(stringsPath, strings, 'utf8');
+
+const res = path.join(ANDROID, 'app', 'src', 'main', 'res');
+const iconSource = path.join(ROOT, 'icon-512.png');
+for (const density of ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi']) {
+  const dest = path.join(res, density);
+  await fs.mkdir(dest, { recursive: true });
+  for (const name of ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']) {
+    await fs.copyFile(iconSource, path.join(dest, name));
+  }
+}
+
+console.log(JSON.stringify({
+  appId: APP_ID,
+  mainActivity: path.relative(ROOT, mainActivityPath),
+  nativePlugin: path.relative(ROOT, pluginPath),
+  screenSecurityDefault: 'OFF',
+  stableSigningSupport: true
+}, null, 2));

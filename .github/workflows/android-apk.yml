@@ -1,0 +1,97 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - android-native-secure-apk
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android-apk:
+    name: Build native Android package
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Install Capacitor 9 dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Stage the complete offline web app
+        run: npm run android:prepare-web
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Add native screenshot protection and signing support
+        run: npm run android:patch
+
+      - name: Sync web assets into Android
+        run: npm run android:sync
+
+      - name: Build APK
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/alaseel-release.p12"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            test -s "$KEYSTORE_PATH"
+            export ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH"
+            (cd android && ./gradlew --no-daemon assembleRelease)
+            cp android/app/build/outputs/apk/release/app-release.apk dist/Almotamayez-Alaseel-release.apk
+            printf 'signed=true\n' >> "$GITHUB_OUTPUT"
+            printf 'تم إنشاء APK إصدار موقّع بمفتاح ثابت.\n' > dist/README-APK.txt
+          else
+            (cd android && ./gradlew --no-daemon assembleDebug)
+            cp android/app/build/outputs/apk/debug/app-debug.apk dist/Almotamayez-Alaseel-debug.apk
+            printf 'signed=false\n' >> "$GITHUB_OUTPUT"
+            printf 'هذه نسخة Debug للاختبار فقط. يلزم إعداد أسرار التوقيع الثابت قبل استخدامها كتحديث فوق نسخة APK سابقة.\n' > dist/README-APK.txt
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Almotamayez-Alaseel-APK-${{ github.run_number }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish signed APK release
+        if: steps.build.outputs.signed == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v${{ github.run_number }}
+          name: Almotamayez Alaseel Android v1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: dist/Almotamayez-Alaseel-release.apk
