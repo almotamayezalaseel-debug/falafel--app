@@ -57,7 +57,8 @@ public class ApkUpdaterPlugin extends Plugin {
     @PluginMethod
     public void downloadApk(PluginCall call) {
         String rawUrl = call.getString("url");
-        String requestedName = call.getString("fileName", "alaseel-update.apk");
+        String requestedName = call.getString("fileName");
+        if (requestedName == null || requestedName.trim().isEmpty()) requestedName = "alaseel-update.apk";
         if (rawUrl == null || rawUrl.trim().isEmpty()) {
             call.reject("رابط ملف APK غير موجود.");
             return;
