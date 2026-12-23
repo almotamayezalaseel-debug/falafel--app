@@ -115,4 +115,5 @@ jobs:
           name: Almotamayez Alaseel Android v1.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
+          prerelease: ${{ github.ref_name != 'main' }}
           files: dist/Almotamayez-Alaseel-release.apk
