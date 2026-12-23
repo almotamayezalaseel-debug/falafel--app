@@ -1,0 +1,4 @@
+/supabase/**
+/deno.json
+/wrangler.toml
+/.assetsignore
