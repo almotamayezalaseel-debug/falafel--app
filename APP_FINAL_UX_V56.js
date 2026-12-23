@@ -71,7 +71,7 @@
     try{localStorage.setItem('alaseel_v39_selected_delivery_location',JSON.stringify(rec));}catch(_){}
     window.v37OrderMapUrl=url;window.v30OrderLocation=coords||null;
     const address=$('c-address');if(address){const lines=String(address.value||'').split('\n').filter(x=>!x.startsWith('موقع الخريطة:'));lines.push('موقع الخريطة: '+url);address.value=lines.join('\n');}
-    const state=$('v40-map-state');if(state)state.textContent='تم اعتماد الموقع. سيُرفق مع الطلب عند تأكيده. ويمكنك حفظه ضمن مواقعك المفضلة.';
+    const state=$('v40-map-state');if(state)state.textContent='تم حفظ الموقع المفضل على هذا الجهاز. سيُرفق ببيانات الطلب عند ضغط «تأكيد الطلب». ويمكنك حفظ مواقع مسماة لاستخدامها لاحقاً.';
     renderLocationControls();
   }
   function renderLocationControls(){
@@ -81,7 +81,7 @@
     const favs=readFavourites();
     holder.innerHTML=`<select id="v56-location-select" aria-label="المواقع المحفوظة"><option value="">اختر موقعاً محفوظاً…</option>${favs.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('')}</select><button id="v56-location-use" type="button">استخدام الموقع المحفوظ</button><button id="v56-location-save" type="button">حفظ موقعي على هذا الجهاز</button><span style="font-size:11px;line-height:1.8;color:#bfdbfe;align-self:center">هذه المواقع محفوظة على هذا الجهاز فقط؛ اخترها لاحقاً بدلاً من إعادة تحديد الموقع.</span>`;
     $('v56-location-use')?.addEventListener('click',()=>{const idx=Number($('v56-location-select')?.value);if(!Number.isInteger(idx)||!favs[idx]){alert('اختر موقعاً محفوظاً أولاً.');return;}applyCurrentLocation(favs[idx].mapUrl,favs[idx].coords,'favourite');});
-    $('v56-location-save')?.addEventListener('click',()=>{let url=String(window.v37OrderMapUrl||'').trim();let coords=window.v30OrderLocation||null;if(!validMapUrl(url)){url=String($('v40-map-paste')?.value||'').trim();if(!validMapUrl(url)){alert('حدّد الموقع أولاً، ثم اضغط حفظ موقعي.');return;}}
+    $('v56-location-save')?.addEventListener('click',()=>{let url=String(window.v37OrderMapUrl||'').trim();let coords=window.v30OrderLocation||null;if(!validMapUrl(url)){url=String($('v40-map-paste')?.value||'').trim();if(!validMapUrl(url)){alert('حدّد الموقع أولاً، ثم اضغط «حفظ الموقع المفضل».');return;}}
       const name=String(prompt('اسم الموقع المحفوظ (مثلاً: المنزل أو العمل):','موقعي')||'').trim();if(!name)return;
       const next=readFavourites().filter(x=>norm(x.name)!==norm(name));next.unshift({name:name.slice(0,40),mapUrl:url,coords,savedAt:new Date().toISOString()});
       if(!writeFavourites(next)){alert('تعذر حفظ الموقع في مساحة الجهاز.');return;}renderLocationControls();const state=$('v40-map-state');if(state)state.textContent='تم حفظ «'+name+'» ضمن المواقع المفضلة على هذا الجهاز.';
@@ -94,7 +94,7 @@
       const state=$('v40-map-state');if(state)state.textContent='جارٍ تحديد موقعك…';
       navigator.geolocation.getCurrentPosition(pos=>{const c={latitude:+pos.coords.latitude,longitude:+pos.coords.longitude,accuracy:+(pos.coords.accuracy||0)};applyCurrentLocation(`https://maps.google.com/?q=${c.latitude},${c.longitude}`,c,'gps');},err=>{if(state)state.textContent=err?.code===1?'لم تسمح بإذن الموقع. يمكنك لصق رابط Google Maps.':'تعذر تحديد الموقع. استخدم لصق الرابط.';},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
     };}
-    const send=$('v40-map-send');if(send&&!send.dataset.v56Bound){send.dataset.v56Bound='1';send.textContent='اعتماد الموقع مع الطلب';send.onclick=()=>{const url=String($('v40-map-paste')?.value||'').trim();if(!url){alert('الصق رابط مشاركة الموقع أولاً.');return;}if(!validMapUrl(url)){alert('رابط Google Maps غير صالح. انسخ رابط المشاركة من الخرائط.');return;}applyCurrentLocation(url,null,'manual');};}
+    const send=$('v40-map-send');if(send&&!send.dataset.v56Bound){send.dataset.v56Bound='1';send.textContent='حفظ الموقع المفضل';send.onclick=()=>{const url=String($('v40-map-paste')?.value||'').trim();if(!url){alert('الصق رابط مشاركة الموقع أولاً، ثم احفظ الموقع المفضل.');return;}if(!validMapUrl(url)){alert('رابط Google Maps غير صالح. انسخ رابط المشاركة من الخرائط.');return;}applyCurrentLocation(url,null,'manual');};}
     renderLocationControls();
   }
 

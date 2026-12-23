@@ -1,7 +1,7 @@
-/* Al-Mutamayiz Al-Aseel — release 55.2.0 startup/checkout/admin fixes.
+/* Al-Mutamayiz Al-Aseel — release 55.4.0 checkout/settings/store-hours refinements.
  * Network-first for navigation and static assets; never cache Auth/REST data.
  */
-const CACHE_NAME = 'alaseel-app-shell-v55-2-fix';
+const CACHE_NAME = 'alaseel-app-shell-v55-4-feedback-refinements';
 const APP_BASE = new URL('./', self.location.href);
 const APP_INDEX = new URL('index.html', APP_BASE).href;
 const APP_ROOT = APP_BASE.href;
@@ -14,14 +14,15 @@ const LOCAL_FILES = [
   new URL('APP_OPERATION_FEEDBACK_V1.js', APP_BASE).href,
   new URL('APP_ORDER_POLISH_54.js?v=55-imagefix-1', APP_BASE).href,
   new URL('APP_ORDER_REALTIME_SYNC_V1.js?v=55-imagefix-1', APP_BASE).href,
-  new URL('APP_ORDER_WORKFLOW_V1.js?v=55.2-fix-1', APP_BASE).href,
+  new URL('APP_ORDER_WORKFLOW_V1.js?v=55.4-fix-1', APP_BASE).href,
   new URL('APP_OWNER_ADMIN_V56.js', APP_BASE).href,
   new URL('APP_PHASE6_ADMIN_POLISH_V1.js?v=55-imagefix-1', APP_BASE).href,
   new URL('APP_OWNER_WORKSPACE_P7_V1.js?v=55-imagefix-1', APP_BASE).href,
   new URL('APP_PHASE8_ADMIN_AUDIT_FIXES_V1.js?v=55-imagefix-1', APP_BASE).href,
   new URL('APP_PHASE9_ADMIN_CONSOLIDATION_V1.js?v=55-imagefix-1', APP_BASE).href,
   new URL('APP_PHASE10_CLOUD_BOOKINGS_V1.js?v=55-imagefix-1', APP_BASE).href,
-  new URL('APP_FINAL_UX_V56.js?v=55.2-final', APP_BASE).href,
+  new URL('APP_FINAL_UX_V56.js?v=55.4-final', APP_BASE).href,
+  new URL('APP_RELEASE_55_4_FEEDBACK.js?v=55.4-final', APP_BASE).href,
   new URL('APP_PHASE1_OWNER_HOME_PATCH.js', APP_BASE).href,
   new URL('APP_PHASE2_BOT_RUNTIME.js', APP_BASE).href,
   new URL('APP_PHASE3_MENU_IMAGES.js', APP_BASE).href,
@@ -29,7 +30,7 @@ const LOCAL_FILES = [
   new URL('V53_WORKER_AUTH_RUNTIME.js', APP_BASE).href,
   new URL('V54_CUSTOMER_PHONE_AUTH_RUNTIME.js', APP_BASE).href,
   new URL('V55_COUNTRY_CODES_RUNTIME.js', APP_BASE).href,
-  new URL('app-shell-sw.js?v=55.2-final', APP_BASE).href,
+  new URL('app-shell-sw.js?v=55.4-final', APP_BASE).href,
   new URL('assets/embedded/09027aed180d67e0.jpg', APP_BASE).href,
   new URL('assets/embedded/275b476a0c3f1732.jpg', APP_BASE).href,
   new URL('assets/embedded/48225d8f66a836a4.jpg', APP_BASE).href,
@@ -72,7 +73,7 @@ const LOCAL_FILES = [
   new URL('icon-192.png', APP_BASE).href,
   new URL('icon-512.png', APP_BASE).href,
   new URL('index.html', APP_BASE).href,
-  new URL('manifest.webmanifest?v=55.2-final', APP_BASE).href,
+  new URL('manifest.webmanifest?v=55.4-final', APP_BASE).href,
   'https://cdn.tailwindcss.com',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
   'https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap',
