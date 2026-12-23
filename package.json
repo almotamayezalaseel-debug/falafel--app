@@ -1,6 +1,6 @@
 {
   "name": "almotamayez-alaseel-android",
-  "version": "55.10.0",
+  "version": "55.11.0",
   "private": true,
   "description": "Native Android wrapper for Almotamayiz Alaseel with GitHub Release updates",
   "scripts": {
