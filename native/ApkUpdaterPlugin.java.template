@@ -1,0 +1,243 @@
+package __PACKAGE_NAME__;
+
+import android.app.DownloadManager;
+import android.content.ClipData;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.Settings;
+
+import androidx.core.content.FileProvider;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.io.File;
+import java.util.Locale;
+
+@CapacitorPlugin(name = "ApkUpdater")
+public class ApkUpdaterPlugin extends Plugin {
+    private static final String PREFS = "alaseel_apk_update";
+    private static final String KEY_DOWNLOAD_ID = "download_id";
+    private static final String KEY_FILE_NAME = "file_name";
+    private static final String APK_MIME = "application/vnd.android.package-archive";
+
+    @PluginMethod
+    public void getAppInfo(PluginCall call) {
+        try {
+            PackageInfo info;
+            if (Build.VERSION.SDK_INT >= 33) {
+                info = getContext().getPackageManager().getPackageInfo(
+                    getContext().getPackageName(),
+                    PackageManager.PackageInfoFlags.of(0)
+                );
+            } else {
+                info = getContext().getPackageManager().getPackageInfo(
+                    getContext().getPackageName(), 0
+                );
+            }
+            JSObject result = new JSObject();
+            result.put("versionName", info.versionName == null ? "" : info.versionName);
+            result.put("versionCode", Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("تعذر قراءة إصدار التطبيق المثبت.", error);
+        }
+    }
+
+    @PluginMethod
+    public void downloadApk(PluginCall call) {
+        String rawUrl = call.getString("url");
+        String requestedName = call.getString("fileName", "alaseel-update.apk");
+        if (rawUrl == null || rawUrl.trim().isEmpty()) {
+            call.reject("رابط ملف APK غير موجود.");
+            return;
+        }
+
+        Uri uri = Uri.parse(rawUrl.trim());
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+        boolean trustedHost = host.equals("github.com")
+            || host.equals("api.github.com")
+            || host.equals("release-assets.githubusercontent.com")
+            || host.equals("objects.githubusercontent.com");
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || !trustedHost) {
+            call.reject("مصدر التحديث غير موثوق؛ يجب أن يكون GitHub Releases.");
+            return;
+        }
+
+        String fileName = requestedName.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (!fileName.toLowerCase(Locale.ROOT).endsWith(".apk")) fileName += ".apk";
+
+        DownloadManager manager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+        if (manager == null) {
+            call.reject("خدمة تنزيل Android غير متاحة على هذا الجهاز.");
+            return;
+        }
+
+        SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        long previousId = prefs.getLong(KEY_DOWNLOAD_ID, -1L);
+        if (previousId > 0) {
+            try { manager.remove(previousId); } catch (Exception ignored) {}
+        }
+
+        try {
+            File downloads = getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (downloads == null) {
+                call.reject("مساحة تنزيل التطبيق غير متاحة.");
+                return;
+            }
+            if (!downloads.exists() && !downloads.mkdirs()) {
+                call.reject("تعذر إنشاء مجلد تنزيل التحديث.");
+                return;
+            }
+            File oldFile = new File(downloads, fileName);
+            if (oldFile.exists() && !oldFile.delete()) {
+                call.reject("تعذر استبدال ملف التحديث السابق.");
+                return;
+            }
+
+            DownloadManager.Request request = new DownloadManager.Request(uri);
+            request.setTitle("تحديث المتميز الأصيل");
+            request.setDescription("تنزيل إصدار التطبيق من GitHub Releases");
+            request.setMimeType(APK_MIME);
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(true);
+            request.setDestinationInExternalFilesDir(
+                getContext(), Environment.DIRECTORY_DOWNLOADS, fileName
+            );
+
+            long id = manager.enqueue(request);
+            prefs.edit()
+                .putLong(KEY_DOWNLOAD_ID, id)
+                .putString(KEY_FILE_NAME, fileName)
+                .apply();
+
+            JSObject result = new JSObject();
+            result.put("queued", true);
+            result.put("downloadId", id);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("تعذر بدء تنزيل ملف التحديث.", error);
+        }
+    }
+
+    @PluginMethod
+    public void getDownloadStatus(PluginCall call) {
+        SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        long id = prefs.getLong(KEY_DOWNLOAD_ID, -1L);
+        if (id <= 0) {
+            call.reject("لا يوجد تنزيل تحديث جارٍ.");
+            return;
+        }
+        DownloadManager manager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+        if (manager == null) {
+            call.reject("خدمة تنزيل Android غير متاحة.");
+            return;
+        }
+
+        Cursor cursor = null;
+        try {
+            cursor = manager.query(new DownloadManager.Query().setFilterById(id));
+            if (cursor == null || !cursor.moveToFirst()) {
+                JSObject missing = new JSObject();
+                missing.put("status", "failed");
+                missing.put("progress", -1);
+                missing.put("message", "لم يعثر Android على عملية التنزيل.");
+                call.resolve(missing);
+                return;
+            }
+
+            int statusValue = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+            long downloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+            long total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+            int reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+            int progress = total > 0 ? (int) Math.min(100, (downloaded * 100L) / total) : -1;
+
+            String status;
+            if (statusValue == DownloadManager.STATUS_SUCCESSFUL) {
+                status = "success";
+                progress = 100;
+            } else if (statusValue == DownloadManager.STATUS_FAILED) {
+                status = "failed";
+            } else if (statusValue == DownloadManager.STATUS_PAUSED) {
+                status = "paused";
+            } else if (statusValue == DownloadManager.STATUS_RUNNING) {
+                status = "running";
+            } else {
+                status = "pending";
+            }
+
+            JSObject result = new JSObject();
+            result.put("status", status);
+            result.put("progress", progress);
+            result.put("downloadedBytes", downloaded);
+            result.put("totalBytes", total);
+            result.put("reason", reason);
+            if (statusValue == DownloadManager.STATUS_FAILED) {
+                result.put("message", "فشل تنزيل ملف التحديث (رمز Android: " + reason + ").");
+            }
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("تعذر قراءة حالة تنزيل التحديث.", error);
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+    }
+
+    @PluginMethod
+    public void installDownloaded(PluginCall call) {
+        try {
+            SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            String fileName = prefs.getString(KEY_FILE_NAME, "alaseel-update.apk");
+            File downloads = getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            File apk = downloads == null ? null : new File(downloads, fileName);
+            if (apk == null || !apk.isFile() || apk.length() < 1024L) {
+                call.reject("ملف التحديث غير مكتمل أو غير موجود. أعد التنزيل.");
+                return;
+            }
+
+            if (Build.VERSION.SDK_INT >= 26
+                && !getContext().getPackageManager().canRequestPackageInstalls()) {
+                Intent settings = new Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getContext().getPackageName())
+                );
+                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(settings);
+
+                JSObject permission = new JSObject();
+                permission.put("needsPermission", true);
+                call.resolve(permission);
+                return;
+            }
+
+            Uri apkUri = FileProvider.getUriForFile(
+                getContext(),
+                getContext().getPackageName() + ".fileprovider",
+                apk
+            );
+            Intent install = new Intent(Intent.ACTION_VIEW);
+            install.setDataAndType(apkUri, APK_MIME);
+            install.setClipData(ClipData.newUri(getContext().getContentResolver(), "APK", apkUri));
+            install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getContext().startActivity(install);
+
+            JSObject launched = new JSObject();
+            launched.put("launched", true);
+            call.resolve(launched);
+        } catch (Exception error) {
+            call.reject("تعذر فتح مثبت Android لتحديث التطبيق.", error);
+        }
+    }
+}
