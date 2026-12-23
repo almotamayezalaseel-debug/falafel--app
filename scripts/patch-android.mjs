@@ -83,7 +83,7 @@ const manifestPath = path.join(ANDROID, 'app', 'src', 'main', 'AndroidManifest.x
 let manifest = await fs.readFile(manifestPath, 'utf8');
 const installPermission = '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />';
 if (!manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES')) {
-  manifest = manifest.replace(/<application\\b/, installPermission + '\\n    <application');
+  manifest = manifest.replace(/<application\b/, installPermission + '\n    <application');
 }
 if (!manifest.includes(APP_ID + '.fileprovider')) {
   const provider = [
@@ -96,17 +96,17 @@ if (!manifest.includes(APP_ID + '.fileprovider')) {
     '                android:name="android.support.FILE_PROVIDER_PATHS"',
     '                android:resource="@xml/apk_file_paths" />',
     '        </provider>'
-  ].join('\\n');
-  manifest = manifest.replace('</application>', provider + '\\n    </application>');
+  ].join('\n');
+  manifest = manifest.replace('</application>', provider + '\n    </application>');
 }
 await fs.writeFile(manifestPath, manifest, 'utf8');
 
 const xmlDir = path.join(ANDROID, 'app', 'src', 'main', 'res', 'xml');
 await fs.mkdir(xmlDir, { recursive: true });
-const pathsXml = '<?xml version="1.0" encoding="utf-8"?>\\n' +
-  '<paths xmlns:android="http://schemas.android.com/apk/res/android">\\n' +
-  '    <external-files-path name="apk_downloads" path="Download/" />\\n' +
-  '</paths>\\n';
+const pathsXml = '<?xml version="1.0" encoding="utf-8"?>\n' +
+  '<paths xmlns:android="http://schemas.android.com/apk/res/android">\n' +
+  '    <external-files-path name="apk_downloads" path="Download/" />\n' +
+  '</paths>\n';
 await fs.writeFile(path.join(xmlDir, 'apk_file_paths.xml'), pathsXml, 'utf8');
 
 const gradlePath = path.join(ANDROID, 'app', 'build.gradle');
