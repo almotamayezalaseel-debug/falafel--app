@@ -1,4 +1,4 @@
-/* 54.8.2 — targeted Realtime content changes, no whole-table polling. */
+/* Release 55.0.0 — targeted Realtime content changes, no whole-table polling; behavior retained. */
 (function(root,doc){
  'use strict';
  if(!root||!doc||root.__ASEEL_MENU_IMAGE_LIVE_SYNC__)return;

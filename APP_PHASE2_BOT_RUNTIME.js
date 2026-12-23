@@ -278,7 +278,7 @@
   function trainingAnswer(query) {
     const rows = api()?.getTraining?.() || [];
     const q = normalize(query);
-    const match = rows.find(row => row && row.is_active !== false && row.question && q.includes(normalize(row.question)))
+    const match = rows.find(row => row && row.is_active !== false && row.question && String(row.question).split(/[|/،,؛]/).some(part => part.trim().length > 1 && q.includes(normalize(part))))
       || rows.find(row => row && row.is_active !== false && Array.isArray(row.keywords) && row.keywords.some(k => q.includes(normalize(k))));
     return match?.answer ? String(match.answer) : '';
   }

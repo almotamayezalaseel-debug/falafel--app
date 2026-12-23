@@ -1,4 +1,4 @@
-/* 54.8.2 — shared non-blocking operation feedback. */
+/* Release 55.0.0 — shared non-blocking operation feedback module, retained without behavior change. */
 (function(root,doc){
  'use strict'; if(!root||!doc||root.AseelOperationFeedback)return;
  let node=null,timer=null,active=0;

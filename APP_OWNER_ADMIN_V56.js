@@ -1,5 +1,5 @@
-/* Al-Mutamayiz Al-Aseel — V56 owner-workspace feature module, retained for compatibility in Release 54.7.
-   The central application release is 54.7; this filename identifies the feature family, not a separate app build.
+/* Al-Mutamayiz Al-Aseel — V56 owner-workspace feature module, retained for compatibility in Release 55.0.0.
+   The central application release is 55.0.0; this filename identifies the feature family, not a separate app build.
    One branch-management group and one source of truth for free/paid add-ons. No historical rows are deleted. */
 (function () {
   'use strict';
@@ -75,7 +75,7 @@
   function applyFreeToCustomerPicker() {
     const rows = catalog.free.filter(x => x.is_active !== false);
     const paid = catalog.paid.filter(x => x.is_active !== false).map(x => ({...x, is_active:true}));
-    if (typeof window.v56SetFreeAddonCatalog === 'function') window.v56SetFreeAddonCatalog(rows);
+    if (typeof window.v54SetFreeAddonCatalog === 'function') window.v54SetFreeAddonCatalog(rows);
     else window.v56FreeAddonCatalog = rows;
     if (typeof window.v41SetPaidAddons === 'function') window.v41SetPaidAddons(paid);
   }

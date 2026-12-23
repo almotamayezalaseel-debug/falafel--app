@@ -1,104 +1,175 @@
-/* Al-Mutamayiz Al-Aseel — Phase 3 menu photo variation, 53.28
-   Only replaces built-in duplicate placeholders. Owner-uploaded https/data images are preserved. */
+/* Al-Mutamayiz Al-Aseel — Release 55 image repair.
+   Images are resolved from the product name/category, not fragile numeric IDs.
+   Owner-uploaded HTTPS/data images remain preferred; broken uploads fall back to a matching packaged photo or emoji. */
 (function () {
   'use strict';
-  const ROOT = 'assets/menu-v53/';
-  const byId = {
-    105: 'falafel-sandwich-classic.jpg',
-    106: 'falafel-sandwich-handheld.jpg',
-    107: 'falafel-sandwich-board.jpg',
-    108: 'falafel-plate-green.jpg',
-    109: 'falafel-plate-pita.jpg',
-    201: 'falafel-sandwich-handheld.jpg',
-    202: 'falafel-sandwich-egg.jpg',
-    203: 'falafel-sandwich-egg.jpg',
-    204: 'falafel-sandwich-egg.jpg',
-    205: 'falafel-sandwich-egg.jpg',
-    206: 'potato-sandwich.jpg',
-    207: 'potato-sandwich.jpg',
-    208: 'falafel-sandwich-board.jpg',
-    501: 'potato-fries.jpg', 502: 'potato-fries.jpg',
-    503: 'potato-fries.jpg', 504: 'potato-fries.jpg',
-    505: 'potato-fries.jpg', 506: 'potato-fries.jpg',
-    507: 'potato-fries.jpg', 508: 'potato-fries.jpg',
-    509: 'potato-fries.jpg', 510: 'potato-fries.jpg',
-    511: 'potato-fries.jpg', 512: 'potato-fries.jpg',
-    513: 'potato-fries.jpg', 514: 'potato-fries.jpg', 515: 'potato-fries.jpg',
-    604: 'potato-chips.jpg', 605: 'potato-chips.jpg',
-    606: 'potato-chips.jpg', 607: 'potato-chips.jpg',
-    608: 'falafel-plate-pita.jpg', 609: 'falafel-plate-green.jpg',
-    610: 'falafel-plate-pita.jpg', 611: 'falafel-plate-green.jpg'
+  const ASSETS = {
+    falafelBites: 'assets/embedded/523ffb1ff920aefa.jpg',
+    falafelPlate: 'assets/menu-v53/falafel-plate-green.jpg',
+    falafelPitaPlate: 'assets/menu-v53/falafel-plate-pita.jpg',
+    falafelSandwich: 'assets/menu-v53/falafel-sandwich-handheld.jpg',
+    maxSandwich: 'assets/menu-v53/falafel-sandwich-board.jpg',
+    eggSandwich: 'assets/menu-v53/falafel-sandwich-egg.jpg',
+    boiledPotato: 'assets/embedded/48225d8f66a836a4.jpg',
+    potatoSandwich: 'assets/menu-v53/potato-sandwich.jpg',
+    boiledEgg: 'assets/embedded/57704030fc63e38e.jpg',
+    fries: 'assets/menu-v53/potato-fries.jpg',
+    potatoSlices: 'assets/menu-v53/potato-chips.jpg',
+    madahesh: 'assets/embedded/09027aed180d67e0.jpg',
+    mixedPlate: 'assets/originals/plate-chips-falafel.webp',
+    sauces: 'assets/menu-v53/sauces-set.jpg',
+    tea: 'assets/menu-v53/tea-glass.jpg',
+    samosa: 'assets/menu-v54-9/samosa.webp',
+    lemonade: 'assets/menu-v54-9/lemonade.webp',
+    fruitJuice: 'assets/menu-v54-9/fruit-juice.webp',
+    salad: 'assets/menu-v54-9/salad.webp',
+    ramadan: 'assets/ramadan/ramadan-menu-emerald-gold.webp'
   };
-  const oldBuiltIns = /^assets\/(?:embedded|originals)\//i;
-  function mappedItem(item) {
-    if (!item || item.id == null) return item;
-    const current = String(item.img || '').trim();
-    // Preserve images that the owner uploaded or assigned as remote URLs/data URLs.
-    if (current && !oldBuiltIns.test(current)) return item;
-    let filename = byId[Number(item.id)] || '';
-    const name = String(item.name || '').toLowerCase();
-    const category = String(item.category || '').toLowerCase();
-    if (!filename && /(شاي|شاهي|tea|مشروب|drink)/i.test(name + ' ' + category)) filename = 'tea-glass.jpg';
-    if (!filename && /(صوص|كاتشب|ثوميه|ثومية|سحاوق|بسباس|شطة|صلصة|إضافات|اضافه|sauce|addon)/i.test(name + ' ' + category)) filename = 'sauces-set.jpg';
-    if (!filename) return item;
-    return { ...item, img: ROOT + filename };
+  const normalize = value => String(value || '')
+    .normalize('NFKC')
+    .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/[ًٌٍَُِّْـ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const absolute = path => {
+    try { return new URL(String(path).replace(/^\/+/, ''), location.origin + '/').href; }
+    catch (_) { return ''; }
+  };
+
+  function classify(item) {
+    if (!item || typeof item !== 'object') return '';
+    const name = normalize(item.name || item.title || '');
+    const description = normalize(item.description || '');
+    const category = normalize(item.category || item.category_name || '');
+    const text = name + ' ' + description;
+    const isSandwich = /سندوتش|سندويتش|ساندوتش|sandwich/.test(name);
+    const isPlate = /صحن|طبق/.test(name);
+
+    // Ramadan items use their exact product photo; generic seasonal category uses the Ramadan board.
+    if (/سمبوس|سامبوس/.test(name)) return ASSETS.samosa;
+    if (/عصير ليمون|ليمون.*(قلاص|قاروره|عصير)|ليموناده/.test(name)) return ASSETS.lemonade;
+    if (/عصر فواكه|عصير فواكه|فاكهتك/.test(name)) return ASSETS.fruitJuice;
+    if (/سلطه|سلطة/.test(name) && /رمضان/.test(category + ' ' + name)) return ASSETS.salad;
+    if (category === 'ramadan-day' || /نهار رمضان/.test(category)) return ASSETS.ramadan;
+
+    if (/شاهي|شاي|tea/.test(name)) return ASSETS.tea;
+    if (/صحن سلطه|سلطه|سلطة|salad/.test(name)) return ASSETS.salad;
+    if (/صوص|كاتشب|ثوميه|ثومية|سحاوق|بسباس|شطة|صلصه|صلصة|اضافات|إضافات|sauce/.test(name)) return ASSETS.sauces;
+    if (/كيس خبز|روتي|خبز|صامولي|صامولى|bread/.test(name)) return '';
+
+    // Yemeni terminology: "شيبس/شبس" = finger fries; round potato slices = crisps.
+    if (/شرائح البطاط|بطاطس مدور|بطاط مدور|بطاطس مقلية|رقائق البطاط|potato slices/.test(name + ' ' + description)) return ASSETS.potatoSlices;
+    if (/مدهش/.test(name)) return ASSETS.madahesh;
+
+    // Resolve the main item before included ingredients to avoid showing fries for sandwiches/plates.
+    if (isSandwich && /ماكس|max/.test(name)) return ASSETS.maxSandwich;
+    if (isSandwich && /فلافل|طعمية|falafel/.test(text)) return ASSETS.falafelSandwich;
+    if (isSandwich && /بيض|egg/.test(text)) return ASSETS.eggSandwich;
+    if (isSandwich && /بطاط|potato/.test(text)) return ASSETS.potatoSandwich;
+
+    if (/بطاط مسلوق|بطاطه مسلوق|بطاطس مسلوق|boiled potato/.test(name + ' ' + description) || category === 'potatoes') {
+      return isSandwich ? ASSETS.potatoSandwich : ASSETS.boiledPotato;
+    }
+    if (/بيض|egg/.test(name) || category === 'eggs') return isSandwich ? ASSETS.eggSandwich : ASSETS.boiledEgg;
+    if (/صحن منوع|منوع|تشكيله|تشكيلة|طبق مشكل/.test(name)) return ASSETS.mixedPlate;
+    if (isPlate && /فلافل|طعمية|falafel/.test(text)) return ASSETS.falafelPlate;
+    if (/شيبس|شبس|شيب|fries|chips|crisps/.test(name) || category === 'chips') return ASSETS.fries;
+    if (/فلافل|طعمية|falafel/.test(name) || category === 'falafel') {
+      if (isSandwich) return ASSETS.falafelSandwich;
+      if (isPlate) return ASSETS.falafelPlate;
+      return ASSETS.falafelBites;
+    }
+    if (/سلطه|سلطة/.test(text)) return ASSETS.salad;
+    if (/سمبوس|سامبوس/.test(text)) return ASSETS.samosa;
+    if (/ليمون/.test(text)) return ASSETS.lemonade;
+    if (/عصير|مشروب/.test(name) || category === 'drinks') return ASSETS.fruitJuice;
+    return '';
   }
-  const original = window.renderProductCards;
-  if (typeof original === 'function' && !original.__v53PhotoVariants) {
+
+  function resolveMenuImage(item, forcePackagedFallback) {
+    if (!item || typeof item !== 'object') return '';
+    const current = String(item.img || item.image || '').trim();
+    if (!forcePackagedFallback && /^(?:https?:|data:image\/|blob:)/i.test(current)) return current;
+    const matched = classify(item);
+    if (matched) return absolute(matched);
+    if (!forcePackagedFallback && /^\/?assets\/[a-z0-9_./-]+\.(?:png|jpe?g|webp|avif|svg)(?:\?.*)?$/i.test(current)) return absolute(current.split('?')[0]);
+    return '';
+  }
+
+  window.v55ResolveMenuImage = resolveMenuImage;
+  window.__ASEEL_PHASE3_IMAGES__ = {
+    version: '55.0.1-image-repair',
+    mappingMode: 'name-category-description',
+    assetCount: Object.keys(ASSETS).length,
+    resolve: resolveMenuImage,
+    classify
+  };
+
+  function mappedItem(item) {
+    if (!item || typeof item !== 'object') return item;
+    const resolved = resolveMenuImage(item, false);
+    if (resolved) return { ...item, img: resolved };
+    // Keep owner data images intact; remove an unusable local legacy path so its emoji is shown.
+    const current = String(item.img || '').trim();
+    if (/^(?:https?:|data:image\/|blob:)/i.test(current)) return item;
+    return { ...item, img: '' };
+  }
+
+  function installRenderer() {
+    const original = window.renderProductCards;
+    if (typeof original !== 'function' || original.__v55ImageRepair) return false;
     const wrapped = function (items) {
       const mapped = Array.isArray(items) ? items.map(mappedItem) : items;
       return original.apply(this, [mapped, ...Array.prototype.slice.call(arguments, 1)]);
     };
-    wrapped.__v53PhotoVariants = true;
+    wrapped.__v55ImageRepair = true;
     window.renderProductCards = wrapped;
     try { renderProductCards = wrapped; } catch (_) {}
+    return true;
   }
-  // Show the supplied sauces photograph inside the existing add-ons chooser.
-  // The app's add-ons are configured in a modal rather than rendered as menu cards.
-  function addSaucesPreview() {
-    const sheet = document.querySelector('#v22-item-modal .v22-sheet');
-    if (!sheet || sheet.querySelector('.v53-sauces-preview')) return;
-    const heading = Array.from(sheet.querySelectorAll('h4')).find(h => /الإضافات|extras/i.test(h.textContent || ''));
-    if (!heading) return;
-    const wrap = document.createElement('div');
-    wrap.className = 'v53-sauces-preview';
-    wrap.style.cssText = 'margin:8px 0 10px;padding:7px;border:1px solid rgba(212,175,55,.3);border-radius:12px;background:#0b1422';
-    const img = document.createElement('img');
-    img.src = ROOT + 'sauces-set.jpg';
-    img.alt = 'مجموعة صلصات وإضافات المطعم';
-    img.loading = 'lazy';
-    img.style.cssText = 'width:100%;height:112px;object-fit:cover;object-position:center 55%;border-radius:8px';
-    wrap.appendChild(img);
-    heading.before(wrap);
-  }
-  function installSaucesPreview() {
-    const api = window.v31V22API;
-    if (api && typeof api.configureItem === 'function' && !api.configureItem.__v53SaucesPreview) {
-      const old = api.configureItem;
-      const wrapped = function () { const result = old.apply(this, arguments); addSaucesPreview(); return result; };
-      wrapped.__v53SaucesPreview = true;
-      api.configureItem = wrapped;
+
+  // If a local file or owner-uploaded image fails, retry the name-matched packaged photo once,
+  // then display the product emoji instead of a broken-image icon or an unrelated falafel photo.
+  document.addEventListener('error', function (event) {
+    const image = event.target;
+    if (!image || image.tagName !== 'IMG' || image.dataset.v55ImageRepairDone === '1') return;
+    const card = image.closest?.('[data-v42-item-id]');
+    if (!card) return;
+    image.dataset.v55ImageRepairDone = '1';
+    const id = String(card.getAttribute('data-v42-item-id') || '');
+    const rows = Array.isArray(window.appItems) ? window.appItems : [];
+    const item = rows.find(row => String(row.id) === id) || { name: image.alt || '' };
+    const fallback = resolveMenuImage(item, true);
+    if (fallback && !String(image.src || '').includes(fallback)) {
+      image.dataset.v55ImageRepairDone = '2';
+      image.src = fallback;
+      return;
     }
-    const oldGlobal = window.v22ConfigureItem;
-    if (typeof oldGlobal === 'function' && !oldGlobal.__v53SaucesPreview) {
-      const wrapped = function () { const result = oldGlobal.apply(this, arguments); addSaucesPreview(); return result; };
-      wrapped.__v53SaucesPreview = true;
-      window.v22ConfigureItem = wrapped;
-      try { v22ConfigureItem = wrapped; } catch (_) {}
-    }
-  }
-  window.__ASEEL_PHASE3_IMAGES__ = {
-    version: '53.28',
-    mappedItems: Object.keys(byId).length,
-    ownerImagesPreserved: true,
-    resolve: mappedItem,
-    addSaucesPreview
-  };
+    const emoji = document.createElement('span');
+    emoji.className = 'text-5xl';
+    emoji.setAttribute('role', 'img');
+    emoji.setAttribute('aria-label', item.name || image.alt || 'صنف');
+    emoji.textContent = item.emoji || '🍽️';
+    image.replaceWith(emoji);
+  }, true);
+
   function refresh() {
-    installSaucesPreview();
+    installRenderer();
+    try {
+      if (Array.isArray(window.appItems)) {
+        let changed = false;
+        window.appItems = window.appItems.map(item => {
+          const mapped = mappedItem(item);
+          if (mapped.img !== item.img) changed = true;
+          return mapped;
+        });
+        if (changed) {
+          try { localStorage.setItem('almutamayiz_items_v16', JSON.stringify(window.appItems)); } catch (_) {}
+        }
+      }
+    } catch (_) {}
     try { window.renderMenu?.(); } catch (_) {}
     try { window.renderHomeItems?.(); } catch (_) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh, { once: true });
   else refresh();
+  window.addEventListener('load', () => { installRenderer(); }, { once: true });
 })();
