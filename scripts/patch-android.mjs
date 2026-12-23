@@ -90,10 +90,11 @@ if (!gradle.includes('ANDROID_KEYSTORE_PATH')) {
     '    }\n\n' +
     '    buildTypes {'
   );
-  gradle = gradle.replace(
-    /        release\s*\{/,
-    '        release {\n            if (System.getenv("ANDROID_KEYSTORE_PATH")) {\n                signingConfig signingConfigs.release\n            }'
-  );
+  const buildTypesIndex = gradle.indexOf('    buildTypes {');
+  const releaseIndex = buildTypesIndex >= 0 ? gradle.indexOf('        release {', buildTypesIndex) : -1;
+  if (releaseIndex < 0) throw new Error('Could not locate release build type in generated Gradle file.');
+  const releaseOpen = '        release {';
+  gradle = gradle.slice(0, releaseIndex) + releaseOpen + '\n            if (System.getenv("ANDROID_KEYSTORE_PATH")) {\n                signingConfig signingConfigs.release\n            }' + gradle.slice(releaseIndex + releaseOpen.length);
   gradle = gradle.replace(/versionCode\s+1/, 'versionCode (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()');
   gradle = gradle.replace(/versionName\s+"1\.0"/, 'versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")');
   await fs.writeFile(gradlePath, gradle, 'utf8');
