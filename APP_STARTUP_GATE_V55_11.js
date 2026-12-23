@@ -34,8 +34,16 @@
   function showConsent() {
     const modal=$('privacy-policy-modal'), checkbox=$('policy-consent-check-v21'), button=$('policy-accept-v21');
     if (!modal || !checkbox || !button) {
-      console.error('[55.11] Missing privacy controls; release startup safely.');
-      enterHome();
+      console.error('[55.11] Privacy policy controls are missing; do not bypass consent.');
+      let fallback = $('aseel-startup-policy-error');
+      if (!fallback) {
+        fallback = document.createElement('section');
+        fallback.id = 'aseel-startup-policy-error';
+        fallback.dir = 'rtl';
+        fallback.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#090e17;color:#fff;text-align:center;font:700 15px/2 system-ui';
+        fallback.innerHTML = '<p>تعذر تحميل صفحة سياسة الخصوصية. لم يتم تجاوز الموافقة.</p><button type="button" style="padding:12px 22px;border-radius:12px;background:#d4af37;color:#111827;font-weight:900" onclick="location.reload()">إعادة المحاولة</button>';
+        document.body.appendChild(fallback);
+      }
       return false;
     }
     hide('v39-first-screen');
@@ -139,7 +147,6 @@
     window.acceptPolicyV21=accept;
     window.AseelStartupGate=Object.freeze({hasConsent,open:showConsent,accept,nativeAndroid});
     if(hasConsent())enterHome();else showConsent();
-    setTimeout(()=>{if(hasConsent())enterHome();},2200);
   }
   try{
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});
