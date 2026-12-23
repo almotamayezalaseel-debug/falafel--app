@@ -1,4 +1,10 @@
-/supabase/**
+.git
+.git/**
+.wrangler
+.wrangler/**
+supabase
+supabase/**
 /deno.json
 /wrangler.toml
 /.assetsignore
+/.gitignore
