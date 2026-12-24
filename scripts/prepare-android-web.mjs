@@ -32,6 +32,10 @@ await fs.mkdir(WEB, { recursive: true });
 
 const rootEntries = await fs.readdir(ROOT, { withFileTypes: true });
 const nestedAssets = await walkFiles(path.join(ROOT, 'assets'));
+const sourceFiles = rootEntries.filter(entry =>
+  entry.isFile() && ['.html', '.js', '.css', '.webmanifest'].includes(path.extname(entry.name).toLowerCase())
+);
+const sourceText = (await Promise.all(sourceFiles.map(entry => fs.readFile(path.join(ROOT, entry.name), 'utf8')))).join('\n');
 const nestedByName = new Map();
 for (const file of nestedAssets) {
   const list = nestedByName.get(file.name) || [];
@@ -50,6 +54,10 @@ for (const entry of rootEntries) {
   // Many menu photos were copied twice: once at the root and once under assets/.
   // Keep the canonical nested file used by the UI and omit the identical root duplicate.
   if (IMAGE_EXTENSIONS.has(ext) && !['icon-192.png', 'icon-512.png', 'apple-touch-icon.png'].includes(entry.name)) {
+    if (!sourceText.includes(entry.name)) {
+      duplicateRootImagesSkipped.push(entry.name + ' (not referenced by app source)');
+      continue;
+    }
     const candidates = nestedByName.get(entry.name) || [];
     if (candidates.length) {
       const sourceBuffer = await fs.readFile(path.join(ROOT, entry.name));
