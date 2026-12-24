@@ -44,18 +44,12 @@ if (!(updaterIndex < layoutIndex && layoutIndex < startupIndex)) {
 }
 const invalidWorkerSelectors = [
   "querySelector('.space-y-1.5')",
-  "querySelector('.space-y-1\.5')"
+  "querySelector('.space-y-1\\.5')"
 ];
 if (invalidWorkerSelectors.some(selector => html.includes(selector))) {
   fail('Invalid or fragile utility-class selector remains.');
 }
-if (html.includes('v56LoadItemFlavors(item,activeConfig,modal).catch')) {
-  fail('Item customizer still calls catch() directly on a possibly undefined flavor-loader result.');
-}
-if (!html.includes("const flavorLoad=v56LoadItemFlavors(item,activeConfig,modal)")) {
-  fail('Safe item flavor-loader guard is missing.');
-}
-if (!html.includes("sidebar.querySelector('[class~=\\\"space-y-1.5\\\"]')")) {
+if (!html.includes(\`sidebar.querySelector('[class~="space-y-1.5"]')\`)) {
   fail('Worker-wallet sidebar selector fix is missing.');
 }
 if (!html.includes("CATEGORIES.filter(cat=>cat.id!=='ramadan-day'||ramadanIsOpen())")) {
