@@ -56,6 +56,8 @@ def main() -> None:
             fail("disabled Ramadan category guard is missing")
         if "#v40-restaurant-status{display:block!important;" not in index:
             fail("customer service status display fix is missing")
+        if "const flavorLoad=v56LoadItemFlavors(item,activeConfig,modal)" not in index:
+            fail("safe item customizer flavor-loader guard is missing")
 
         dex = archive.read("classes.dex")
         for marker in (
