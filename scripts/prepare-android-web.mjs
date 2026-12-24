@@ -79,7 +79,7 @@ if (!html.includes('APP_STARTUP_GATE_V55_11.js')) {
   html = html.replace('</body>', startupRuntimeTag + '\n</body>');
 }
 html = html.replaceAll("ALMOTAMAYIZ_ALASEEL_55_11_STARTUP_REPAIR","ALMOTAMAYIZ_ALASEEL_55_12_ANDROID_RUNTIME_REPAIR");
-html = html.replace("const ASEEL_RELEASE_VERSION = '55.13.0';","const ASEEL_RELEASE_VERSION = '55.12.0';");
+html = html.replace("const ASEEL_RELEASE_VERSION = '55.12.0';","const ASEEL_RELEASE_VERSION = '55.13.0';");
 await fs.writeFile(stagedIndex, html, 'utf8');
 
 // Resolve exactly the local files referenced by the web app shell for PWA parity.
