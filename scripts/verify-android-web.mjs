@@ -63,6 +63,14 @@ if (!orderPolish.includes('v55FreeMarkupKey') ||
   fail('Item customization observer is not protected against its own option-list mutations.');
 }
 
+if (!html.includes("const ASEEL_RELEASE_VERSION = '55.13.0';")) {
+  fail('Android source version marker is not 55.13.0.');
+}
+if (!html.includes('APP_STARTUP_GATE_V55_11.js?v=55.13.0') ||
+    !html.includes('APP_ANDROID_LAYOUT_RUNTIME.js?v=55.13.0')) {
+  fail('Android startup and layout runtime cache keys are stale.');
+}
+
 const scriptRefs = [...html.matchAll(/<script\b([^>]*)\bsrc=["']([^"']+)["']/gi)]
   .map((match) => match[2].split('?')[0].split('#')[0]);
 const missingScripts = [];
