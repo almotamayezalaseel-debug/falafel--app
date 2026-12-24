@@ -3,8 +3,8 @@
   <meta charset="UTF-8">
 <meta id="aseel-application-version" name="application-version" content="dynamic">
 <script id="aseel-release-config">
-const ASEEL_RELEASE_VERSION = '55.11.0';
-window.ASEEL_RELEASE = Object.freeze({ version: ASEEL_RELEASE_VERSION, webVersion: ASEEL_RELEASE_VERSION, checkpoint: 'ALMOTAMAYIZ_ALASEEL_55_11_STARTUP_REPAIR', logo: 'assets/originals/splash-chef-visual.webp', headerLogo: 'assets/originals/splash-chef-visual.webp', appIcon: 'icon-512.png', robot: 'assets/originals/assistant-robot-gold.png' });
+const ASEEL_RELEASE_VERSION = '55.12.0';
+window.ASEEL_RELEASE = Object.freeze({ version: ASEEL_RELEASE_VERSION, webVersion: ASEEL_RELEASE_VERSION, checkpoint: 'ALMOTAMAYIZ_ALASEEL_55_12_ANDROID_RUNTIME_REPAIR', logo: 'assets/originals/splash-chef-visual.webp', headerLogo: 'assets/originals/splash-chef-visual.webp', appIcon: 'icon-512.png', robot: 'assets/originals/assistant-robot-gold.png' });
 window.v54FormatOrderDateTime = function(value) {
   const raw = value ?? '';
   if (raw === '' || raw === null || raw === undefined) return 'وقت وتاريخ الطلب غير متوفرين في السجل';
@@ -2433,7 +2433,8 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
 
     function renderHomeItems() {
       const grid = document.getElementById('home-items-grid');
-      if (grid) grid.innerHTML = renderProductCards(appItems);
+      const items = appItems.filter(item => String(item.category||'') !== 'ramadan-day' || window.v37GetRamadanDayOpen?.() === true);
+      if (grid) grid.innerHTML = renderProductCards(items);
     }
 
     function addToCart(id) {
@@ -6980,13 +6981,14 @@ window.addEventListener('load',()=>setTimeout(v32RemoveOwnerSpecificEntry,300));
     nav.id='v37-category-nav';
     nav.className='flex gap-2 overflow-x-auto pb-1.5 custom-scroll text-xs';
     nav.innerHTML='';
-    CATEGORIES.forEach(cat=>{
-      const b=document.createElement('button');b.type='button';b.textContent=cat.emoji+' '+cat.label+(cat.id==='ramadan-day'&&!ramadanIsOpen()?' · غير متاحة':'');b.dataset.category=cat.id;b.setAttribute('aria-pressed',String(cat.id===activeCategory));
+    CATEGORIES.filter(cat=>cat.id!=='ramadan-day'||ramadanIsOpen()).forEach(cat=>{
+      const b=document.createElement('button');b.type='button';b.textContent=cat.emoji+' '+cat.label;b.dataset.category=cat.id;b.setAttribute('aria-pressed',String(cat.id===activeCategory));
       b.addEventListener('click',()=>{activeCategory=cat.id;try{currentCat=cat.id;currentSubCat=null;}catch(_){}renderMenuByCategory();});nav.appendChild(b);
     });
   }
   function renderMenuByCategory(){
     const grid=$('menu-items-grid');if(!grid)return;
+    if(activeCategory==='ramadan-day'&&!ramadanIsOpen())activeCategory='all';
     const isRamadanSection=activeCategory==='ramadan-day';
     grid.classList.toggle('v37-ramadan-grid',isRamadanSection);
     if(isRamadanSection)grid.dataset.ramadanPhase=ramadanMenuPhase();else delete grid.dataset.ramadanPhase;
@@ -7020,7 +7022,7 @@ window.addEventListener('load',()=>setTimeout(v32RemoveOwnerSpecificEntry,300));
     grid.innerHTML=ramadanBanner+cards;
     $('v37-category-nav')?.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===activeCategory)));
   }
-  window.setCatFilter=function(cat){activeCategory=CATEGORIES.some(x=>x.id===cat)?cat:'all';try{currentCat=activeCategory;currentSubCat=null;}catch(_){}buildCategoryNav();renderMenuByCategory();};
+  window.setCatFilter=function(cat){activeCategory=CATEGORIES.some(x=>x.id===cat)?cat:'all';if(activeCategory==='ramadan-day'&&!ramadanIsOpen())activeCategory='all';try{currentCat=activeCategory;currentSubCat=null;}catch(_){}buildCategoryNav();renderMenuByCategory();};
   window.addMenuCategories=buildCategoryNav;
   window.renderMenu=renderMenuByCategory;
   function initCategories(){buildCategoryNav();renderMenuByCategory();const search=$('menu-search-input');if(search&&!search.dataset.v37Bound){search.dataset.v37Bound='1';search.addEventListener('input',renderMenuByCategory);}}
@@ -7432,7 +7434,7 @@ const $=id=>document.getElementById(id);
 const owner=()=>{try{return !!(window.currentUser?.role==='owner'||(typeof currentUser!=='undefined'&&currentUser?.role==='owner'));}catch(_){return false;}};
 const ownerVerified=()=>{try{return owner()&&!!window.v21OwnerIsVerified?.();}catch(_){return false;}};
 function style(){if($('v40-style'))return;const s=document.createElement('style');s.id='v40-style';s.textContent=`
-#v40-restaurant-status{display:none!important;margin:0 0 14px;padding:11px 14px;border-radius:13px;text-align:center;font-size:14px;font-weight:1000;border:1px solid;}
+#v40-restaurant-status{display:block!important;margin:0 0 14px;padding:11px 14px;border-radius:13px;text-align:center;font-size:14px;font-weight:1000;border:1px solid;}
 #v40-restaurant-status.is-open{background:rgba(22,163,74,.13);border-color:rgba(34,197,94,.5);color:#86efac}
 #v40-restaurant-status.is-closed{background:rgba(220,38,38,.13);border-color:rgba(248,113,113,.55);color:#fca5a5}
 #v40-owner-toggle{display:block;width:100%;padding:12px 14px;border-radius:13px;font-weight:1000;font-size:14px;color:white;background:#15803d;border:1px solid #4ade80;box-shadow:0 5px 14px #0003;margin:0 0 12px}
@@ -7455,8 +7457,23 @@ function style(){if($('v40-style'))return;const s=document.createElement('style'
 `;document.head.appendChild(s);}
 function authPatch(){const note=$('v29-registration-storage-note');if(note){note.textContent='';note.hidden=true;note.style.display='none';note.setAttribute('aria-hidden','true');}const auth=$('tab-auth');if(auth){auth.querySelectorAll('p,small,div').forEach(el=>{if(el===note)return;const t=(el.textContent||'').trim();if(/بيانات الحساب.{0,50}(هذا الجهاز|محلي)|لا يتم إنشاء حساب.{0,30}(سحابي|السحابي)|الحساب.{0,30}محلي/.test(t)){el.style.display='none';el.setAttribute('aria-hidden','true');}});}const btn=auth?.querySelector('button[onclick="submitAuth()"]');if(btn)btn.textContent=(typeof authMode!=='undefined'&&authMode==='register')?'إنشاء حساب':'دخول';if(typeof window.setAuthMode==='function'&&!window.setAuthMode.__v40){const old=window.setAuthMode;window.setAuthMode=function(mode){const r=old.apply(this,arguments);const b=$('tab-auth')?.querySelector('button[onclick="submitAuth()"]');if(b)b.textContent=mode==='register'?'إنشاء حساب':'دخول';return r;};window.setAuthMode.__v40=true;}}
 function setPage(id,title,html){const el=$(id);if(!el)return;el.innerHTML=title+html;}
-function extraPage(){const el=$('tab-what-extra');if(!el)return;const items=[['🎁','عروض أكثر','تابع أحدث العروض والمفاجآت','photo-1607082349566-187342175e2f'],['📞','أكل ساخن عبر الهاتف','اطلب هاتفياً ونجهز طلبك طازجاً','photo-1547592180-85f173990554'],['🛵','توصيل للمنزل','يصلك طلبك إلى موقعك المحدد','photo-1526367790999-0150786686a2'],['⭐','نقاط وجوائز','اجمع نقاطك مع الطلبات المؤهلة','photo-1513201099705-a9746e1e201f'],['🏆','سندوتش مجاني عند الفوز','فرص للفوز بمكافآت المتميز الأصيل','photo-1553909489-cd47e0ef937f'],['🧆','اشتري بالنقاط','استبدل نقاطك بالمكافآت المتاحة','photo-1568901346375-23c9450c58cd']];el.innerHTML=`<h3 class="text-lg font-black text-amber-300 text-center mb-3">💛 عضوية إكسترا</h3><div class="v40-extra-grid">${items.map(([ic,t,d,img],i)=>`<article class="v40-tile"><div class="v40-tile-art"><img src="https://images.unsplash.com/${img}?auto=format&fit=crop&w=700&q=75" alt="${t}" loading="lazy"><span class="v40-tile-symbol" aria-hidden="true">${ic}</span></div><div class="v40-tile-copy"><b>${t}</b><p>${d}</p></div></article>`).join('')}</div>`;}
-function aboutPage(){const el=$('tab-about');if(!el)return;const items=[['🧆','فلافل على أصولها','نحضّر الفلافل طازجة ونهتم بالطعم الأصيل في كل حبة.','photo-1547592180-85f173990554'],['🍟','بطاطس وشبس','بطاطس وشبس مقرمش يُحضّر بعناية ويُقدّم ساخناً.','photo-1573080496219-bb080dd4f877'],['🥚','بيض طازج','بيض يُحضّر حسب طلبك ليكون جزءاً من وجبتك المفضلة.','photo-1525351484163-7529414344d8'],['🥙','سندويشات الفلافل','سندويشات فلافل شهية بخبز طازج وإضافات حسب الطلب.','photo-1529006557810-274b9b2fc783'],['👨‍🍳','تحضير ونظافة','فريقنا يجهّز الطعام بقبعة عمل وقفازات مع الاهتمام بنظافة التحضير.','photo-1577219491135-ce391730fb2c'],['🍽️','صحن الفلافل','وجبات فلافل تُقدّم بعناية وبشكل يفتح النفس.','photo-1547592180-85f173990554']];el.innerHTML=`<h3 class="text-lg font-black text-amber-300 text-center mb-3">📖 من نحن ولماذا المتميز الأصيل للفلافل؟</h3><p class="text-center text-gray-200 text-sm leading-7 mb-4">نقدّم لكم الفلافل والبطاطس والشبس والبيض وسندويشات الفلافل وصحن الفلافل، مع عناية بالطعم والنظافة وجودة التحضير.</p><div class="v40-about-grid">${items.map(([ic,t,d,img])=>`<article class="v40-tile"><div class="v40-tile-art"><img src="https://images.unsplash.com/${img}?auto=format&fit=crop&w=700&q=75" alt="${t}" loading="lazy" onerror="this.style.display='none'"><span class="v40-tile-symbol">${ic}</span></div><div class="v40-tile-copy"><b>${t}</b><p>${d}</p></div></article>`).join('')}</div><p class="text-center text-amber-200 font-black text-sm mt-4">نصنع لذة الطعم</p>`;}
+function v40LocalPhoto(key){
+ const map={
+  'photo-1607082349566-187342175e2f':'assets/menu-v54-9/samosa.webp',
+  'photo-1547592180-85f173990554':'assets/menu-v53/falafel-plate-green.jpg',
+  'photo-1526367790999-0150786686a2':'assets/originals/restaurant-cart-customer.webp',
+  'photo-1513201099705-a9746e1e201f':'assets/originals/plate-chips-falafel.webp',
+  'photo-1553909489-cd47e0ef937f':'assets/menu-v53/falafel-sandwich-classic.jpg',
+  'photo-1568901346375-23c9450c58cd':'assets/menu-v53/falafel-sandwich-board.jpg',
+  'photo-1573080496219-bb080dd4f877':'assets/menu-v53/potato-fries.jpg',
+  'photo-1525351484163-7529414344d8':'assets/embedded/57704030fc63e38e.jpg',
+  'photo-1529006557810-274b9b2fc783':'assets/menu-v53/falafel-sandwich-classic.jpg',
+  'photo-1577219491135-ce391730fb2c':'assets/originals/restaurant-cart-original.jpg'
+ };
+ return map[key]||'assets/originals/restaurant-cart-customer.webp';
+}
+function extraPage(){const el=$('tab-what-extra');if(!el)return;const items=[['🎁','عروض أكثر','تابع أحدث العروض والمفاجآت','photo-1607082349566-187342175e2f'],['📞','أكل ساخن عبر الهاتف','اطلب هاتفياً ونجهز طلبك طازجاً','photo-1547592180-85f173990554'],['🛵','توصيل للمنزل','يصلك طلبك إلى موقعك المحدد','photo-1526367790999-0150786686a2'],['⭐','نقاط وجوائز','اجمع نقاطك مع الطلبات المؤهلة','photo-1513201099705-a9746e1e201f'],['🏆','سندوتش مجاني عند الفوز','فرص للفوز بمكافآت المتميز الأصيل','photo-1553909489-cd47e0ef937f'],['🧆','اشتري بالنقاط','استبدل نقاطك بالمكافآت المتاحة','photo-1568901346375-23c9450c58cd']];el.innerHTML=`<h3 class="text-lg font-black text-amber-300 text-center mb-3">💛 عضوية إكسترا</h3><div class="v40-extra-grid">${items.map(([ic,t,d,img],i)=>`<article class="v40-tile"><div class="v40-tile-art"><img src="${v40LocalPhoto(img)}" alt="${t}" loading="lazy"><span class="v40-tile-symbol" aria-hidden="true">${ic}</span></div><div class="v40-tile-copy"><b>${t}</b><p>${d}</p></div></article>`).join('')}</div>`;}
+function aboutPage(){const el=$('tab-about');if(!el)return;const items=[['🧆','فلافل على أصولها','نحضّر الفلافل طازجة ونهتم بالطعم الأصيل في كل حبة.','photo-1547592180-85f173990554'],['🍟','بطاطس وشبس','بطاطس وشبس مقرمش يُحضّر بعناية ويُقدّم ساخناً.','photo-1573080496219-bb080dd4f877'],['🥚','بيض طازج','بيض يُحضّر حسب طلبك ليكون جزءاً من وجبتك المفضلة.','photo-1525351484163-7529414344d8'],['🥙','سندويشات الفلافل','سندويشات فلافل شهية بخبز طازج وإضافات حسب الطلب.','photo-1529006557810-274b9b2fc783'],['👨‍🍳','تحضير ونظافة','فريقنا يجهّز الطعام بقبعة عمل وقفازات مع الاهتمام بنظافة التحضير.','photo-1577219491135-ce391730fb2c'],['🍽️','صحن الفلافل','وجبات فلافل تُقدّم بعناية وبشكل يفتح النفس.','photo-1547592180-85f173990554']];el.innerHTML=`<h3 class="text-lg font-black text-amber-300 text-center mb-3">📖 من نحن ولماذا المتميز الأصيل للفلافل؟</h3><p class="text-center text-gray-200 text-sm leading-7 mb-4">نقدّم لكم الفلافل والبطاطس والشبس والبيض وسندويشات الفلافل وصحن الفلافل، مع عناية بالطعم والنظافة وجودة التحضير.</p><div class="v40-about-grid">${items.map(([ic,t,d,img])=>`<article class="v40-tile"><div class="v40-tile-art"><img src="${v40LocalPhoto(img)}" alt="${t}" loading="lazy" onerror="this.style.display='none'"><span class="v40-tile-symbol">${ic}</span></div><div class="v40-tile-copy"><b>${t}</b><p>${d}</p></div></article>`).join('')}</div><p class="text-center text-amber-200 font-black text-sm mt-4">نصنع لذة الطعم</p>`;}
 function updates(){try{window.v48RenderUpdatesPage?.();}catch(err){console.warn('V48 update page render:',err);}}
 function locationRecord(url,coords,source){const rec={mapUrl:url,coords:coords||null,savedAt:new Date().toISOString(),source:source||'customer_selected'};try{localStorage.setItem(V40_KEY,JSON.stringify(rec));}catch(_){}window.v37OrderMapUrl=url;window.v30OrderLocation=coords||null;const addr=$('c-address');if(addr){const lines=String(addr.value||'').split('\n').filter(x=>!x.startsWith('موقع الخريطة:'));lines.push('موقع الخريطة: '+url);addr.value=lines.join('\n');}const state=$('v40-map-state');if(state)state.textContent='تم حفظ الموقع المفضل على هذا الجهاز. سيُرفق بالطلب عند ضغط «تأكيد الطلب».';return rec;}
 function askSend(){const state=$('v40-map-state');if(state)state.textContent='تم حفظ الموقع المفضل على هذا الجهاز. سيُرفق بالطلب عند ضغط «تأكيد الطلب».';return true;}
@@ -11375,7 +11392,7 @@ setTimeout(()=>window.v48RenderUpdatesPage(),0);
  'use strict';const $=id=>document.getElementById(id),sb=window.supabaseClientV45;
  function isWorker(){return typeof workerPanelAllowed==='function'?workerPanelAllowed():String(window.currentUser?.role||'')==='worker';}
  function ensure(){if(!$('tab-worker-redemptions')){const tab=document.createElement('section');tab.id='tab-worker-redemptions';tab.className='tab-section space-y-3 bg-[#111927] border border-amber-500/40 rounded-2xl p-4';tab.innerHTML='<h2 class="text-lg font-black text-amber-300">🎁 مكافآت فرعي</h2><p class="text-xs text-gray-400">تظهر فقط الطلبات المعتمدة والموجهة لفرعك/حسابك. لا تظهر بيانات العميل أو رصيد نقاطه.</p><div id="v52-worker-redemptions-list" class="space-y-2"></div>';document.getElementById('app-main')?.appendChild(tab);}
-  const side=$('sidebar');if(side&&!$('v52-worker-redemption-link')){const a=document.createElement('a');a.id='v52-worker-redemption-link';a.href='javascript:void(0)';a.style.display='none';a.className='flex items-center gap-2 px-3 py-2 rounded-xl text-gray-300';a.textContent='🎁 مكافآت فرعي';a.onclick=()=>{window.switchTab?.('worker-redemptions');load();};side.querySelector('.space-y-1.5')?.appendChild(a);}
+  const side=$('sidebar');if(side&&!$('v52-worker-redemption-link')){const a=document.createElement('a');a.id='v52-worker-redemption-link';a.href='javascript:void(0)';a.style.display='none';a.className='flex items-center gap-2 px-3 py-2 rounded-xl text-gray-300';a.textContent='🎁 مكافآت فرعي';a.onclick=()=>{window.switchTab?.('worker-redemptions');load();};side.querySelector('[class~="space-y-1.5"]')?.appendChild(a);}
  }
  async function load(){
   ensure();const host=$('v52-worker-redemptions-list');if(!host)return;
@@ -11490,7 +11507,7 @@ setTimeout(()=>window.v48RenderUpdatesPage(),0);
  function isWorker(){return String(window.currentUser?.role||'')==='worker';}
  function ensure(){if($('tab-worker-orders'))return;const main=$('app-main');if(!main)return;
   const tab=document.createElement('section');tab.id='tab-worker-orders';tab.className='tab-section space-y-3 bg-[#111927] border border-amber-500/40 rounded-2xl p-4';tab.innerHTML='<header class="flex justify-between items-center"><h2 class="text-lg font-black text-amber-300">📦 طلبات فرعي <span id="v53-worker-order-badge" class="inline-flex min-w-6 h-6 items-center justify-center rounded-full bg-red-600 text-white text-xs px-2" aria-label="عدد الطلبات الجديدة">0</span></h2><button type="button" id="v53-worker-refresh" class="bg-blue-700 rounded-lg px-3 py-2 text-white text-xs font-bold">تحديث</button></header><p class="text-xs text-gray-300 leading-6">طلبات فرع العامل فقط. يقبل العامل الطلب ويحوّله إلى قيد التجهيز ثم جاهز. تأكيد التوصيل وإضافة النقاط متاحان للإدارة فقط.</p><div id="v53-worker-orders-list" class="space-y-2"></div>';main.appendChild(tab);
-  const side=$('sidebar');if(side&&!$('v53-worker-orders-link')){const link=document.createElement('a');link.id='v53-worker-orders-link';link.href='javascript:void(0)';link.style.display='none';link.className='flex items-center gap-2 px-3 py-2 rounded-xl text-gray-300';link.textContent='📦 طلبات فرعي';link.onclick=()=>{window.switchTab?.('worker-orders');load();};side.querySelector('.space-y-1.5')?.appendChild(link);}
+  const side=$('sidebar');if(side&&!$('v53-worker-orders-link')){const link=document.createElement('a');link.id='v53-worker-orders-link';link.href='javascript:void(0)';link.style.display='none';link.className='flex items-center gap-2 px-3 py-2 rounded-xl text-gray-300';link.textContent='📦 طلبات فرعي';link.onclick=()=>{window.switchTab?.('worker-orders');load();};side.querySelector('[class~="space-y-1.5"]')?.appendChild(link);}
   $('v53-worker-refresh').onclick=load;
  }
  async function updateOrderStatus(id,newStatus,button){if(!isWorker()){alert('هذه العملية للعامل المرتبط فقط.');return;}button.disabled=true;try{const r=await sb.rpc('worker_set_order_status_v53',{p_order_id:id,p_new_status:newStatus});if(r.error)throw r.error;const row=Array.isArray(r.data)?r.data[0]:r.data;if(!row?.success)throw new Error('لم يؤكد الخادم تغيير الحالة.');await load();alert('تم تحديث حالة الطلب إلى '+newStatus+'.');}catch(e){alert('لم يتم تحديث الطلب: '+(e.message||'خطأ'));button.disabled=false;}}
@@ -11523,7 +11540,7 @@ setTimeout(()=>window.v48RenderUpdatesPage(),0);
 })();
 
 </script>
-<script type="module" src="APP_BACK_NAVIGATION_V1.js"></script>
+<script defer src="APP_BACK_NAVIGATION_V1.js"></script>
 <script src="APP_MENU_IMAGE_LIVE_SYNC_V1.js"></script>
 <script id="PART-3F-OWNER-FEEDBACK-R6-FINAL-FIXES">
 (function(){
@@ -11834,7 +11851,7 @@ window.addEventListener('v27-releases-updated',()=>{if(standalone()||nativeVersi
 <script src="APP_PHASE9_ADMIN_CONSOLIDATION_V1.js?v=55-imagefix-1" defer></script>
 <script src="APP_PHASE10_CLOUD_BOOKINGS_V1.js?v=55.7-final" defer></script>
 
-<script src="APP_STARTUP_GATE_V55_11.js?v=55.11.0" defer></script>
+
 
 <script src="APP_FINAL_UX_V56.js?v=55.7-final" defer></script>
 <script id="aseel-release55-owner-visibility-gate">
@@ -11894,4 +11911,6 @@ window.addEventListener('v27-releases-updated',()=>{if(standalone()||nativeVersi
 <script id="aseel-v559-loyalty-notifications-runtime" defer src="APP_RELEASE_55_9_LOYALTY_NOTIFICATIONS.js?v=55.9-final"></script>
 <script id="aseel-native-screen-security-runtime" defer src="APP_NATIVE_SCREEN_SECURITY.js?v=55.10-final"></script>
 <script id="aseel-android-updater-runtime" defer src="APP_ANDROID_UPDATER.js?v=55.10-final"></script>
+<script defer src="APP_ANDROID_LAYOUT_RUNTIME.js?v=55.12.0"></script>
+<script defer src="APP_STARTUP_GATE_V55_11.js?v=55.12.0"></script>
 </body></html>
