@@ -42,9 +42,11 @@ if (layoutIndex < 0 || startupIndex < 0 || updaterIndex < 0) fail('Android runti
 if (!(updaterIndex < layoutIndex && layoutIndex < startupIndex)) {
   fail('Android layout/startup scripts are not ordered after the application runtime.');
 }
-if (html.includes("querySelector('.space-y-1.5')") ||
-    html.includes("querySelector('.space-y-1\\\\.5')") ||
-    html.includes("querySelector('.space-y-1\\\\.5')")) {
+const invalidWorkerSelectors = [
+  "querySelector('.space-y-1.5')",
+  "querySelector('.space-y-1\\\\.5')"
+];
+if (invalidWorkerSelectors.some(selector => html.includes(selector))) {
   fail('Invalid or fragile utility-class selector remains.');
 }
 if (!html.includes("sidebar.querySelector('[class~=\\\"space-y-1.5\\\"]')")) {
