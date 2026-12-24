@@ -58,6 +58,11 @@ if (!html.includes('#v40-restaurant-status{display:block!important;')) {
   fail('The customer service-availability banner is still hidden.');
 }
 
+const backNavigation = await fs.readFile(path.join(WEB, 'APP_BACK_NAVIGATION_V1.js'), 'utf8');
+if (!backNavigation.includes("if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed) return;")) {
+  fail('Legacy back handlers are not guarded against duplicate Android routing.');
+}
+
 const safeInteractions = await fs.readFile(path.join(WEB, 'APP_ANDROID_SAFE_INTERACTIONS.js'), 'utf8');
 if (!safeInteractions.includes('55.14.0') ||
     !safeInteractions.includes('root.switchTab = safeSwitchTab') ||
