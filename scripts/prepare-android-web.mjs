@@ -104,9 +104,12 @@ const oldBackModule = '<script type="module" src="APP_BACK_NAVIGATION_V1.js"></s
 if (html.includes(oldBackModule)) html = html.replace(oldBackModule, '<script defer src="APP_BACK_NAVIGATION_V1.js"></script>');
 else html = html.replace(/<script\s+type=["']module["']\s+src=["']APP_BACK_NAVIGATION_V1\.js["'][^>]*><\/script>/i, '<script defer src="APP_BACK_NAVIGATION_V1.js"></script>');
 
-const startupTag = /<script\s+src=["']APP_STARTUP_GATE_V55_11\.js[^"']*["']\s+defer><\/script>/i;
-if (!startupTag.test(html)) throw new Error('Startup gate reference was not found.');
-html = html.replace(startupTag, '');
+const startupIndex = html.indexOf('APP_STARTUP_GATE_V55_11.js');
+if (startupIndex < 0) throw new Error('Startup gate reference was not found.');
+const startupStart = html.lastIndexOf('<script', startupIndex);
+const startupEnd = html.indexOf('</script>', startupIndex);
+if (startupStart < 0 || startupEnd < 0) throw new Error('Could not isolate startup gate script tag.');
+html = html.slice(0, startupStart) + html.slice(startupEnd + '</script>'.length);
 const androidRuntimeTag = '<script defer src="APP_ANDROID_LAYOUT_RUNTIME.js?v=55.12.0"></script>';
 const startupRuntimeTag = '<script defer src="APP_STARTUP_GATE_V55_11.js?v=55.12.0"></script>';
 if (!html.includes('APP_ANDROID_LAYOUT_RUNTIME.js')) {
