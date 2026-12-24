@@ -16,6 +16,7 @@ for (const file of [
   'APP_BACK_NAVIGATION_V1.js',
   'APP_ANDROID_LAYOUT_RUNTIME.js',
   'APP_STARTUP_GATE_V55_11.js',
+  'APP_ANDROID_SAFE_INTERACTIONS.js',
   'APP_ANDROID_UPDATER.js',
   'APP_NATIVE_SCREEN_SECURITY.js',
   'assets/vendor/fontawesome/css/all.min.css',
@@ -37,9 +38,10 @@ if (html.includes('<script type="module" src="APP_BACK_NAVIGATION_V1.js"')) {
 
 const layoutIndex = html.indexOf('APP_ANDROID_LAYOUT_RUNTIME.js');
 const startupIndex = html.indexOf('APP_STARTUP_GATE_V55_11.js');
+const safeInteractionsIndex = html.indexOf('APP_ANDROID_SAFE_INTERACTIONS.js');
 const updaterIndex = html.indexOf('APP_ANDROID_UPDATER.js');
-if (layoutIndex < 0 || startupIndex < 0 || updaterIndex < 0) fail('Android runtime scripts are incomplete.');
-if (!(updaterIndex < layoutIndex && layoutIndex < startupIndex)) {
+if (layoutIndex < 0 || startupIndex < 0 || updaterIndex < 0 || safeInteractionsIndex < 0) fail('Android runtime scripts are incomplete.');
+if (!(updaterIndex < layoutIndex && layoutIndex < startupIndex && startupIndex < safeInteractionsIndex)) {
   fail('Android layout/startup scripts are not ordered after the application runtime.');
 }
 const brokenWorkerSelector = String.raw`querySelector('.space-y-1\.5')`;
@@ -56,6 +58,13 @@ if (!html.includes('#v40-restaurant-status{display:block!important;')) {
   fail('The customer service-availability banner is still hidden.');
 }
 
+const safeInteractions = await fs.readFile(path.join(WEB, 'APP_ANDROID_SAFE_INTERACTIONS.js'), 'utf8');
+if (!safeInteractions.includes('55.14.0') ||
+    !safeInteractions.includes('root.switchTab = safeSwitchTab') ||
+    !safeInteractions.includes("root.addEventListener('aseel:android-back', onBackEvent, true)")) {
+  fail('Android tap-safe router and back-event recovery are missing.');
+}
+
 const orderPolish = await fs.readFile(path.join(WEB, 'APP_ORDER_POLISH_54.js'), 'utf8');
 if (!orderPolish.includes('v55FreeMarkupKey') ||
     !orderPolish.includes("#v41-item-station-options, #v41-free-addon-status") ||
@@ -63,11 +72,12 @@ if (!orderPolish.includes('v55FreeMarkupKey') ||
   fail('Item customization observer is not protected against its own option-list mutations.');
 }
 
-if (!html.includes("const ASEEL_RELEASE_VERSION = '55.13.0';")) {
-  fail('Android source version marker is not 55.13.0.');
+if (!html.includes("const ASEEL_RELEASE_VERSION = '55.14.0';")) {
+  fail('Android source version marker is not 55.14.0.');
 }
-if (!html.includes('APP_STARTUP_GATE_V55_11.js?v=55.13.0') ||
-    !html.includes('APP_ANDROID_LAYOUT_RUNTIME.js?v=55.13.0')) {
+if (!html.includes('APP_STARTUP_GATE_V55_11.js?v=55.14.0') ||
+    !html.includes('APP_ANDROID_LAYOUT_RUNTIME.js?v=55.14.0') ||
+    !html.includes('APP_ANDROID_SAFE_INTERACTIONS.js?v=55.14.0')) {
   fail('Android startup and layout runtime cache keys are stale.');
 }
 
@@ -137,7 +147,7 @@ if (duplicatedImageBytes.length) fail('Identical images still duplicated in Andr
 
 console.log(JSON.stringify({
   ok: true,
-  version: '55.13.0',
+  version: '55.14.0',
   localSupabaseSdk: true,
   localFontAwesome: true,
   externalScriptReferences: scriptRefs.filter(src => /^https?:/i.test(src)).length,
