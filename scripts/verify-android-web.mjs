@@ -129,7 +129,7 @@ if (duplicatedImageBytes.length) fail('Identical images still duplicated in Andr
 
 console.log(JSON.stringify({
   ok: true,
-  version: '55.12.0',
+  version: '55.13.0',
   localSupabaseSdk: true,
   localFontAwesome: true,
   externalScriptReferences: scriptRefs.filter(src => /^https?:/i.test(src)).length,
