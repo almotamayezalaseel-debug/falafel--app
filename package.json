@@ -1,8 +1,8 @@
 {
   "name": "almotamayez-alaseel-android",
-  "version": "55.13.0",
+  "version": "55.14.0",
   "private": true,
-  "description": "Native Android app package with offline-bundled UI, Supabase client and reliable Android navigation",
+  "description": "Native Android app with tap-safe navigation, deferred rendering and offline assets",
   "scripts": {
     "android:prepare-web": "node scripts/prepare-android-web.mjs && esbuild scripts/supabase-browser-entry.js --bundle --format=iife --platform=browser --target=es2022 --minify --outfile=www/supabase.min.js",
     "android:patch": "node scripts/patch-android.mjs",
