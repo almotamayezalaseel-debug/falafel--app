@@ -4,7 +4,7 @@
   "private": true,
   "description": "Native Android app package with offline-bundled UI, Supabase client and reliable Android navigation",
   "scripts": {
-    "android:prepare-web": "node scripts/prepare-android-web.mjs",
+    "android:prepare-web": "node scripts/prepare-android-web.mjs && esbuild scripts/supabase-browser-entry.js --bundle --format=iife --platform=browser --target=es2022 --minify --outfile=www/supabase.min.js",
     "android:patch": "node scripts/patch-android.mjs",
     "android:sync": "npx cap sync android",
     "android:build": "npm run android:prepare-web && npm run android:verify-web && npx cap add android && npm run android:patch && npm run android:sync && cd android && ./gradlew assembleRelease",
@@ -17,6 +17,7 @@
     "@supabase/supabase-js": "2.105.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "9.2.0"
+    "@capacitor/cli": "9.2.0",
+    "esbuild": "0.28.2"
   }
 }
