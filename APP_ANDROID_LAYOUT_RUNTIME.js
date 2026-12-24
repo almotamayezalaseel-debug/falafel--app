@@ -153,7 +153,7 @@
   if (installHelp) installHelp.remove();
 
   window.AseelAndroidLayout = Object.freeze({
-    version: '55.13.0',
+    version: '55.14.0',
     applied: true,
     bottomNavigationHeight: 68,
     usesNativeSystemInsets: true
