@@ -45,7 +45,6 @@ const LOCAL_FILES = [
   new URL('assets/embedded/48225d8f66a836a4.jpg', APP_BASE).href,
   new URL('assets/embedded/523ffb1ff920aefa.jpg', APP_BASE).href,
   new URL('assets/embedded/57704030fc63e38e.jpg', APP_BASE).href,
-  new URL('assets/embedded/5e8a75377e913c03.png', APP_BASE).href,
   new URL('assets/embedded/7514c60806afdc53.png', APP_BASE).href,
   new URL('assets/embedded/97740b1f7f48514e.jpg', APP_BASE).href,
   new URL('assets/embedded/9ca59a70d2f4b28e.jpg', APP_BASE).href,
