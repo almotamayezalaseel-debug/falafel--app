@@ -228,6 +228,7 @@ try {
     cardCount:document.querySelectorAll('#home-items-grid .product-card').length,
     childCount:document.getElementById('home-items-grid')?.children.length||0,
     buttonCount:document.querySelectorAll('#home-items-grid button:not([disabled])').length,
+    actionButtonCount:document.querySelectorAll('#home-items-grid button[onclick*="v22ConfigureItem("]').length,
     firstButtons:[...document.querySelectorAll('#home-items-grid button')].slice(0,5).map(button=>({
       text:(button.innerText||'').trim(),
       onclick:button.getAttribute('onclick')||'',
@@ -236,9 +237,9 @@ try {
     router:window.AseelAndroidSafeInteractions?.getState?.()||null
   }));
   check('home cards and action buttons render after returning from the menu',
-    homeButtonDiagnostics.active && homeButtonDiagnostics.buttonCount>0,
+    homeButtonDiagnostics.active && homeButtonDiagnostics.actionButtonCount>0,
     JSON.stringify(homeButtonDiagnostics));
-  const homeAddButton = page.locator('#home-items-grid button:not([disabled])').first();
+  const homeAddButton = page.locator('#home-items-grid button[onclick*="v22ConfigureItem("]').first();
   await homeAddButton.click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('v22-item-modal') &&
     !document.getElementById('v22-item-modal').classList.contains('hidden'),null,{timeout:5000});
