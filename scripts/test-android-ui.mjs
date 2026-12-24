@@ -128,6 +128,40 @@ try {
     home.navItems>=4 && home.navHeight>=60 && Math.abs(home.navBottom-home.viewportHeight)<=2 &&
     home.headerLogoWidth>0 && home.brokenVisibleImages===0,JSON.stringify(home));
 
+  const sidebarButton = await page.evaluate(()=>{
+    const button=document.querySelector('button[onclick="openSidebar()"]');
+    button?.click();
+    return !!button && document.getElementById('sidebar')?.classList.contains('open');
+  });
+  check('top sidebar button opens the navigation drawer',sidebarButton);
+  await page.evaluate(()=>window.closeSidebar?.());
+
+  await page.evaluate(()=>document.getElementById('header-login-btn')?.click());
+  await page.waitForFunction(()=>document.getElementById('tab-auth')?.classList.contains('active'),null,{timeout:5000});
+  const authScreen = await page.evaluate(()=>({
+    active:document.getElementById('tab-auth')?.classList.contains('active'),
+    phone:!!document.getElementById('auth-phone'),
+    password:!!document.getElementById('auth-pass'),
+    cloudClient:!!window.supabaseClientV45
+  }));
+  check('header login opens the Yemeni phone authentication screen',
+    authScreen.active && authScreen.phone && authScreen.password && authScreen.cloudClient,JSON.stringify(authScreen));
+
+  await page.evaluate(()=>document.getElementById('header-robot-btn')?.click());
+  await page.waitForFunction(()=>document.getElementById('tab-chat')?.classList.contains('active'),null,{timeout:5000});
+  await page.evaluate(()=>{
+    const input=document.getElementById('bot-input');
+    if(input)input.value='ايش عندكم';
+    window.sendBot?.();
+  });
+  await page.waitForFunction(()=>document.getElementById('bot-msgs')?.innerText.includes('أنت: ايش عندكم'),null,{timeout:5000});
+  const bot = await page.evaluate(()=>({
+    active:document.getElementById('tab-chat')?.classList.contains('active'),
+    answer:document.getElementById('bot-msgs')?.innerText||''
+  }));
+  check('top robot button opens the assistant and answers from the local menu',
+    bot.active && /4 حبات فلافل|هذه تشكيلة/.test(bot.answer),bot.answer.slice(-400));
+
   await page.evaluate(()=>window.switchTab('menu'));
   await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
   const menu = await page.evaluate(()=>({
