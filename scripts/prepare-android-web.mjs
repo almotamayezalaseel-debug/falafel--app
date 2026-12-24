@@ -60,6 +60,9 @@ if (!remoteFontAwesome.test(html)) throw new Error('Could not find the Font Awes
 html = html.replace(remoteFontAwesome, '<link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">');
 html = html.replace(/<link\s+rel=["']preconnect["']\s+href=["']https:\/\/(?:cdn\.jsdelivr\.net|unpkg\.com)["'][^>]*>/gi, '');
 
+// Apply a fresh Android cache namespace and version marker to the staged HTML only.
+html = html.replaceAll('55.13.0', '55.14.0');
+
 const oldBackModule = '<script type="module" src="APP_BACK_NAVIGATION_V1.js"></script>';
 if (html.includes(oldBackModule)) html = html.replace(oldBackModule, '<script defer src="APP_BACK_NAVIGATION_V1.js"></script>');
 else html = html.replace(/<script\s+type=["']module["']\s+src=["']APP_BACK_NAVIGATION_V1\.js["'][^>]*><\/script>/i, '<script defer src="APP_BACK_NAVIGATION_V1.js"></script>');
