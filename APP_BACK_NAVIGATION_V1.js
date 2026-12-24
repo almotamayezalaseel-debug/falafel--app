@@ -197,7 +197,9 @@
     // The device Back key itself is intercepted and never closes the Activity silently.
     try {
       const cap = root.Capacitor;
-      const exitPlugin = cap && cap.Plugins && cap.Plugins.AppExit;
+      const exitPlugin = cap && typeof cap.registerPlugin === 'function'
+        ? cap.registerPlugin('AppExit')
+        : (cap && cap.Plugins ? cap.Plugins.AppExit : null);
       if (cap && cap.isNativePlatform?.() && cap.getPlatform?.() === 'android' &&
           exitPlugin && typeof exitPlugin.exitApp === 'function') {
         Promise.resolve(exitPlugin.exitApp()).catch((error) => {
