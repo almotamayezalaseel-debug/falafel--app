@@ -56,6 +56,13 @@ if (!html.includes('#v40-restaurant-status{display:block!important;')) {
   fail('The customer service-availability banner is still hidden.');
 }
 
+const orderPolish = await fs.readFile(path.join(WEB, 'APP_ORDER_POLISH_54.js'), 'utf8');
+if (!orderPolish.includes('v55FreeMarkupKey') ||
+    !orderPolish.includes("#v41-item-station-options, #v41-free-addon-status") ||
+    orderPolish.includes("if (box.innerHTML !== nextMarkup) box.innerHTML = nextMarkup;")) {
+  fail('Item customization observer is not protected against its own option-list mutations.');
+}
+
 const scriptRefs = [...html.matchAll(/<script\b([^>]*)\bsrc=["']([^"']+)["']/gi)]
   .map((match) => match[2].split('?')[0].split('#')[0]);
 const missingScripts = [];
