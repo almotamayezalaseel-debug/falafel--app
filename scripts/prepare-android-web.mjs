@@ -82,13 +82,10 @@ for (const entry of rootEntries) {
 
 // Keep all runtime libraries on-device. No blocking Supabase CDN request and no
 // icon-font failure when the phone has no internet connection.
-const supabaseUmd = path.join(NODE_MODULES, '@supabase', 'supabase-js', 'dist', 'umd', 'supabase.min.js');
 const fontAwesomeCss = path.join(NODE_MODULES, '@fortawesome', 'fontawesome-free', 'css', 'all.min.css');
 const fontAwesomeFonts = path.join(NODE_MODULES, '@fortawesome', 'fontawesome-free', 'webfonts');
-await fs.access(supabaseUmd);
 await fs.access(fontAwesomeCss);
 await fs.access(fontAwesomeFonts);
-await fs.copyFile(supabaseUmd, path.join(WEB, 'supabase.min.js'));
 const fontAwesomeTarget = path.join(WEB, 'assets', 'vendor', 'fontawesome');
 await fs.mkdir(path.join(fontAwesomeTarget, 'css'), { recursive: true });
 await fs.copyFile(fontAwesomeCss, path.join(fontAwesomeTarget, 'css', 'all.min.css'));
