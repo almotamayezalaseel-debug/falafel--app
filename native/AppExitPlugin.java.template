@@ -1,0 +1,29 @@
+package __PACKAGE_NAME__;
+
+import android.app.Activity;
+import android.os.Build;
+
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "AppExit")
+public class AppExitPlugin extends Plugin {
+    @PluginMethod
+    public void exitApp(PluginCall call) {
+        final Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("activity_unavailable");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            call.resolve();
+            if (Build.VERSION.SDK_INT >= 21) {
+                activity.finishAndRemoveTask();
+            } else {
+                activity.finish();
+            }
+        });
+    }
+}
