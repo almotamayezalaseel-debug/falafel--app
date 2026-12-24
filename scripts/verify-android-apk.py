@@ -53,6 +53,9 @@ def main() -> None:
             fail("startup gate is not ordered/tagged as 55.14.0")
         if "APP_ANDROID_SAFE_INTERACTIONS.js?v=55.14.0" not in index:
             fail("Android safe-interactions runtime is not included")
+        back_runtime = archive.read("assets/public/APP_BACK_NAVIGATION_V1.js").decode("utf-8", "replace")
+        if "if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed) return;" not in back_runtime:
+            fail("Legacy back handler can still double-handle Android navigation")
         safe_runtime = archive.read("assets/public/APP_ANDROID_SAFE_INTERACTIONS.js").decode("utf-8", "replace")
         if "root.switchTab = safeSwitchTab" not in safe_runtime or "aseel:android-back" not in safe_runtime:
             fail("Android tap-safe navigation/back recovery is missing")
