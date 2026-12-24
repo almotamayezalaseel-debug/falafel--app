@@ -34,7 +34,7 @@
   function showConsent() {
     const modal=$('privacy-policy-modal'), checkbox=$('policy-consent-check-v21'), button=$('policy-accept-v21');
     if (!modal || !checkbox || !button) {
-      console.error('[55.11] Privacy policy controls are missing; do not bypass consent.');
+      console.error('[55.12] Privacy policy controls are missing; do not bypass consent.');
       let fallback = $('aseel-startup-policy-error');
       if (!fallback) {
         fallback = document.createElement('section');
@@ -98,7 +98,7 @@
     setTimeout(()=>{
       try { if(typeof window.renderHomeItems==='function')window.renderHomeItems(); }
       catch(error){
-        console.error('[55.11] Deferred home render failed:',error);
+        console.error('[55.12] Deferred home render failed:',error);
         const host=$('home-items-grid');
         if(host&&!host.children.length){host.textContent='تعذر تحميل الأصناف الآن. أعد المحاولة من زر تحديث الصفحة.';host.style.cssText='color:#fcd34d;text-align:center;padding:18px;font-size:13px';}
       }
@@ -114,8 +114,8 @@
     let saved=false;
     try{localStorage.setItem(KEY,JSON.stringify(value));saved=true;}
     catch(error){
-      console.warn('[55.11] Persistent consent storage failed:',error);
-      try{sessionStorage.setItem(KEY,JSON.stringify(value));saved=true;}catch(sessionError){console.error('[55.11] Session consent storage failed:',sessionError);}
+      console.warn('[55.12] Persistent consent storage failed:',error);
+      try{sessionStorage.setItem(KEY,JSON.stringify(value));saved=true;}catch(sessionError){console.error('[55.12] Session consent storage failed:',sessionError);}
     }
     if(!saved){
       busy=false;refreshButton();
@@ -146,16 +146,16 @@
         // Unregistering does not detach the current document from its controller.
         // Reload once so the next Android launch uses the APK-bundled assets directly.
         let reloadAttempted = false;
-        try { reloadAttempted = sessionStorage.getItem('aseel_native_sw_retired_reload_v1') === '1'; } catch (_) {}
+        try { reloadAttempted = sessionStorage.getItem('aseel_native_sw_retired_reload_v2') === '1'; } catch (_) {}
         if (legacy.length && navigator.serviceWorker.controller && !reloadAttempted) {
           try { sessionStorage.setItem('aseel_native_sw_retired_reload_v1', '1'); } catch (_) {}
           setTimeout(() => window.location.reload(), 300);
         } else if (reloadAttempted) {
           try { sessionStorage.removeItem('aseel_native_sw_retired_reload_v1'); } catch (_) {}
         }
-      }).catch((error) => console.warn('[55.11] Legacy web-worker cleanup postponed:', error));
+      }).catch((error) => console.warn('[55.12] Legacy web-worker cleanup postponed:', error));
     } catch (error) {
-      console.warn('[55.11] Legacy web-worker cleanup unavailable:', error);
+      console.warn('[55.12] Legacy web-worker cleanup unavailable:', error);
     }
   }
 
@@ -188,7 +188,7 @@
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});
     else bind();
   }catch(error){
-    console.error('[55.11] Startup gate failed safely:',error);
+    console.error('[55.12] Startup gate failed safely:',error);
     enterHome();
   }
 })();
