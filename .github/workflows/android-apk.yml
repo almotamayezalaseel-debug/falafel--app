@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: android-apk-${{ github.ref }}
+  group: android-apk-audit-v2-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -18,6 +18,7 @@ jobs:
   android-apk:
     name: Build native Android package
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -68,7 +69,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run mobile UI smoke tests on the staged APK web bundle
-        run: npm run android:test-ui
+        run: timeout 120s npm run android:test-ui
 
       - name: Generate Android project
         run: npx cap add android
