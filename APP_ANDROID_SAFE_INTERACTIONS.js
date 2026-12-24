@@ -23,7 +23,9 @@
     navigationCount: 0,
     backCount: 0,
     lastError: '',
-    lastAction: 'installed'
+    lastAction: 'installed',
+    bottomNavOnBody: false,
+    bottomNavZIndex: ''
   };
   const OVERLAYS = [
     '#privacy-policy-modal', '#v29-social-overlay', '#v37-owner-modal', '#v41-reset-modal',
@@ -32,6 +34,33 @@
     '#exit-app-modal', '#logout-confirm-modal', '#owner-logout-modal',
     '#notifications-modal', '#notif-modal', '#v43-extra-join-modal', '#v22-item-modal'
   ];
+
+  function liftBottomNavigation() {
+    try {
+      const nav = doc.querySelector('.bottom-nav');
+      if (!nav || !doc.body) return false;
+      // The old wrapper could place the fixed bar inside a lower stacking context.
+      // Reparent only the existing bar so page images cannot sit above its touch area.
+      if (nav.parentElement !== doc.body) doc.body.appendChild(nav);
+      nav.style.setProperty('position', 'fixed', 'important');
+      nav.style.setProperty('left', '0', 'important');
+      nav.style.setProperty('right', '0', 'important');
+      nav.style.setProperty('bottom', '0', 'important');
+      nav.style.setProperty('z-index', '2147483647', 'important');
+      nav.style.setProperty('pointer-events', 'auto', 'important');
+      nav.querySelectorAll('button, a, [role="button"]').forEach((control) => {
+        control.style.setProperty('pointer-events', 'auto', 'important');
+        control.style.setProperty('position', 'relative', 'important');
+        control.style.setProperty('z-index', '1', 'important');
+      });
+      state.bottomNavOnBody = nav.parentElement === doc.body;
+      state.bottomNavZIndex = root.getComputedStyle(nav).zIndex;
+      return state.bottomNavOnBody;
+    } catch (error) {
+      state.lastError = 'bottom-nav-layer: ' + String(error?.message || error);
+      return false;
+    }
+  }
 
   function normalize(tab) {
     const value = String(tab || '').trim();
@@ -240,6 +269,8 @@
       safeBack();
     }
   }
+
+  liftBottomNavigation();
 
   // Override the long chain of legacy navigation wrappers for the Android APK only.
   root.switchTab = safeSwitchTab;
