@@ -61,7 +61,9 @@ if (!html.includes('#v40-restaurant-status{display:block!important;')) {
 const safeInteractions = await fs.readFile(path.join(WEB, 'APP_ANDROID_SAFE_INTERACTIONS.js'), 'utf8');
 if (!safeInteractions.includes('55.14.0') ||
     !safeInteractions.includes('root.switchTab = safeSwitchTab') ||
-    !safeInteractions.includes("root.addEventListener('aseel:android-back', onBackEvent, true)")) {
+    !safeInteractions.includes("root.addEventListener('aseel:android-back', onBackEvent, true)") ||
+    !safeInteractions.includes('doc.body.appendChild(nav)') ||
+    !safeInteractions.includes("nav.style.setProperty('z-index', '2147483647', 'important')")) {
   fail('Android tap-safe router and back-event recovery are missing.');
 }
 
