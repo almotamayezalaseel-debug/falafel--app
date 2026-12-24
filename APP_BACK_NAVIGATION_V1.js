@@ -5,7 +5,7 @@
   if (!root || !doc || root.__ASEEL_APP_BACK_NAV__?.installed) return;
 
   const state = root.__ASEEL_APP_BACK_NAV__ = {
-    version: '1.1.0-preview-recovery', installed: true, currentTab: 'home',
+    version: '1.2.0-android-back-bridge', installed: true, currentTab: 'home',
     eventCount: 0, lastAction: '', lastError: '',
     stayInApp: null, confirmLeaveApp: null, goBack: null
   };
@@ -192,8 +192,26 @@
     const modal = doc.getElementById('exit-app-modal');
     if (modal) modal.classList.add('hidden');
     state.lastAction = 'leave-confirmed';
-    // Let the confirmed browser-back event leave the app instead of reopening
-    // the root exit prompt. Clear the guard when no previous history exists.
+
+    // Native Android must finish only after the customer explicitly confirms.
+    // The device Back key itself is intercepted and never closes the Activity silently.
+    try {
+      const cap = root.Capacitor;
+      const exitPlugin = cap && cap.Plugins && cap.Plugins.AppExit;
+      if (cap && cap.isNativePlatform?.() && cap.getPlatform?.() === 'android' &&
+          exitPlugin && typeof exitPlugin.exitApp === 'function') {
+        Promise.resolve(exitPlugin.exitApp()).catch((error) => {
+          state.lastError = String(error?.message || error || 'android_exit_failed');
+          showExitPrompt();
+        });
+        return true;
+      }
+    } catch (error) {
+      state.lastError = String(error?.message || error || 'android_exit_unavailable');
+      showExitPrompt();
+      return false;
+    }
+
     confirmedLeavePending = true;
     if (leaveResetTimer) root.clearTimeout(leaveResetTimer);
     leaveResetTimer = root.setTimeout(() => { confirmedLeavePending = false; leaveResetTimer = null; }, 2500);
@@ -282,6 +300,7 @@
     // No in-page back buttons are created; avoid a permanent subtree observer.
     // Hardware/browser Back is the single navigation path, with HOME fallback.
     root.addEventListener('popstate', onPopState);
+    root.addEventListener('aseel:android-back', () => goBack());
     state.status = 'installed';
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', install, { once: true });
