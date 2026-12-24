@@ -1,6 +1,5 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -12,36 +11,12 @@ const ALLOWED = new Set([
 ]);
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.svg']);
 
-async function walkFiles(dir, prefix = '') {
-  const output = [];
-  let entries = [];
-  try { entries = await fs.readdir(dir, { withFileTypes: true }); } catch { return output; }
-  for (const entry of entries) {
-    const rel = path.posix.join(prefix, entry.name);
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) output.push(...await walkFiles(full, rel));
-    else if (entry.isFile()) output.push({ rel, full, name: entry.name });
-  }
-  return output;
-}
-
-const digest = (buffer) => crypto.createHash('sha256').update(buffer).digest('hex');
-
 await fs.rm(WEB, { recursive: true, force: true });
 await fs.mkdir(WEB, { recursive: true });
 
 const rootEntries = await fs.readdir(ROOT, { withFileTypes: true });
-const nestedAssets = await walkFiles(path.join(ROOT, 'assets'));
-const sourceFiles = rootEntries.filter(entry =>
-  entry.isFile() && ['.html', '.js', '.css', '.webmanifest'].includes(path.extname(entry.name).toLowerCase())
-);
-const sourceText = (await Promise.all(sourceFiles.map(entry => fs.readFile(path.join(ROOT, entry.name), 'utf8')))).join('\n');
-const nestedByName = new Map();
-for (const file of nestedAssets) {
-  const list = nestedByName.get(file.name) || [];
-  list.push(file);
-  nestedByName.set(file.name, list);
-}
+const rootFilesCopied = [];
+const duplicateRootImagesSkipped = [];
 
 const rootFilesCopied = [];
 const duplicateRootImagesSkipped = [];
@@ -51,29 +26,12 @@ for (const entry of rootEntries) {
   const ext = path.extname(entry.name).toLowerCase();
   if (!ALLOWED.has(ext)) continue;
 
-  // Many menu photos were copied twice: once at the root and once under assets/.
-  // Keep the canonical nested file used by the UI and omit the identical root duplicate.
+  // Every UI photo is referenced through its canonical assets/ path. Keeping a
+  // second root-level copy doubled the APK size. The three launcher/touch icons
+  // remain at the root; legacy bare image paths are remapped by the Android UI shim.
   if (IMAGE_EXTENSIONS.has(ext) && !['icon-192.png', 'icon-512.png', 'apple-touch-icon.png'].includes(entry.name)) {
-    if (!sourceText.includes(entry.name)) {
-      duplicateRootImagesSkipped.push(entry.name + ' (not referenced by app source)');
-      continue;
-    }
-    const candidates = nestedByName.get(entry.name) || [];
-    if (candidates.length) {
-      const sourceBuffer = await fs.readFile(path.join(ROOT, entry.name));
-      let identicalNestedCopy = false;
-      for (const candidate of candidates) {
-        const candidateBuffer = await fs.readFile(candidate.full);
-        if (digest(sourceBuffer) === digest(candidateBuffer)) {
-          identicalNestedCopy = true;
-          break;
-        }
-      }
-      if (identicalNestedCopy) {
-        duplicateRootImagesSkipped.push(entry.name);
-        continue;
-      }
-    }
+    duplicateRootImagesSkipped.push(entry.name + ' (canonical nested asset only)');
+    continue;
   }
 
   await fs.copyFile(path.join(ROOT, entry.name), path.join(WEB, entry.name));
