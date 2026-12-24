@@ -296,10 +296,13 @@ try {
       new Promise(resolve=>setTimeout(resolve,8000))
     ]);
   }
-  if (server) {
-    try { server.closeAllConnections?.(); server.closeIdleConnections?.(); } catch {}
+  if (server?.server) {
+    try {
+      server.server.closeAllConnections?.();
+      server.server.closeIdleConnections?.();
+    } catch {}
     await Promise.race([
-      new Promise(resolve=>server.close(resolve)),
+      new Promise(resolve=>server.server.close(resolve)),
       new Promise(resolve=>setTimeout(resolve,3000))
     ]);
   }
