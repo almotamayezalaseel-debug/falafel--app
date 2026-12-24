@@ -151,10 +151,13 @@ try {
   const safeRuntime = await page.evaluate(()=>({
     installed:window.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed===true,
     version:window.AseelAndroidSafeInteractions?.version||'',
-    router:typeof window.switchTab==='function'
+    router:typeof window.switchTab==='function',
+    bottomNavOnBody:window.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.bottomNavOnBody===true,
+    bottomNavZIndex:window.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.bottomNavZIndex||''
   }));
   check('Android tap-safe navigation runtime installed',
-    safeRuntime.installed && safeRuntime.version==='55.14.0' && safeRuntime.router,
+    safeRuntime.installed && safeRuntime.version==='55.14.0' && safeRuntime.router &&
+    safeRuntime.bottomNavOnBody && safeRuntime.bottomNavZIndex==='2147483647',
     JSON.stringify(safeRuntime));
 
   await page.evaluate(()=>{window.__ASEEL_LONG_TASKS__=[];});
