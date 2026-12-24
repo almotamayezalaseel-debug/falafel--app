@@ -57,6 +57,9 @@ jobs:
       - name: Stage the complete offline web app
         run: npm run android:prepare-web
 
+      - name: Verify Android web bundle and source scripts
+        run: npm run android:verify-web
+
       - name: Generate Android project
         run: npx cap add android
 
