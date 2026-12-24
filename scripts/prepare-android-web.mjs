@@ -108,8 +108,12 @@ const startupTag = /<script\s+src=["']APP_STARTUP_GATE_V55_11\.js[^"']*["']\s+de
 if (!startupTag.test(html)) throw new Error('Startup gate reference was not found.');
 html = html.replace(startupTag, '');
 const androidRuntimeTag = '<script defer src="APP_ANDROID_LAYOUT_RUNTIME.js?v=55.12.0"></script>';
+const startupRuntimeTag = '<script defer src="APP_STARTUP_GATE_V55_11.js?v=55.12.0"></script>';
 if (!html.includes('APP_ANDROID_LAYOUT_RUNTIME.js')) {
-  html = html.replace('</body>', androidRuntimeTag + '\n<script defer src="APP_STARTUP_GATE_V55_11.js?v=55.12.0"></script>\n</body>');
+  html = html.replace('</body>', androidRuntimeTag + '\n</body>');
+}
+if (!html.includes('APP_STARTUP_GATE_V55_11.js')) {
+  html = html.replace('</body>', startupRuntimeTag + '\n</body>');
 }
 html = html.replaceAll("ALMOTAMAYIZ_ALASEEL_55_11_STARTUP_REPAIR","ALMOTAMAYIZ_ALASEEL_55_12_ANDROID_RUNTIME_REPAIR");
 html = html.replace("const ASEEL_RELEASE_VERSION = '55.11.0';","const ASEEL_RELEASE_VERSION = '55.12.0';");
