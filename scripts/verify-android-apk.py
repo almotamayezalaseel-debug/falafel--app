@@ -15,6 +15,7 @@ REQUIRED = {
     "assets/public/APP_ANDROID_LAYOUT_RUNTIME.js",
     "assets/public/APP_BACK_NAVIGATION_V1.js",
     "assets/public/APP_STARTUP_GATE_V55_11.js",
+    "assets/public/APP_ANDROID_SAFE_INTERACTIONS.js",
     "assets/public/APP_NATIVE_SCREEN_SECURITY.js",
     "assets/public/APP_ANDROID_UPDATER.js",
     "assets/public/assets/originals/brand-flame-original.png",
@@ -44,12 +45,17 @@ def main() -> None:
             fail("required APK entries missing: " + ", ".join(missing))
 
         index = archive.read("assets/public/index.html").decode("utf-8", "replace")
-        if "55.13.0" not in index:
-            fail("embedded app version is not 55.13.0")
+        if "55.14.0" not in index:
+            fail("embedded app version is not 55.14.0")
         if "APP_ANDROID_LAYOUT_RUNTIME.js" not in index:
             fail("Android layout runtime is not referenced by the packaged index")
-        if "APP_STARTUP_GATE_V55_11.js?v=55.13.0" not in index:
-            fail("startup gate is not ordered/tagged as 55.13.0")
+        if "APP_STARTUP_GATE_V55_11.js?v=55.14.0" not in index:
+            fail("startup gate is not ordered/tagged as 55.14.0")
+        if "APP_ANDROID_SAFE_INTERACTIONS.js?v=55.14.0" not in index:
+            fail("Android safe-interactions runtime is not included")
+        safe_runtime = archive.read("assets/public/APP_ANDROID_SAFE_INTERACTIONS.js").decode("utf-8", "replace")
+        if "root.switchTab = safeSwitchTab" not in safe_runtime or "aseel:android-back" not in safe_runtime:
+            fail("Android tap-safe navigation/back recovery is missing")
         if "cdn.tailwindcss.com" in index or "cdn.jsdelivr.net/npm/@supabase" in index:
             fail("the native app still uses a remote blocking framework/SDK CDN")
         if "CATEGORIES.filter(cat=>cat.id!=='ramadan-day'||ramadanIsOpen())" not in index:
