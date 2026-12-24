@@ -87,6 +87,20 @@ try {
     };
   });
 
+  await page.addInitScript(() => {
+    window.__ASEEL_LONG_TASKS__ = [];
+    try {
+      const observer = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          if (window.__ASEEL_LONG_TASKS__) {
+            window.__ASEEL_LONG_TASKS__.push({duration:entry.duration,startTime:entry.startTime});
+          }
+        }
+      });
+      observer.observe({entryTypes:['longtask']});
+    } catch (_) {}
+  });
+
   await page.route('https://**/*',route=>route.fulfill({
     status:503,contentType:'application/json',body:'{"message":"offline smoke-test network stub"}'
   }));
@@ -134,15 +148,32 @@ try {
     home.navItems>=4 && home.navHeight>=60 && Math.abs(home.navBottom-home.viewportHeight)<=2 &&
     home.headerLogoWidth>0 && home.brokenVisibleImages===0,JSON.stringify(home));
 
-  const sidebarButton = await page.evaluate(()=>{
-    const button=document.querySelector('button[onclick="openSidebar()"]');
-    button?.click();
-    return !!button && document.getElementById('sidebar')?.classList.contains('open');
-  });
-  check('top sidebar button opens the navigation drawer',sidebarButton);
+  const safeRuntime = await page.evaluate(()=>({
+    installed:window.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed===true,
+    version:window.AseelAndroidSafeInteractions?.version||'',
+    router:typeof window.switchTab==='function'
+  }));
+  check('Android tap-safe navigation runtime installed',
+    safeRuntime.installed && safeRuntime.version==='55.14.0' && safeRuntime.router,
+    JSON.stringify(safeRuntime));
+
+  await page.evaluate(()=>{window.__ASEEL_LONG_TASKS__=[];});
+  await page.locator('#bnav-menu').click({timeout:5000});
+  await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
+  check('real bottom-menu tap changes screen without freezing',
+    await page.evaluate(()=>document.getElementById('tab-menu')?.classList.contains('active')));
+
+  await page.locator('#bnav-home').click({timeout:5000});
+  await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active'),null,{timeout:5000});
+  check('real bottom-home tap returns to home',
+    await page.evaluate(()=>document.getElementById('tab-home')?.classList.contains('active')));
+
+  await page.locator('button[onclick="openSidebar()"]').click({timeout:5000});
+  const sidebarButton = await page.evaluate(()=>document.getElementById('sidebar')?.classList.contains('open'));
+  check('real top sidebar tap opens the navigation drawer',sidebarButton);
   await page.evaluate(()=>window.closeSidebar?.());
 
-  await page.evaluate(()=>document.getElementById('header-login-btn')?.click());
+  await page.locator('#header-login-btn').click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('tab-auth')?.classList.contains('active'),null,{timeout:5000});
   const authScreen = await page.evaluate(()=>({
     active:document.getElementById('tab-auth')?.classList.contains('active'),
@@ -153,7 +184,7 @@ try {
   check('header login opens the Yemeni phone authentication screen',
     authScreen.active && authScreen.phone && authScreen.password && authScreen.cloudClient,JSON.stringify(authScreen));
 
-  await page.evaluate(()=>document.getElementById('header-robot-btn')?.click());
+  await page.locator('#header-robot-btn').click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('tab-chat')?.classList.contains('active'),null,{timeout:5000});
   await page.evaluate(()=>{
     const input=document.getElementById('bot-input');
@@ -169,7 +200,7 @@ try {
     bot.active && /4 حبات فلافل|هذه تشكيلة/.test(bot.answer),bot.answer.slice(-400));
 
   console.log('Consent accepted; home screen rendered.');
-  await page.evaluate(()=>window.switchTab('menu'));
+  await page.locator('#bnav-menu').click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
   const menu = await page.evaluate(()=>({
     cards:document.querySelectorAll('#menu-items-grid > *').length,
@@ -189,10 +220,11 @@ try {
   }));
   check('menu search',search.value==='فلافل' && search.cards>0,JSON.stringify(search));
 
-  console.log('Menu/search checks passed. Opening an item customizer.');
-  const item = await page.evaluate(()=>window.appItems.find(value=>!value.isUnavailable && String(value.category||'')!=='ramadan-day'));
-  if(!item) fail('no local customer item available for customizer test');
-  await page.evaluate(id=>window.v22ConfigureItem(Number(id)),item.id);
+  console.log('Menu/search checks passed. Testing the actual home-card add button.');
+  await page.locator('#bnav-home').click({timeout:5000});
+  await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active'),null,{timeout:5000});
+  const homeAddButton = page.locator('#home-items-grid button[onclick*="addToCart("]').first();
+  await homeAddButton.click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('v22-item-modal') &&
     !document.getElementById('v22-item-modal').classList.contains('hidden'),null,{timeout:5000});
   const customizer = await page.evaluate(()=>({
@@ -200,7 +232,7 @@ try {
     freeOptions:document.querySelectorAll('#v41-item-station-options [data-v55-free-option]').length,
     dialogVisible:!!document.getElementById('v22-item-modal') && !document.getElementById('v22-item-modal').classList.contains('hidden')
   }));
-  check('item customizer opens and renders free add-ons',customizer.dialogVisible && customizer.freeOptions>=1,JSON.stringify(customizer));
+  check('real home-card add tap opens item customizer and free add-ons',customizer.dialogVisible && customizer.freeOptions>=1,JSON.stringify(customizer));
 
   const churn = await page.evaluate(async()=>{
     const box=document.getElementById('v41-item-station-options');
@@ -214,12 +246,12 @@ try {
   check('free-add-on observer settles without a render loop',churn<=2,'mutation records after settling: '+churn);
 
   console.log('Customizer stable; adding a free option and saving the item to cart.');
-  await page.evaluate(()=>{
-    document.querySelector('#v41-item-station-options [data-v55-free-option]')?.click();
-    window.v22CommitItem();
-  });
+  await page.locator('#v41-item-station-options [data-v55-free-option]').first().click({timeout:5000});
+  await page.locator('#v22-item-modal button[onclick*="v22CommitItem"]').click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('cart-badge')?.textContent.trim()==='1',null,{timeout:5000});
-  await page.evaluate(()=>window.switchTab('cart'));
+  await page.locator('#bnav-menu').click({timeout:5000});
+  await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
+  await page.locator('#bnav-cart').click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('tab-cart')?.classList.contains('active'),null,{timeout:5000});
   const cart = await page.evaluate(()=>({
     badge:document.getElementById('cart-badge')?.textContent.trim(),
@@ -257,7 +289,9 @@ try {
   check('Android Back returns from cart to the previous menu tab',
     await page.evaluate(()=>document.getElementById('tab-menu')?.classList.contains('active')));
 
-  await page.evaluate(()=>{window.switchTab('home');window.dispatchEvent(new CustomEvent('aseel:android-back'));});
+  await page.locator('#bnav-home').click({timeout:5000});
+  await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active'),null,{timeout:5000});
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('aseel:android-back')));
   await page.waitForFunction(()=>getComputedStyle(document.getElementById('exit-app-modal')).display!=='none',null,{timeout:5000});
   check('Android Back on home displays exit confirmation',
     await page.evaluate(()=>getComputedStyle(document.getElementById('exit-app-modal')).display==='flex'));
@@ -281,6 +315,11 @@ try {
   check('relaunch preserves consent and native service registration',
     relaunch.consent && !relaunch.policyVisible && relaunch.homeActive && relaunch.cards>0 &&
     relaunch.screenSecurityAvailable && relaunch.updaterAvailable,JSON.stringify(relaunch));
+
+  const longTasks = await page.evaluate(()=>window.__ASEEL_LONG_TASKS__||[]);
+  check('tap/navigation flow has no blocking long UI task over one second',
+    longTasks.every(task=>task.duration<1000),
+    JSON.stringify(longTasks.filter(task=>task.duration>=1000).slice(0,6)));
 
   if(pageErrors.length) fail('uncaught browser exceptions: '+pageErrors.join('\n'));
   if(fatalConsole.length) fail('fatal browser console errors: '+fatalConsole.join('\n'));
