@@ -1,0 +1,114 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import vm from 'node:vm';
+import crypto from 'node:crypto';
+
+const ROOT = path.resolve(process.cwd());
+const WEB = path.join(ROOT, 'www');
+const fail = (message) => { throw new Error(message); };
+const exists = async (file) => { try { await fs.access(file); return true; } catch { return false; } };
+const indexPath = path.join(WEB, 'index.html');
+if (!await exists(indexPath)) fail('www/index.html is missing.');
+const html = await fs.readFile(indexPath, 'utf8');
+
+for (const file of [
+  'supabase.min.js',
+  'APP_BACK_NAVIGATION_V1.js',
+  'APP_ANDROID_LAYOUT_RUNTIME.js',
+  'APP_STARTUP_GATE_V55_11.js',
+  'APP_ANDROID_UPDATER.js',
+  'APP_NATIVE_SCREEN_SECURITY.js',
+  'assets/vendor/fontawesome/css/all.min.css',
+  'icon-192.png',
+  'icon-512.png'
+]) {
+  if (!await exists(path.join(WEB, file))) fail('Android web bundle is missing: ' + file);
+}
+
+if (html.includes('cdn.jsdelivr.net/npm/@supabase/supabase-js') || html.includes('document.write(\'<script src="https://unpkg.com/@supabase')) {
+  fail('Android package still depends on the remote Supabase CDN loader.');
+}
+if (html.includes('cdn.tailwindcss.com')) fail('Android package still loads Tailwind from the network.');
+if (html.includes('cdnjs.cloudflare.com/ajax/libs/font-awesome')) fail('Android package still loads Font Awesome from the network.');
+if (html.includes('images.unsplash.com')) fail('Android package still contains remote Unsplash photos.');
+if (html.includes('<script type="module" src="APP_BACK_NAVIGATION_V1.js"')) {
+  fail('Android back-navigation runtime is still loaded as a module.');
+}
+
+const layoutIndex = html.indexOf('APP_ANDROID_LAYOUT_RUNTIME.js');
+const startupIndex = html.indexOf('APP_STARTUP_GATE_V55_11.js');
+const updaterIndex = html.indexOf('APP_ANDROID_UPDATER.js');
+if (layoutIndex < 0 || startupIndex < 0 || updaterIndex < 0) fail('Android runtime scripts are incomplete.');
+if (!(updaterIndex < layoutIndex && layoutIndex < startupIndex)) {
+  fail('Android layout/startup scripts are not ordered after the application runtime.');
+}
+if (html.includes("querySelector('.space-y-1.5')")) fail('Invalid selector .space-y-1.5 remains.');
+if (!html.includes("CATEGORIES.filter(cat=>cat.id!=='ramadan-day'||ramadanIsOpen())")) {
+  fail('Closed Ramadan category is still exposed in customer navigation.');
+}
+if (!html.includes('#v40-restaurant-status{display:block!important;')) {
+  fail('The customer service-availability banner is still hidden.');
+}
+
+const scriptRefs = [...html.matchAll(/<script\b([^>]*)\bsrc=["']([^"']+)["']/gi)]
+  .map((match) => match[2].split('?')[0].split('#')[0]);
+const missingScripts = [];
+for (const src of scriptRefs) {
+  if (/^https?:/i.test(src)) continue;
+  if (!await exists(path.join(WEB, src))) missingScripts.push(src);
+}
+if (missingScripts.length) fail('Missing local script files: ' + missingScripts.join(', '));
+
+const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  .filter((match) => !/\bsrc=["']/i.test(match[1]) && !/type=["']module["']/i.test(match[1]))
+  .map((match) => match[2])
+  .filter((source) => source.trim());
+for (let i = 0; i < inlineScripts.length; i++) {
+  try { new vm.Script(inlineScripts[i], { filename: 'index-inline-' + i + '.js' }); }
+  catch (error) { fail('Inline JavaScript syntax error at block ' + i + ': ' + error.message); }
+}
+
+const jsFiles = [];
+for (const entry of await fs.readdir(WEB, { withFileTypes: true })) {
+  if (entry.isFile() && entry.name.endsWith('.js')) jsFiles.push(path.join(WEB, entry.name));
+}
+const syntaxErrors = [];
+for (const file of jsFiles) {
+  try { new vm.Script(await fs.readFile(file, 'utf8'), { filename: path.basename(file) }); }
+  catch (error) { syntaxErrors.push(path.basename(file) + ': ' + error.message); }
+}
+if (syntaxErrors.length) fail('External JavaScript syntax errors: ' + syntaxErrors.join(' | '));
+
+const imageFiles = [];
+const walk = async (dir) => {
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) await walk(file);
+    else if (/\.(png|jpe?g|webp|svg)$/i.test(entry.name)) imageFiles.push(file);
+  }
+};
+await walk(WEB);
+const imageDigests = new Map();
+const duplicatedImageBytes = [];
+for (const file of imageFiles) {
+  const bytes = await fs.readFile(file);
+  const hash = crypto.createHash('sha256').update(bytes).digest('hex');
+  if (imageDigests.has(hash)) duplicatedImageBytes.push([imageDigests.get(hash), path.relative(WEB, file), bytes.length]);
+  else imageDigests.set(hash, path.relative(WEB, file));
+}
+if (duplicatedImageBytes.length) {
+  console.warn('Identical images still duplicated:', duplicatedImageBytes.slice(0, 10));
+}
+
+console.log(JSON.stringify({
+  ok: true,
+  version: '55.12.0',
+  localSupabaseSdk: true,
+  localFontAwesome: true,
+  externalScriptReferences: scriptRefs.filter(src => /^https?:/i.test(src)).length,
+  localScriptReferences: scriptRefs.length,
+  inlineScriptsSyntaxOk: inlineScripts.length,
+  externalJsFilesSyntaxOk: jsFiles.length,
+  imageFiles: imageFiles.length,
+  identicalImageDuplicates: duplicatedImageBytes.length
+}, null, 2));
