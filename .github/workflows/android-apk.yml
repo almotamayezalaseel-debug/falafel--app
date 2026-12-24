@@ -71,6 +71,9 @@ jobs:
       - name: Run mobile UI smoke tests on the staged APK web bundle
         run: timeout 120s npm run android:test-ui
 
+      - name: Verify live Supabase CORS for Capacitor origins
+        run: npm run android:test-cors
+
       - name: Generate Android project
         run: npx cap add android
 
