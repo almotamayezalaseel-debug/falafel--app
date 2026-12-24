@@ -58,6 +58,9 @@ def main() -> None:
             fail("customer service status display fix is missing")
         if "const flavorLoad=v56LoadItemFlavors(item,activeConfig,modal)" not in index:
             fail("safe item customizer flavor-loader guard is missing")
+        polish = archive.read("assets/public/APP_ORDER_POLISH_54.js").decode("utf-8", "replace")
+        if "v55FreeMarkupKey" not in polish or "#v41-item-station-options, #v41-free-addon-status" not in polish:
+            fail("item customizer observer loop guard is missing")
 
         dex = archive.read("classes.dex")
         for marker in (
