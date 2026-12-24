@@ -44,12 +44,12 @@ def main() -> None:
             fail("required APK entries missing: " + ", ".join(missing))
 
         index = archive.read("assets/public/index.html").decode("utf-8", "replace")
-        if "55.12.0" not in index:
-            fail("embedded app version is not 55.12.0")
+        if "55.13.0" not in index:
+            fail("embedded app version is not 55.13.0")
         if "APP_ANDROID_LAYOUT_RUNTIME.js" not in index:
             fail("Android layout runtime is not referenced by the packaged index")
-        if "APP_STARTUP_GATE_V55_11.js?v=55.12.0" not in index:
-            fail("startup gate is not ordered/tagged as 55.12.0")
+        if "APP_STARTUP_GATE_V55_11.js?v=55.13.0" not in index:
+            fail("startup gate is not ordered/tagged as 55.13.0")
         if "cdn.tailwindcss.com" in index or "cdn.jsdelivr.net/npm/@supabase" in index:
             fail("the native app still uses a remote blocking framework/SDK CDN")
         if "CATEGORIES.filter(cat=>cat.id!=='ramadan-day'||ramadanIsOpen())" not in index:
