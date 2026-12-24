@@ -64,6 +64,12 @@ jobs:
       - name: Verify Android web bundle and source scripts
         run: npm run android:verify-web
 
+      - name: Install Chromium for Android UI smoke tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Run mobile UI smoke tests on the staged APK web bundle
+        run: npm run android:test-ui
+
       - name: Generate Android project
         run: npx cap add android
 
