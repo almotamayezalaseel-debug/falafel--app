@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Strict post-build integrity checks for the Android APK artifact."""
+from __future__ import annotations
+
+import hashlib
+import pathlib
+import sys
+import zipfile
+
+EXPECTED_PACKAGE = "com.almotamayezalaseel.falafel"
+REQUIRED = {
+    "classes.dex",
+    "assets/public/index.html",
+    "assets/public/supabase.min.js",
+    "assets/public/APP_ANDROID_LAYOUT_RUNTIME.js",
+    "assets/public/APP_BACK_NAVIGATION_V1.js",
+    "assets/public/APP_STARTUP_GATE_V55_11.js",
+    "assets/public/APP_NATIVE_SCREEN_SECURITY.js",
+    "assets/public/APP_ANDROID_UPDATER.js",
+    "assets/public/assets/originals/brand-flame-original.png",
+    "assets/public/assets/originals/splash-chef-visual.webp",
+    "assets/public/assets/menu-v53/falafel-plate-green.jpg",
+    "assets/public/assets/menu-v53/potato-fries.jpg",
+    "assets/public/assets/menu-v54-9/samosa.webp",
+}
+
+def fail(message: str) -> None:
+    raise SystemExit("APK VERIFY FAILED: " + message)
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        fail("usage: verify-android-apk.py <apk-path>")
+    apk = pathlib.Path(sys.argv[1])
+    if not apk.is_file() or apk.stat().st_size < 1_000_000:
+        fail("APK missing or unexpectedly small")
+
+    with zipfile.ZipFile(apk) as archive:
+        bad = archive.testzip()
+        if bad:
+            fail("ZIP CRC error in " + bad)
+        names = set(archive.namelist())
+        missing = sorted(REQUIRED - names)
+        if missing:
+            fail("required APK entries missing: " + ", ".join(missing))
+
+        index = archive.read("assets/public/index.html").decode("utf-8", "replace")
+        if "55.12.0" not in index:
+            fail("embedded app version is not 55.12.0")
+        if "APP_ANDROID_LAYOUT_RUNTIME.js" not in index:
+            fail("Android layout runtime is not referenced by the packaged index")
+        if "APP_STARTUP_GATE_V55_11.js?v=55.12.0" not in index:
+            fail("startup gate is not ordered/tagged as 55.12.0")
+        if "cdn.tailwindcss.com" in index or "cdn.jsdelivr.net/npm/@supabase" in index:
+            fail("the native app still uses a remote blocking framework/SDK CDN")
+        if "CATEGORIES.filter(cat=>cat.id!=='ramadan-day'||ramadanIsOpen())" not in index:
+            fail("disabled Ramadan category guard is missing")
+        if "#v40-restaurant-status{display:block!important;" not in index:
+            fail("customer service status display fix is missing")
+
+        dex = archive.read("classes.dex")
+        for marker in (
+            b"ScreenSecurityPlugin",
+            b"ApkUpdaterPlugin",
+            b"AppExitPlugin",
+            b"screen_secure_enabled",
+        ):
+            if marker not in dex:
+                fail("native class/setting missing from DEX: " + marker.decode())
+
+        digests: dict[str, str] = {}
+        duplicates: list[str] = []
+        for name in names:
+            lower = name.lower()
+            if not lower.startswith("assets/public/assets/"):
+                continue
+            if not lower.endswith((".png", ".jpg", ".jpeg", ".webp", ".svg")):
+                continue
+            digest = hashlib.sha256(archive.read(name)).hexdigest()
+            if digest in digests:
+                duplicates.append(digests[digest] + " == " + name)
+            else:
+                digests[digest] = name
+        if duplicates:
+            fail("duplicate packaged image bytes: " + "; ".join(duplicates[:10]))
+
+    digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+    print("APK archive: valid")
+    print("Embedded web runtime: present")
+    print("Offline Supabase SDK: present")
+    print("Native screenshot, updater and exit plugins: present")
+    print("Seasonal visibility and service-status guards: present")
+    print("Packaged images: " + str(len(digests)) + " unique files; no identical duplicates")
+    print("APK size: " + str(apk.stat().st_size) + " bytes")
+    print("APK SHA-256: " + digest)
+
+if __name__ == "__main__":
+    main()
