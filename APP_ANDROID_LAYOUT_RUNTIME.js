@@ -96,6 +96,57 @@
   `;
   (document.head || document.documentElement).appendChild(style);
 
+  // Older test builds could store bare root-level photo paths in local device data.
+  // The APK now keeps one canonical copy under assets/, so transparently remap those paths.
+  const legacyAssetPaths = {
+    'brand-flame-original.png':'assets/originals/brand-flame-original.png',
+    'assistant-robot-gold.png':'assets/originals/assistant-robot-gold.png',
+    'restaurant-cart-original.jpg':'assets/originals/restaurant-cart-original.jpg',
+    'restaurant-cart-customer.webp':'assets/originals/restaurant-cart-customer.webp',
+    'splash-chef-visual.webp':'assets/originals/splash-chef-visual.webp',
+    'ramadan-menu-emerald-gold.webp':'assets/ramadan/ramadan-menu-emerald-gold.webp',
+    'falafel-plate-green.jpg':'assets/menu-v53/falafel-plate-green.jpg',
+    'falafel-plate-pita.jpg':'assets/menu-v53/falafel-plate-pita.jpg',
+    'falafel-sandwich-board.jpg':'assets/menu-v53/falafel-sandwich-board.jpg',
+    'falafel-sandwich-classic.jpg':'assets/menu-v53/falafel-sandwich-classic.jpg',
+    'falafel-sandwich-egg.jpg':'assets/menu-v53/falafel-sandwich-egg.jpg',
+    'falafel-sandwich-handheld.jpg':'assets/menu-v53/falafel-sandwich-handheld.jpg',
+    'potato-fries.jpg':'assets/menu-v53/potato-fries.jpg',
+    'potato-sandwich.jpg':'assets/menu-v53/potato-sandwich.jpg',
+    'potato-chips.jpg':'assets/menu-v53/potato-chips.jpg',
+    'sauces-set.jpg':'assets/menu-v53/sauces-set.jpg',
+    'tea-glass.jpg':'assets/menu-v53/tea-glass.jpg',
+    'samosa.webp':'assets/menu-v54-9/samosa.webp',
+    'salad.webp':'assets/menu-v54-9/salad.webp',
+    'fruit-juice.webp':'assets/menu-v54-9/fruit-juice.webp',
+    'lemonade.webp':'assets/menu-v54-9/lemonade.webp',
+    'addons-sauces.webp':'assets/originals/addons-sauces.webp',
+    'plate-chips-falafel.webp':'assets/originals/plate-chips-falafel.webp',
+    '09027aed180d67e0.jpg':'assets/embedded/09027aed180d67e0.jpg',
+    '275b476a0c3f1732.jpg':'assets/embedded/275b476a0c3f1732.jpg',
+    '48225d8f66a836a4.jpg':'assets/embedded/48225d8f66a836a4.jpg',
+    '523ffb1ff920aefa.jpg':'assets/embedded/523ffb1ff920aefa.jpg',
+    '57704030fc63e38e.jpg':'assets/embedded/57704030fc63e38e.jpg',
+    '7514c60806afdc53.png':'assets/embedded/7514c60806afdc53.png',
+    '97740b1f7f48514e.jpg':'assets/embedded/97740b1f7f48514e.jpg',
+    '9ca59a70d2f4b28e.jpg':'assets/embedded/9ca59a70d2f4b28e.jpg',
+    'af2148418e28551e.jpg':'assets/embedded/af2148418e28551e.jpg',
+    'bfcdef6aceb382e3.jpg':'assets/embedded/bfcdef6aceb382e3.jpg',
+    'f9918d8a6ed7c54f.jpg':'assets/embedded/f9918d8a6ed7c54f.jpg'
+  };
+  document.addEventListener('error', (event) => {
+    const image = event.target;
+    if (!image || image.tagName !== 'IMG' || image.dataset.aseelLegacyPathFixed) return;
+    try {
+      const basename = new URL(image.src, window.location.href).pathname.split('/').pop();
+      const canonical = legacyAssetPaths[basename];
+      if (canonical) {
+        image.dataset.aseelLegacyPathFixed = '1';
+        image.src = canonical;
+      }
+    } catch (_) {}
+  }, true);
+
   // The native package has no browser-install step. Prevent the old web shortcut
   // helper from sitting over the customer screen.
   const installHelp = document.getElementById('v52-install-help');
