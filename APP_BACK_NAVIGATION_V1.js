@@ -5,7 +5,7 @@
   if (!root || !doc || root.__ASEEL_APP_BACK_NAV__?.installed) return;
 
   const state = root.__ASEEL_APP_BACK_NAV__ = {
-    version: '1.2.0-android-back-bridge', installed: true, currentTab: 'home',
+    version: '1.3.0-positioned-overlay-back', installed: true, currentTab: 'home',
     eventCount: 0, lastAction: '', lastError: '',
     stayInApp: null, confirmLeaveApp: null, goBack: null
   };
@@ -63,7 +63,14 @@
     }
     try {
       doc.querySelectorAll('[role="dialog"], [aria-modal="true"]').forEach(el => {
-        if (!hidden(el) && el.id !== 'exit-app-modal') found.add(el);
+        if (hidden(el) || el.id === 'exit-app-modal') return;
+        const style = root.getComputedStyle ? root.getComputedStyle(el) : null;
+        const position = style?.position || '';
+        const zIndex = Number.parseInt(style?.zIndex || '0', 10) || 0;
+        // Some inline checkout information sections incorrectly carry role="dialog".
+        // Only a positioned overlay should intercept Android/browser Back.
+        const positionedOverlay = position === 'fixed' || (position === 'absolute' && zIndex >= 1000);
+        if (positionedOverlay) found.add(el);
       });
     } catch (_) {}
     return [...found].sort((a, b) => {
