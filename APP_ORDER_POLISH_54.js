@@ -7,7 +7,7 @@
   if (!root || !doc || root.__ASEEL_ORDER_POLISH_54__) return;
 
   const state = root.__ASEEL_ORDER_POLISH_54__ = {
-    version: '55.0.0-final-falafel-salad-only',
+    version: '55.12.1-loop-safe-dialog-render',
     status: 'initializing',
     freeAddons: [],
     selectedFree: new Set(),
@@ -105,14 +105,21 @@
     if (!allowed.length) {
       state.selectedFree.clear();
       if (section) section.hidden = true;
-      box.innerHTML = '';
+      if (box.dataset.v55FreeMarkupKey !== 'empty') {
+        box.innerHTML = '';
+        box.dataset.v55FreeMarkupKey = 'empty';
+      }
       return;
     }
     if (section) section.hidden = false;
     const allowedNames = new Set(allowed.map(row => row.name));
     [...state.selectedFree].forEach(name => { if (!allowedNames.has(name)) state.selectedFree.delete(name); });
     if (!state.freeAddons.length) {
-      box.innerHTML = '<p class="text-xs text-amber-200" role="status">لا توجد إضافات مجانية نشطة حالياً. يمكنك متابعة الطلب دون اختيار إضافات.</p>';
+      const emptyMarkup = '<p class="text-xs text-amber-200" role="status">لا توجد إضافات مجانية نشطة حالياً. يمكنك متابعة الطلب دون اختيار إضافات.</p>';
+      if (box.dataset.v55FreeMarkupKey !== 'no-active-addons') {
+        box.innerHTML = emptyMarkup;
+        box.dataset.v55FreeMarkupKey = 'no-active-addons';
+      }
       return;
     }
     const seen = new Set();
@@ -121,9 +128,18 @@
       const selected = state.selectedFree.has(String(row.name));
       return `<button type="button" class="v41-station-chip ${selected ? 'selected' : ''}" data-v55-free-option="${esc(row.name)}" aria-pressed="${selected ? 'true' : 'false'}">${selected ? '✓ ' : ''}${esc(row.name)}</button>`;
     }).join('');
-    // MutationObserver also watches this modal; only replace option markup when
-    // the selected state changed. This prevents an observer/render feedback loop.
-    if (box.innerHTML !== nextMarkup) box.innerHTML = nextMarkup;
+    // Use a stable render key instead of comparing browser-serialized innerHTML.
+    // The dialog observer also sees descendants of this box; comparing innerHTML
+    // was not stable in WebView and caused an endless remove/recreate loop.
+    const markupKey = JSON.stringify([
+      String(item?.id ?? item?.name ?? 'unknown'),
+      uniqueRows.map(row => [String(row.id ?? ''), String(row.name || '')]),
+      [...state.selectedFree].map(String).sort()
+    ]);
+    if (box.dataset.v55FreeMarkupKey !== markupKey) {
+      box.innerHTML = nextMarkup;
+      box.dataset.v55FreeMarkupKey = markupKey;
+    }
     const status = $('v41-free-addon-status');
     const nextStatus = state.status === 'ready-cloud'
       ? `تم تحميل ${allowed.length} إضافة مناسبة لهذا الصنف.`
@@ -243,9 +259,23 @@
     const modal = $('v22-item-modal');
     if (!modal || modal.dataset.v55PolishObserver === '1') return;
     modal.dataset.v55PolishObserver = '1';
-    const observer = new MutationObserver(() => {
-      if (!modal.classList.contains('hidden')) polishDialog();
+    let scheduled = false;
+    const observer = new MutationObserver(records => {
+      // Ignore mutations produced inside the free-options renderer itself.
+      // Re-polishing those nodes re-renders the same buttons and can starve the WebView.
+      const relevant = records.some(record => {
+        const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+        if (target?.closest?.('#v41-item-station-options, #v41-free-addon-status')) return false;
+        return true;
+      });
+      if (!relevant || scheduled || modal.classList.contains('hidden')) return;
+      scheduled = true;
+      root.requestAnimationFrame(() => {
+        scheduled = false;
+        if (!modal.classList.contains('hidden')) polishDialog();
+      });
     });
+    modal.__v55PolishObserver = observer;
     observer.observe(modal, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   }
 
