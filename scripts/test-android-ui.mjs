@@ -38,14 +38,18 @@ async function serve() {
 const checks = [];
 const check = (name, ok, detail='') => {
   checks.push({name,ok:!!ok,detail});
+  console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : ''));
   if (!ok) fail(name + (detail ? ': ' + detail : ''));
 };
 
 let server, browser;
 try {
   if (!await fs.stat(path.join(WEB,'index.html')).catch(()=>null)) fail('www/index.html missing');
+  console.log('Starting mobile browser smoke tests against: ' + WEB);
   server = await serve();
+  console.log('Static web server ready at ' + server.url);
   browser = await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+  console.log('Chromium launched; preparing Android-sized viewport and native bridge stubs.');
   const context = await browser.newContext({
     viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,
     serviceWorkers:'block'
@@ -86,9 +90,11 @@ try {
   await page.route('https://**/*',route=>route.fulfill({
     status:503,contentType:'application/json',body:'{"message":"offline smoke-test network stub"}'
   }));
+  console.log('Opening staged Android web app.');
   await page.goto(server.url,{waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForFunction(()=>document.readyState==='complete' && !!window.supabaseClientV45 && Array.isArray(window.appItems),null,{timeout:20000});
 
+  console.log('Document and local Supabase bootstrap are ready.');
   const initial = await page.evaluate(()=>({
     title:document.title,
     policyVisible:getComputedStyle(document.getElementById('privacy-policy-modal')).display!=='none',
@@ -162,6 +168,7 @@ try {
   check('top robot button opens the assistant and answers from the local menu',
     bot.active && /4 حبات فلافل|هذه تشكيلة/.test(bot.answer),bot.answer.slice(-400));
 
+  console.log('Consent accepted; home screen rendered.');
   await page.evaluate(()=>window.switchTab('menu'));
   await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
   const menu = await page.evaluate(()=>({
@@ -182,6 +189,7 @@ try {
   }));
   check('menu search',search.value==='فلافل' && search.cards>0,JSON.stringify(search));
 
+  console.log('Menu/search checks passed. Opening an item customizer.');
   const item = await page.evaluate(()=>window.appItems.find(value=>!value.isUnavailable && String(value.category||'')!=='ramadan-day'));
   if(!item) fail('no local customer item available for customizer test');
   await page.evaluate(id=>window.v22ConfigureItem(Number(id)),item.id);
@@ -205,6 +213,7 @@ try {
   });
   check('free-add-on observer settles without a render loop',churn<=2,'mutation records after settling: '+churn);
 
+  console.log('Customizer stable; adding a free option and saving the item to cart.');
   await page.evaluate(()=>{
     document.querySelector('#v41-item-station-options [data-v55-free-option]')?.click();
     window.v22CommitItem();
@@ -224,6 +233,7 @@ try {
     cart.badge==='1' && cart.containsFreeAddon && cart.priorityButtons>=3 &&
     cart.fulfillmentButtons>=3 && cart.cashVisible,JSON.stringify(cart));
 
+  console.log('Cart checks passed; checking Android Back routing.');
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent('aseel:android-back')));
   await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
   check('Android Back returns from cart to the previous menu tab',
@@ -239,6 +249,7 @@ try {
   check('confirmed Android exit calls native bridge',
     await page.evaluate(()=>window.__ASEEL_NATIVE_TEST__.exitCalls===1));
 
+  console.log('Exit confirmation and native exit bridge passed; reloading to verify persistence.');
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active'),null,{timeout:8000});
   const relaunch = await page.evaluate(()=>({
@@ -256,10 +267,22 @@ try {
   if(pageErrors.length) fail('uncaught browser exceptions: '+pageErrors.join('\n'));
   if(fatalConsole.length) fail('fatal browser console errors: '+fatalConsole.join('\n'));
 
+  console.log('All mobile UI smoke tests passed.');
   console.log(JSON.stringify({ok:true,checks,summary:{homeCards:home.cards,menuCards:menu.cards,
     customizerOptions:customizer.freeOptions,addonObserverMutations:churn,cartBadge:cart.badge,
     preservedConsent:relaunch.consent,pageErrors:pageErrors.length}},null,2));
 } finally {
-  if(browser) await browser.close().catch(()=>{});
-  if(server) await new Promise(resolve=>server.close(resolve)).catch(()=>{});
+  if (browser) {
+    await Promise.race([
+      browser.close().catch(()=>{}),
+      new Promise(resolve=>setTimeout(resolve,8000))
+    ]);
+  }
+  if (server) {
+    try { server.closeAllConnections?.(); server.closeIdleConnections?.(); } catch {}
+    await Promise.race([
+      new Promise(resolve=>server.close(resolve)),
+      new Promise(resolve=>setTimeout(resolve,3000))
+    ]);
+  }
 }
