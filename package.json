@@ -1,6 +1,6 @@
 {
   "name": "almotamayez-alaseel-android",
-  "version": "55.12.0",
+  "version": "55.13.0",
   "private": true,
   "description": "Native Android app package with offline-bundled UI, Supabase client and reliable Android navigation",
   "scripts": {
