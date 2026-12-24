@@ -17,9 +17,6 @@ await fs.mkdir(WEB, { recursive: true });
 const rootEntries = await fs.readdir(ROOT, { withFileTypes: true });
 const rootFilesCopied = [];
 const duplicateRootImagesSkipped = [];
-
-const rootFilesCopied = [];
-const duplicateRootImagesSkipped = [];
 for (const entry of rootEntries) {
   if (!entry.isFile() || entry.name.startsWith('.')) continue;
   if (['index.ts', 'deno.json', 'vercel.json', 'wrangler.toml', 'package.json', 'package-lock.json'].includes(entry.name)) continue;
