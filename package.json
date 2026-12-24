@@ -7,7 +7,7 @@
     "android:prepare-web": "node scripts/prepare-android-web.mjs",
     "android:patch": "node scripts/patch-android.mjs",
     "android:sync": "npx cap sync android",
-    "android:build": "npm run android:prepare-web && npx cap add android && npm run android:patch && npm run android:sync && cd android && ./gradlew assembleRelease",
+    "android:build": "npm run android:prepare-web && npm run android:verify-web && npx cap add android && npm run android:patch && npm run android:sync && cd android && ./gradlew assembleRelease",
     "android:verify-web": "node scripts/verify-android-web.mjs"
   },
   "dependencies": {
