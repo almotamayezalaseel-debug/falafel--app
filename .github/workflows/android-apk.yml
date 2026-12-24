@@ -106,6 +106,21 @@ jobs:
             printf 'هذه نسخة Debug للاختبار فقط. يلزم إعداد أسرار التوقيع الثابت قبل استخدامها كتحديث فوق نسخة APK سابقة.\n' > dist/README-APK.txt
           fi
 
+      - name: Verify signed APK, app ID, version and native payload
+        if: steps.build.outputs.signed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BUILD_TOOLS="$SDK_ROOT/build-tools/37.0.0"
+          APK="dist/Almotamayez-Alaseel-release.apk"
+          test -x "$BUILD_TOOLS/apksigner"
+          test -x "$BUILD_TOOLS/aapt"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee dist/apk-signature-verification.txt
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | tee dist/apk-manifest-badging.txt
+          grep -q "package: name='com.almotamayezalaseel.falafel' versionCode='${GITHUB_RUN_NUMBER}'" dist/apk-manifest-badging.txt
+          python3 scripts/verify-android-apk.py "$APK" | tee dist/apk-integrity-verification.txt
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
