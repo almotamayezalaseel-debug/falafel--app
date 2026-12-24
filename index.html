@@ -3586,7 +3586,7 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
 
       // 4. السؤال عن المنيو أو ماذا يوجد لديهم
       if (hasFuzzyKeyword(q, ['ايش عندكم', 'ايش معاكم', 'وش عندكم', 'ايش موجود', 'ماذا لديكم', 'المنيو', 'قائمه', 'اصناف', 'وجبات', 'ماكولات'])) {
-        const menuListHtml = appItems.map(i => `• <b>${i.name}</b>: <span class="text-amber-300">${i.price > 0 ? i.price + ' ريال' : 'حسب الطلب'}</span>`).join('<br>');
+        const menuListHtml = appItems.filter(i => String(i.category||'') !== 'ramadan-day' || window.v37GetRamadanDayOpen?.() === true).map(i => `• <b>${i.name}</b>: <span class="text-amber-300">${i.price > 0 ? i.price + ' ريال' : 'حسب الطلب'}</span>`).join('<br>');
         return `📋 <b>قائمة المتميز الأصيل للفلافل الكاملة:</b><br><div class="max-h-44 overflow-y-auto my-1.5 pr-1 text-[11px] leading-relaxed">${menuListHtml}</div>أي صنف يعجبك قولي اسمه وأنا أجهز لك الطلب فوراً! 😋${botActionButtons()}`;
       }
       if (hasFuzzyKeyword(q, ['عندكم طعام', 'هل لديكم طعام', 'عندكم اكل', 'في اكل'])) {
@@ -3614,12 +3614,12 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
       let matchedItems = [];
       for (const syn of itemSynonyms) {
         if (hasFuzzyKeyword(q, syn.keys)) {
-          matchedItems = appItems.filter(syn.match);
+          matchedItems = appItems.filter(item => (String(item.category||'') !== 'ramadan-day' || window.v37GetRamadanDayOpen?.() === true) && syn.match(item));
           break;
         }
       }
       if (matchedItems.length === 0) {
-        matchedItems = appItems.filter(item => q.split(' ').some(kw => kw.length >= 3 && normalizeArabic(item.name).includes(kw)));
+        matchedItems = appItems.filter(item => (String(item.category||'') !== 'ramadan-day' || window.v37GetRamadanDayOpen?.() === true) && q.split(' ').some(kw => kw.length >= 3 && normalizeArabic(item.name).includes(kw)));
       }
 
       if (matchedItems.length > 0) {
@@ -4073,7 +4073,7 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
       const grid = document.getElementById('menu-items-grid');
       if (!grid) return;
       const nq = extra21Normalize(q);
-      const matches = q ? appItems.filter(item => extra21Normalize(item.name + ' ' + (item.description || '')).includes(nq)) : appItems.filter(item => (currentCat === 'all' || item.category === currentCat) && (!currentSubCat || item.subcategory === currentSubCat));
+      const matches = q ? appItems.filter(item => (String(item.category||'') !== 'ramadan-day' || window.v37GetRamadanDayOpen?.() === true) && extra21Normalize(item.name + ' ' + (item.description || '')).includes(nq)) : appItems.filter(item => (String(item.category||'') !== 'ramadan-day' || window.v37GetRamadanDayOpen?.() === true) && (currentCat === 'all' || item.category === currentCat) && (!currentSubCat || item.subcategory === currentSubCat));
       grid.innerHTML = matches.length ? renderProductCards(matches) : '<p class="col-span-2 text-center text-gray-400 py-8">لا توجد أصناف مطابقة لبحثك.</p>';
     }
     function performMenuSearchV21() {
@@ -4093,7 +4093,7 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
       document.getElementById('bnav-menu')?.classList.add('active');
       const grid = document.getElementById('menu-items-grid');
       const nq = extra21Normalize(q);
-      const matches = appItems.filter(item => extra21Normalize(item.name + ' ' + (item.description || '')).includes(nq));
+      const matches = appItems.filter(item => (String(item.category||'') !== 'ramadan-day' || window.v37GetRamadanDayOpen?.() === true) && extra21Normalize(item.name + ' ' + (item.description || '')).includes(nq));
       if (grid) grid.innerHTML = matches.length ? renderProductCards(matches) : '<p class="col-span-2 text-center text-gray-400 py-8">لا توجد أصناف مطابقة لبحثك.</p>';
     }
 
