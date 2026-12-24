@@ -233,6 +233,24 @@ try {
     cart.badge==='1' && cart.containsFreeAddon && cart.priorityButtons>=3 &&
     cart.fulfillmentButtons>=3 && cart.cashVisible,JSON.stringify(cart));
 
+  const orderControls = await page.evaluate(()=>{
+    window.aseelChooseFulfillment55?.('local');
+    window.aseelChoosePriority55?.('urgent');
+    const localSelected=document.querySelector('#r7-order-fulfillment-buttons [data-fulfillment="local"]')?.getAttribute('aria-pressed')==='true';
+    const urgentSelected=document.querySelector('#r7-order-priority-buttons [data-priority="urgent"]')?.getAttribute('aria-pressed')==='true';
+    window.aseelChooseFulfillment55?.('delivery');
+    window.aseelChoosePriority55?.('normal');
+    return {
+      localSelected,urgentSelected,
+      deliveryFeeVisible:!document.getElementById('r7-delivery-fee-wrap')?.hidden,
+      deliveryWarning:(document.getElementById('r7-delivery-fee-warning')?.innerText||'').trim()
+    };
+  });
+  check('order type and priority selection controls respond',
+    orderControls.localSelected && orderControls.urgentSelected &&
+    orderControls.deliveryFeeVisible && orderControls.deliveryWarning.length>0,
+    JSON.stringify(orderControls));
+
   console.log('Cart checks passed; checking Android Back routing.');
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent('aseel:android-back')));
   await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
