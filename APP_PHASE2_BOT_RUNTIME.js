@@ -23,7 +23,7 @@
   };
   const tr = (ar, en) => isEnglish() ? en : ar;
   const menuItems = () => {
-    try { return (api()?.getMenu?.() || []).filter(x => x && x.id != null); }
+    try { return (api()?.getMenu?.() || []).filter(x => x && x.id != null && (String(x.category||'') !== 'ramadan-day' || window.v37GetRamadanDayOpen?.() === true)); }
     catch (_) { return []; }
   };
   const messages = () => $('bot-msgs');
