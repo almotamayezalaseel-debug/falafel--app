@@ -44,7 +44,7 @@ if (!(updaterIndex < layoutIndex && layoutIndex < startupIndex)) {
 }
 const invalidWorkerSelectors = [
   "querySelector('.space-y-1.5')",
-  "querySelector('.space-y-1\\\\.5')"
+  "querySelector('.space-y-1\.5')"
 ];
 if (invalidWorkerSelectors.some(selector => html.includes(selector))) {
   fail('Invalid or fragile utility-class selector remains.');
