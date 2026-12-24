@@ -1,0 +1,231 @@
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const WEB = path.join(ROOT, 'www');
+const MIME = {
+  '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
+  '.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8',
+  '.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp',
+  '.svg':'image/svg+xml','.woff':'font/woff','.woff2':'font/woff2',
+  '.ttf':'font/ttf','.ico':'image/x-icon'
+};
+const fail = (message) => { throw new Error('ANDROID UI TEST FAILED: ' + message); };
+
+async function serve() {
+  const server = http.createServer(async (req,res) => {
+    try {
+      const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+      const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+      const file = path.resolve(WEB, relative);
+      if (!file.startsWith(WEB + path.sep) && file !== path.join(WEB,'index.html')) {
+        res.writeHead(403);res.end('Forbidden');return;
+      }
+      const body = await fs.readFile(file);
+      res.writeHead(200, {'Content-Type':MIME[path.extname(file).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store'});
+      res.end(body);
+    } catch {
+      res.writeHead(404, {'Content-Type':'text/plain; charset=utf-8'});res.end('Not found');
+    }
+  });
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  return {server,url:'http://127.0.0.1:'+server.address().port+'/'};
+}
+
+const checks = [];
+const check = (name, ok, detail='') => {
+  checks.push({name,ok:!!ok,detail});
+  if (!ok) fail(name + (detail ? ': ' + detail : ''));
+};
+
+let server, browser;
+try {
+  if (!await fs.stat(path.join(WEB,'index.html')).catch(()=>null)) fail('www/index.html missing');
+  server = await serve();
+  browser = await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+  const context = await browser.newContext({
+    viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,
+    serviceWorkers:'block'
+  });
+  const page = await context.newPage();
+  const pageErrors = [];
+  const fatalConsole = [];
+  page.on('pageerror',error=>pageErrors.push(String(error?.stack||error)));
+  page.on('console',message=>{
+    if (message.type() === 'error' && /Uncaught|ReferenceError|TypeError|SyntaxError|is not a function|Cannot read properties/i.test(message.text())) {
+      fatalConsole.push(message.text());
+    }
+  });
+
+  await page.addInitScript(() => {
+    const nativeState = {exitCalls:0,screenEnabled:false,downloads:0};
+    window.__ASEEL_NATIVE_TEST__ = nativeState;
+    window.Capacitor = {
+      isNativePlatform:()=>true,
+      getPlatform:()=> 'android',
+      registerPlugin:(name)=>{
+        if(name==='ScreenSecurity') return {
+          getStatus:async()=>({enabled:nativeState.screenEnabled}),
+          setEnabled:async({enabled})=>{nativeState.screenEnabled=!!enabled;return {enabled:nativeState.screenEnabled};}
+        };
+        if(name==='ApkUpdater') return {
+          getAppInfo:async()=>({versionName:'1.0.999',versionCode:999}),
+          downloadApk:async()=>{nativeState.downloads++;return {queued:true};},
+          getDownloadStatus:async()=>({status:'success',progress:100}),
+          installDownloaded:async()=>({launched:true})
+        };
+        if(name==='AppExit') return {exitApp:async()=>{nativeState.exitCalls++;return {ok:true};}};
+        return {};
+      }
+    };
+  });
+
+  await page.route('https://**/*',route=>route.fulfill({
+    status:503,contentType:'application/json',body:'{"message":"offline smoke-test network stub"}'
+  }));
+  await page.goto(server.url,{waitUntil:'domcontentloaded',timeout:30000});
+  await page.waitForFunction(()=>document.readyState==='complete' && !!window.supabaseClientV45 && Array.isArray(window.appItems),null,{timeout:20000});
+
+  const initial = await page.evaluate(()=>({
+    title:document.title,
+    policyVisible:getComputedStyle(document.getElementById('privacy-policy-modal')).display!=='none',
+    consentEnabled:document.getElementById('policy-consent-check-v21')?.disabled===false,
+    itemCount:window.appItems.length,
+    supabaseReady:!!window.supabaseClientV45
+  }));
+  check('first-launch consent and local runtime',initial.policyVisible && initial.consentEnabled && initial.itemCount>=10 && initial.supabaseReady,JSON.stringify(initial));
+
+  const consentButton = await page.evaluate(()=>{
+    const checkbox=document.getElementById('policy-consent-check-v21');
+    const button=document.getElementById('policy-accept-v21');
+    if(!checkbox||!button)return {ok:false,reason:'policy-controls-missing'};
+    checkbox.checked=true;
+    checkbox.dispatchEvent(new Event('change',{bubbles:true}));
+    const enabled=!button.disabled;
+    button.click();
+    return {ok:enabled};
+  });
+  check('privacy consent acceptance',consentButton.ok,JSON.stringify(consentButton));
+  await page.waitForFunction(()=>document.getElementById('privacy-policy-modal')?.style.display==='none' &&
+    document.getElementById('tab-home')?.classList.contains('active'),null,{timeout:8000});
+
+  const home = await page.evaluate(()=>({
+    cards:document.querySelectorAll('#home-items-grid > *').length,
+    statusVisible:getComputedStyle(document.getElementById('v40-restaurant-status')).display!=='none',
+    statusText:document.getElementById('v40-restaurant-status')?.innerText||'',
+    navItems:document.querySelectorAll('.bottom-nav .nav-item').length,
+    navHeight:document.querySelector('.bottom-nav')?.getBoundingClientRect().height||0,
+    navBottom:document.querySelector('.bottom-nav')?.getBoundingClientRect().bottom||0,
+    viewportHeight:innerHeight,
+    headerLogoWidth:document.getElementById('header-logo-img')?.getBoundingClientRect().width||0,
+    brokenVisibleImages:[...document.images].filter(image=>image.complete && image.naturalWidth===0 && image.getBoundingClientRect().width>0).length
+  }));
+  check('home header, service banner, bottom nav and local images',
+    home.cards>0 && home.statusVisible && home.statusText.includes('الخدمة') &&
+    home.navItems>=4 && home.navHeight>=60 && Math.abs(home.navBottom-home.viewportHeight)<=2 &&
+    home.headerLogoWidth>0 && home.brokenVisibleImages===0,JSON.stringify(home));
+
+  await page.evaluate(()=>window.switchTab('menu'));
+  await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
+  const menu = await page.evaluate(()=>({
+    cards:document.querySelectorAll('#menu-items-grid > *').length,
+    categories:[...document.querySelectorAll('#v37-category-nav button')].map(button=>button.textContent),
+    hasRamadan:[...document.querySelectorAll('#v37-category-nav button')].some(button=>button.textContent.includes('رمضان'))
+  }));
+  check('menu and disabled Ramadan section',menu.cards>0 && menu.categories.length>=5 && !menu.hasRamadan,JSON.stringify(menu));
+
+  await page.evaluate(()=>{
+    const input=document.getElementById('menu-search-input');
+    if(input){input.value='فلافل';input.dispatchEvent(new Event('input',{bubbles:true}));}
+  });
+  await page.waitForTimeout(250);
+  const search = await page.evaluate(()=>({
+    value:document.getElementById('menu-search-input')?.value||'',
+    cards:document.querySelectorAll('#menu-items-grid > *').length
+  }));
+  check('menu search',search.value==='فلافل' && search.cards>0,JSON.stringify(search));
+
+  const item = await page.evaluate(()=>window.appItems.find(value=>!value.isUnavailable && String(value.category||'')!=='ramadan-day'));
+  if(!item) fail('no local customer item available for customizer test');
+  await page.evaluate(id=>window.v22ConfigureItem(Number(id)),item.id);
+  await page.waitForFunction(()=>document.getElementById('v22-item-modal') &&
+    !document.getElementById('v22-item-modal').classList.contains('hidden'),null,{timeout:5000});
+  const customizer = await page.evaluate(()=>({
+    heading:document.querySelector('#v22-item-modal h3')?.textContent||'',
+    freeOptions:document.querySelectorAll('#v41-item-station-options [data-v55-free-option]').length,
+    dialogVisible:!!document.getElementById('v22-item-modal') && !document.getElementById('v22-item-modal').classList.contains('hidden')
+  }));
+  check('item customizer opens and renders free add-ons',customizer.dialogVisible && customizer.freeOptions>=1,JSON.stringify(customizer));
+
+  const churn = await page.evaluate(async()=>{
+    const box=document.getElementById('v41-item-station-options');
+    let mutations=0;
+    const observer=new MutationObserver(records=>mutations+=records.length);
+    observer.observe(box,{childList:true,subtree:true});
+    await new Promise(resolve=>setTimeout(resolve,450));
+    observer.disconnect();
+    return mutations;
+  });
+  check('free-add-on observer settles without a render loop',churn<=2,'mutation records after settling: '+churn);
+
+  await page.evaluate(()=>{
+    document.querySelector('#v41-item-station-options [data-v55-free-option]')?.click();
+    window.v22CommitItem();
+  });
+  await page.waitForFunction(()=>document.getElementById('cart-badge')?.textContent.trim()==='1',null,{timeout:5000});
+  await page.evaluate(()=>window.switchTab('cart'));
+  await page.waitForFunction(()=>document.getElementById('tab-cart')?.classList.contains('active'),null,{timeout:5000});
+  const cart = await page.evaluate(()=>({
+    badge:document.getElementById('cart-badge')?.textContent.trim(),
+    containsFreeAddon:document.getElementById('tab-cart')?.innerText.includes('سحاوق عدني') ||
+      document.getElementById('tab-cart')?.innerText.includes('شطة'),
+    priorityButtons:document.querySelectorAll('#tab-cart [data-priority],#tab-cart .priority-btn').length,
+    fulfillmentButtons:document.querySelectorAll('#tab-cart [data-fulfillment],#tab-cart .fulfillment-btn').length,
+    cashVisible:[...document.querySelectorAll('#tab-cart button')].some(button=>/كاش|نقد/.test(button.textContent||''))
+  }));
+  check('cart, free add-on, priority, fulfillment and cash UI',
+    cart.badge==='1' && cart.containsFreeAddon && cart.priorityButtons>=3 &&
+    cart.fulfillmentButtons>=3 && cart.cashVisible,JSON.stringify(cart));
+
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('aseel:android-back')));
+  await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active'),null,{timeout:5000});
+  check('Android Back returns from cart to previous tab',
+    await page.evaluate(()=>document.getElementById('tab-home')?.classList.contains('active')));
+
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('aseel:android-back')));
+  await page.waitForFunction(()=>getComputedStyle(document.getElementById('exit-app-modal')).display!=='none',null,{timeout:5000});
+  check('Android Back on home displays exit confirmation',
+    await page.evaluate(()=>getComputedStyle(document.getElementById('exit-app-modal')).display==='flex'));
+
+  await page.evaluate(()=>window.confirmLeaveApp());
+  await page.waitForFunction(()=>window.__ASEEL_NATIVE_TEST__?.exitCalls===1,null,{timeout:5000});
+  check('confirmed Android exit calls native bridge',
+    await page.evaluate(()=>window.__ASEEL_NATIVE_TEST__.exitCalls===1));
+
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active'),null,{timeout:8000});
+  const relaunch = await page.evaluate(()=>({
+    consent:window.extra21HasConsent?.()===true,
+    policyVisible:getComputedStyle(document.getElementById('privacy-policy-modal')).display!=='none',
+    homeActive:document.getElementById('tab-home')?.classList.contains('active'),
+    cards:document.querySelectorAll('#home-items-grid > *').length,
+    screenSecurityAvailable:window.AseelNativeScreenSecurity?.available===true,
+    updaterAvailable:window.AseelAndroidUpdater?.available?.()===true
+  }));
+  check('relaunch preserves consent and native service registration',
+    relaunch.consent && !relaunch.policyVisible && relaunch.homeActive && relaunch.cards>0 &&
+    relaunch.screenSecurityAvailable && relaunch.updaterAvailable,JSON.stringify(relaunch));
+
+  if(pageErrors.length) fail('uncaught browser exceptions: '+pageErrors.join('\n'));
+  if(fatalConsole.length) fail('fatal browser console errors: '+fatalConsole.join('\n'));
+
+  console.log(JSON.stringify({ok:true,checks,summary:{homeCards:home.cards,menuCards:menu.cards,
+    customizerOptions:customizer.freeOptions,addonObserverMutations:churn,cartBadge:cart.badge,
+    preservedConsent:relaunch.consent,pageErrors:pageErrors.length}},null,2));
+} finally {
+  if(browser) await browser.close().catch(()=>{});
+  if(server) await new Promise(resolve=>server.close(resolve)).catch(()=>{});
+}
