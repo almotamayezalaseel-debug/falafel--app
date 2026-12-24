@@ -1,18 +1,18 @@
 /* Al-Mutamayiz Al-Aseel — release 55.10.0 Android auto-updates and startup reliability.
  * Network-first for navigation and static assets; never cache Auth/REST data.
  */
-const CACHE_NAME = 'alaseel-app-shell-v55-12-android-runtime-repair';
+const CACHE_NAME = 'alaseel-app-shell-v55-13-android-runtime-repair';
 const APP_BASE = new URL('./', self.location.href);
 const APP_INDEX = new URL('index.html', APP_BASE).href;
 const APP_ROOT = APP_BASE.href;
 const LOCAL_FILES = [
-  new URL('APP_BACK_NAVIGATION_V1.js', APP_BASE).href,
+  new URL('APP_BACK_NAVIGATION_V1.js?v=55.13-back', APP_BASE).href,
   new URL('APP_CANCELLED_ORDER_EDIT_V1.js?v=55-imagefix-1', APP_BASE).href,
   new URL('APP_CLOSEOUT_V5490_RUNTIME.js?v=55.7-final', APP_BASE).href,
   new URL('APP_PHASE2_CONTROL_CENTER.js?v=55.7-final', APP_BASE).href,
   new URL('APP_MENU_IMAGE_LIVE_SYNC_V1.js', APP_BASE).href,
   new URL('APP_OPERATION_FEEDBACK_V1.js', APP_BASE).href,
-  new URL('APP_ORDER_POLISH_54.js?v=55.7-final', APP_BASE).href,
+  new URL('APP_ORDER_POLISH_54.js?v=55.13-loop-safe-dialog', APP_BASE).href,
   new URL('APP_ORDER_REALTIME_SYNC_V1.js?v=55.7-final', APP_BASE).href,
   new URL('APP_ORDER_WORKFLOW_V1.js?v=55.7-final', APP_BASE).href,
   new URL('APP_OWNER_ADMIN_V56.js?v=55.7-final', APP_BASE).href,
@@ -30,8 +30,8 @@ const LOCAL_FILES = [
   new URL('APP_RELEASE_55_9_LOYALTY_NOTIFICATIONS.js?v=55.10-final', APP_BASE).href,
   new URL('APP_NATIVE_SCREEN_SECURITY.js?v=55.10-final', APP_BASE).href,
   new URL('APP_ANDROID_UPDATER.js?v=55.10-final', APP_BASE).href,
-  new URL('APP_ANDROID_LAYOUT_RUNTIME.js?v=55.12.0', APP_BASE).href,
-  new URL('APP_STARTUP_GATE_V55_11.js?v=55.12.0', APP_BASE).href,
+  new URL('APP_ANDROID_LAYOUT_RUNTIME.js?v=55.13.0', APP_BASE).href,
+  new URL('APP_STARTUP_GATE_V55_11.js?v=55.13.0', APP_BASE).href,
   new URL('APP_PHASE1_OWNER_HOME_PATCH.js?v=55.7-final', APP_BASE).href,
   new URL('APP_PHASE2_BOT_RUNTIME.js?v=55.7-final', APP_BASE).href,
   new URL('APP_PHASE3_MENU_IMAGES.js', APP_BASE).href,
