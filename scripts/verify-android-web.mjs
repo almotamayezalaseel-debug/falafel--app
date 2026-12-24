@@ -64,8 +64,9 @@ for (const entry of await fs.readdir(WEB, { withFileTypes: true })) {
   if (entry.isFile() && entry.name.endsWith('.js')) sourceJsFiles.push(path.join(WEB, entry.name));
 }
 const sourceForAssets = html + '\\n' + (await Promise.all(sourceJsFiles.map(file => fs.readFile(file, 'utf8')))).join('\\n');
+const assetPattern = new RegExp('assets/[A-Za-z0-9_./-]+[.](?:png|jpe?g|webp|svg)', 'gi');
 const referencedAssets = new Set(
-  [...sourceForAssets.matchAll(/assets\\/[A-Za-z0-9_./-]+\\.(?:png|jpe?g|webp|svg)/gi)]
+  [...sourceForAssets.matchAll(assetPattern)]
     .map(match => match[0].split('?')[0].split('#')[0])
 );
 const missingAssets = [];
