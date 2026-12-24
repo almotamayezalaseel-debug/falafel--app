@@ -59,6 +59,21 @@ for (const src of scriptRefs) {
 }
 if (missingScripts.length) fail('Missing local script files: ' + missingScripts.join(', '));
 
+const sourceJsFiles = [];
+for (const entry of await fs.readdir(WEB, { withFileTypes: true })) {
+  if (entry.isFile() && entry.name.endsWith('.js')) sourceJsFiles.push(path.join(WEB, entry.name));
+}
+const sourceForAssets = html + '\\n' + (await Promise.all(sourceJsFiles.map(file => fs.readFile(file, 'utf8')))).join('\\n');
+const referencedAssets = new Set(
+  [...sourceForAssets.matchAll(/assets\\/[A-Za-z0-9_./-]+\\.(?:png|jpe?g|webp|svg)/gi)]
+    .map(match => match[0].split('?')[0].split('#')[0])
+);
+const missingAssets = [];
+for (const asset of referencedAssets) {
+  if (!await exists(path.join(WEB, asset))) missingAssets.push(asset);
+}
+if (missingAssets.length) fail('Missing local image assets: ' + missingAssets.join(', '));
+
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
   .filter((match) => !/\bsrc=["']/i.test(match[1]) && !/type=["']module["']/i.test(match[1]))
   .map((match) => match[2])
