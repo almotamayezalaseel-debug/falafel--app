@@ -191,11 +191,11 @@ try {
     cart.fulfillmentButtons>=3 && cart.cashVisible,JSON.stringify(cart));
 
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent('aseel:android-back')));
-  await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active'),null,{timeout:5000});
-  check('Android Back returns from cart to previous tab',
-    await page.evaluate(()=>document.getElementById('tab-home')?.classList.contains('active')));
+  await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
+  check('Android Back returns from cart to the previous menu tab',
+    await page.evaluate(()=>document.getElementById('tab-menu')?.classList.contains('active')));
 
-  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('aseel:android-back')));
+  await page.evaluate(()=>{window.switchTab('home');window.dispatchEvent(new CustomEvent('aseel:android-back'));});
   await page.waitForFunction(()=>getComputedStyle(document.getElementById('exit-app-modal')).display!=='none',null,{timeout:5000});
   check('Android Back on home displays exit confirmation',
     await page.evaluate(()=>getComputedStyle(document.getElementById('exit-app-modal')).display==='flex'));
