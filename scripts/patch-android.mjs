@@ -30,9 +30,11 @@ const mainLines = [
   '',
   'import android.content.Context;',
   'import android.content.SharedPreferences;',
+  'import android.graphics.Color;',
   'import android.os.Bundle;',
   'import android.view.WindowManager;',
-  'import androidx.activity.EdgeToEdge;',
+  'import androidx.core.view.WindowCompat;',
+  'import androidx.core.view.WindowInsetsControllerCompat;',
   'import com.getcapacitor.BridgeActivity;',
   '',
   'public class MainActivity extends BridgeActivity {',
@@ -43,9 +45,32 @@ const mainLines = [
   '    protected void onCreate(Bundle savedInstanceState) {',
   '        registerPlugin(ScreenSecurityPlugin.class);',
   '        registerPlugin(ApkUpdaterPlugin.class);',
+  '        registerPlugin(AppExitPlugin.class);',
   '        super.onCreate(savedInstanceState);',
   '        applyPersistedScreenSecurity();',
-  '        EdgeToEdge.enable(this);',
+  '        configureSystemBars();',
+  '    }',
+  '',
+  '    private void configureSystemBars() {',
+  '        WindowCompat.setDecorFitsSystemWindows(getWindow(), true);',
+  '        getWindow().setStatusBarColor(Color.parseColor("#0b111c"));',
+  '        getWindow().setNavigationBarColor(Color.parseColor("#090e17"));',
+  '        if (android.os.Build.VERSION.SDK_INT >= 29) {',
+  '            getWindow().setStatusBarContrastEnforced(false);',
+  '            getWindow().setNavigationBarContrastEnforced(false);',
+  '        }',
+  '        WindowInsetsControllerCompat controller = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());',
+  '        controller.setAppearanceLightStatusBars(false);',
+  '        controller.setAppearanceLightNavigationBars(false);',
+  '    }',
+  '',
+  '    @Override',
+  '    public void onBackPressed() {',
+  '        if (bridge != null) {',
+  '            bridge.triggerJSEvent("aseel:android-back", "window");',
+  '            return;',
+  '        }',
+  '        super.onBackPressed();',
   '    }',
   '',
   '    @Override',
@@ -73,6 +98,11 @@ const pluginTemplatePath = path.join(ROOT, 'native', 'ScreenSecurityPlugin.java.
 const pluginText = await fs.readFile(pluginTemplatePath, 'utf8');
 await fs.writeFile(pluginPath, pluginText.replaceAll('__PACKAGE_NAME__', APP_ID), 'utf8');
 
+
+const appExitTemplatePath = path.join(ROOT, 'native', 'AppExitPlugin.java.template');
+const appExitPath = path.join(packageDir, 'AppExitPlugin.java');
+const appExitText = await fs.readFile(appExitTemplatePath, 'utf8');
+await fs.writeFile(appExitPath, appExitText.replaceAll('__PACKAGE_NAME__', APP_ID), 'utf8');
 
 const apkUpdaterTemplatePath = path.join(ROOT, 'native', 'ApkUpdaterPlugin.java.template');
 const apkUpdaterPath = path.join(packageDir, 'ApkUpdaterPlugin.java');
@@ -156,6 +186,7 @@ console.log(JSON.stringify({
   mainActivity: path.relative(ROOT, mainActivityPath),
   nativePlugin: path.relative(ROOT, pluginPath),
   apkUpdaterPlugin: path.relative(ROOT, apkUpdaterPath),
+  appExitPlugin: path.relative(ROOT, appExitPath),
   screenSecurityDefault: 'OFF',
   stableSigningSupport: true
 }, null, 2));
