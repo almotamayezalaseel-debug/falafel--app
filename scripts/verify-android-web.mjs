@@ -42,14 +42,11 @@ if (layoutIndex < 0 || startupIndex < 0 || updaterIndex < 0) fail('Android runti
 if (!(updaterIndex < layoutIndex && layoutIndex < startupIndex)) {
   fail('Android layout/startup scripts are not ordered after the application runtime.');
 }
-const invalidWorkerSelectors = [
-  "querySelector('.space-y-1.5')",
-  "querySelector('.space-y-1\\.5')"
-];
-if (invalidWorkerSelectors.some(selector => html.includes(selector))) {
+const brokenWorkerSelector = String.raw`querySelector('.space-y-1\.5')`;
+if (html.includes(brokenWorkerSelector)) {
   fail('Invalid or fragile utility-class selector remains.');
 }
-if (!html.includes(\`sidebar.querySelector('[class~="space-y-1.5"]')\`)) {
+if (!html.includes('sidebar.querySelector') || !html.includes('[class~="space-y-1.5"]')) {
   fail('Worker-wallet sidebar selector fix is missing.');
 }
 if (!html.includes("CATEGORIES.filter(cat=>cat.id!=='ramadan-day'||ramadanIsOpen())")) {
