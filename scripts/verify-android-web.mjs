@@ -96,9 +96,7 @@ for (const file of imageFiles) {
   if (imageDigests.has(hash)) duplicatedImageBytes.push([imageDigests.get(hash), path.relative(WEB, file), bytes.length]);
   else imageDigests.set(hash, path.relative(WEB, file));
 }
-if (duplicatedImageBytes.length) {
-  console.warn('Identical images still duplicated:', duplicatedImageBytes.slice(0, 10));
-}
+if (duplicatedImageBytes.length) fail('Identical images still duplicated in Android bundle: ' + JSON.stringify(duplicatedImageBytes.slice(0, 12)));
 
 console.log(JSON.stringify({
   ok: true,
