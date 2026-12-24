@@ -303,10 +303,25 @@ try {
     JSON.stringify(orderControls));
 
   console.log('Cart checks passed; checking Android Back routing.');
+  const backBefore = await page.evaluate(()=>({
+    router:window.AseelAndroidSafeInteractions?.getState?.()||null,
+    activeTabs:[...document.querySelectorAll('.tab-section.active')].map(node=>node.id),
+    overlays:[...document.querySelectorAll('[role="dialog"],[aria-modal="true"],#privacy-policy-modal,#v22-item-modal,#exit-app-modal')].filter(node=>{
+      const style=getComputedStyle(node);
+      return !node.hidden && !node.classList.contains('hidden') && style.display!=='none' && style.visibility!=='hidden' && style.opacity!=='0';
+    }).map(node=>({id:node.id,position:getComputedStyle(node).position,z:getComputedStyle(node).zIndex})),
+    customizerClass:document.getElementById('v22-item-modal')?.className||'',
+    sidebar:document.getElementById('sidebar')?.className||''
+  }));
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent('aseel:android-back')));
-  await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
+  await page.waitForTimeout(180);
+  const backAfter = await page.evaluate(()=>({
+    router:window.AseelAndroidSafeInteractions?.getState?.()||null,
+    activeTabs:[...document.querySelectorAll('.tab-section.active')].map(node=>node.id),
+    menuActive:document.getElementById('tab-menu')?.classList.contains('active')===true
+  }));
   check('Android Back returns from cart to the previous menu tab',
-    await page.evaluate(()=>document.getElementById('tab-menu')?.classList.contains('active')));
+    backAfter.menuActive,JSON.stringify({before:backBefore,after:backAfter}));
 
   await page.locator('#bnav-home').click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active'),null,{timeout:5000});
