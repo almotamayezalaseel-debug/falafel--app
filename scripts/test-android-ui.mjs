@@ -220,10 +220,25 @@ try {
   }));
   check('menu search',search.value==='فلافل' && search.cards>0,JSON.stringify(search));
 
-  console.log('Menu/search checks passed. Testing the actual home-card add button.');
+  console.log('Menu/search checks passed. Testing home cards after a real tab navigation.');
   await page.locator('#bnav-home').click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active'),null,{timeout:5000});
-  const homeAddButton = page.locator('#home-items-grid button[onclick*="addToCart("]').first();
+  const homeButtonDiagnostics = await page.evaluate(()=>({
+    active:document.getElementById('tab-home')?.classList.contains('active')===true,
+    cardCount:document.querySelectorAll('#home-items-grid .product-card').length,
+    childCount:document.getElementById('home-items-grid')?.children.length||0,
+    buttonCount:document.querySelectorAll('#home-items-grid button:not([disabled])').length,
+    firstButtons:[...document.querySelectorAll('#home-items-grid button')].slice(0,5).map(button=>({
+      text:(button.innerText||'').trim(),
+      onclick:button.getAttribute('onclick')||'',
+      disabled:button.disabled
+    })),
+    router:window.AseelAndroidSafeInteractions?.getState?.()||null
+  }));
+  check('home cards and action buttons render after returning from the menu',
+    homeButtonDiagnostics.active && homeButtonDiagnostics.buttonCount>0,
+    JSON.stringify(homeButtonDiagnostics));
+  const homeAddButton = page.locator('#home-items-grid button:not([disabled])').first();
   await homeAddButton.click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('v22-item-modal') &&
     !document.getElementById('v22-item-modal').classList.contains('hidden'),null,{timeout:5000});
@@ -301,6 +316,11 @@ try {
   check('confirmed Android exit calls native bridge',
     await page.evaluate(()=>window.__ASEEL_NATIVE_TEST__.exitCalls===1));
 
+  const longTasks = await page.evaluate(()=>window.__ASEEL_LONG_TASKS__||[]);
+  check('tap/navigation flow has no blocking long UI task over one second',
+    longTasks.every(task=>task.duration<1000),
+    JSON.stringify(longTasks.filter(task=>task.duration>=1000).slice(0,6)));
+
   console.log('Exit confirmation and native exit bridge passed; reloading to verify persistence.');
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active'),null,{timeout:8000});
@@ -315,11 +335,6 @@ try {
   check('relaunch preserves consent and native service registration',
     relaunch.consent && !relaunch.policyVisible && relaunch.homeActive && relaunch.cards>0 &&
     relaunch.screenSecurityAvailable && relaunch.updaterAvailable,JSON.stringify(relaunch));
-
-  const longTasks = await page.evaluate(()=>window.__ASEEL_LONG_TASKS__||[]);
-  check('tap/navigation flow has no blocking long UI task over one second',
-    longTasks.every(task=>task.duration<1000),
-    JSON.stringify(longTasks.filter(task=>task.duration>=1000).slice(0,6)));
 
   if(pageErrors.length) fail('uncaught browser exceptions: '+pageErrors.join('\n'));
   if(fatalConsole.length) fail('fatal browser console errors: '+fatalConsole.join('\n'));
