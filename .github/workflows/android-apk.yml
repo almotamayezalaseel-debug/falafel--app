@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: android-apk-audit-v2-${{ github.ref }}
+  group: android-apk-audit-v3-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
