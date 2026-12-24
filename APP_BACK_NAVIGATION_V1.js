@@ -308,8 +308,16 @@
     if (!st || st.__aseelAppBack !== true) pushGuard(state.currentTab);
     // No in-page back buttons are created; avoid a permanent subtree observer.
     // Hardware/browser Back is the single navigation path, with HOME fallback.
-    root.addEventListener('popstate', onPopState);
-    root.addEventListener('aseel:android-back', () => goBack());
+    // The Android APK installs its own non-blocking router after this script.
+    // Do not let this legacy listener process the same back event a second time.
+    root.addEventListener('popstate', (event) => {
+      if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed) return;
+      onPopState(event);
+    });
+    root.addEventListener('aseel:android-back', () => {
+      if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed) return;
+      goBack();
+    });
     state.status = 'installed';
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', install, { once: true });
