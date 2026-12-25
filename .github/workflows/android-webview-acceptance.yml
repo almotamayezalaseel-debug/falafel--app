@@ -36,8 +36,8 @@ jobs:
             expect_safe_router: 'true'
             expect_auto_hours: 'false'
           - label: repaired-candidate
-            source_ref: daca2cbacd8fb7a2b2616f38c7e92a7dc691d468
-            version_code: 121
+            source_ref: bc449966e3e6732734af1a8e203b53252a5f5bc7
+            version_code: 125
             expect_safe_router: 'true'
             expect_auto_hours: 'true'
     env:
