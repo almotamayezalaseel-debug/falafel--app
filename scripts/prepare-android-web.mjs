@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { transformSync } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -93,6 +94,26 @@ if (!html.includes('APP_ANDROID_SAFE_INTERACTIONS.js')) {
 }
 html = html.replaceAll("ALMOTAMAYIZ_ALASEEL_55_11_STARTUP_REPAIR","ALMOTAMAYIZ_ALASEEL_55_16_QA_READINESS");
 html = html.replace("const ASEEL_RELEASE_VERSION = '55.15.0';","const ASEEL_RELEASE_VERSION = '55.16.0';");
+
+const androidJsTarget = 'chrome69';
+let transpiledInlineScripts = 0;
+html = html.replace(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi, (whole, attributes, source) => {
+  if (/\\bsrc\\s*=/.test(attributes)) return whole;
+  const declaredType = (attributes.match(/\\btype\\s*=\\s*["']([^"']+)["']/i) || [])[1] || '';
+  const type = declaredType.toLowerCase().trim();
+  if (type && !['text/javascript', 'application/javascript', 'module'].includes(type)) return whole;
+  const compiled = transformSync(source, {
+    loader: 'js',
+    target: androidJsTarget,
+    legalComments: 'none'
+  }).code;
+  transpiledInlineScripts++;
+  return '<script' + attributes + '>' + compiled + '</script>';
+});
+if (!/name=["']aseel-android-js-target["']/.test(html)) {
+  html = html.replace(/<head\\b[^>]*>/i, head => head + '\\n<meta name="aseel-android-js-target" content="chrome69">');
+}
+
 await fs.writeFile(stagedIndex, html, 'utf8');
 
 // Resolve exactly the local files referenced by the web app shell for PWA parity.
@@ -128,6 +149,32 @@ for (const rel of precacheRefs) {
   catch { missing.push(rel); }
 }
 if (missing.length) throw new Error('Web asset staging incomplete: ' + missing.join(', '));
+
+
+const stagedJavaScriptFiles = [];
+const collectJavaScriptFiles = async (directory) => {
+  for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) await collectJavaScriptFiles(file);
+    else if (entry.isFile() && entry.name.toLowerCase().endsWith('.js')) stagedJavaScriptFiles.push(file);
+  }
+};
+await collectJavaScriptFiles(WEB);
+stagedJavaScriptFiles.sort();
+for (const file of stagedJavaScriptFiles) {
+  const original = await fs.readFile(file, 'utf8');
+  const compiled = transformSync(original, {
+    loader: 'js',
+    target: androidJsTarget,
+    legalComments: 'none'
+  }).code;
+  await fs.writeFile(file, compiled, 'utf8');
+}
+console.log(JSON.stringify({
+  androidJavaScriptTarget: androidJsTarget,
+  inlineScriptsTranspiled: transpiledInlineScripts,
+  externalScriptsTranspiled: stagedJavaScriptFiles.length
+}, null, 2));
 
 const stagedEntries = await fs.readdir(WEB, { recursive: true });
 console.log(JSON.stringify({

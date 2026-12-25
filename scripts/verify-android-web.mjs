@@ -10,6 +10,7 @@ const exists = async (file) => { try { await fs.access(file); return true; } cat
 const indexPath = path.join(WEB, 'index.html');
 if (!await exists(indexPath)) fail('www/index.html is missing.');
 const html = await fs.readFile(indexPath, 'utf8');
+const sourceHtml = await fs.readFile(path.join(ROOT, 'index.html'), 'utf8');
 
 for (const file of [
   'supabase.min.js',
@@ -50,20 +51,20 @@ const brokenWorkerSelector = String.raw`querySelector('.space-y-1\.5')`;
 if (html.includes(brokenWorkerSelector)) {
   fail('Invalid or fragile utility-class selector remains.');
 }
-if (!html.includes('sidebar.querySelector') || !html.includes('[class~="space-y-1.5"]')) {
+if (!sourceHtml.includes('sidebar.querySelector') || !sourceHtml.includes('[class~="space-y-1.5"]')) {
   fail('Worker-wallet sidebar selector fix is missing.');
 }
-if (!html.includes("CATEGORIES.filter(cat=>cat.id!=='ramadan-day'||ramadanIsOpen())")) {
+if (!sourceHtml.includes("CATEGORIES.filter(cat=>cat.id!=='ramadan-day'||ramadanIsOpen())")) {
   fail('Closed Ramadan category is still exposed in customer navigation.');
 }
 if (!html.includes('#v40-restaurant-status{display:block!important;')) {
   fail('The customer service-availability banner is still hidden.');
 }
 
-const hoursStart = html.indexOf('/* V47: editable Asia/Aden store schedule');
-const hoursEnd = html.indexOf('</script>', hoursStart);
+const hoursStart = sourceHtml.indexOf('/* V47: editable Asia/Aden store schedule');
+const hoursEnd = sourceHtml.indexOf('</script>', hoursStart);
 if (hoursStart < 0 || hoursEnd < 0) fail('Shared store-hours controller is missing.');
-const hoursRuntime = html.slice(hoursStart, hoursEnd);
+const hoursRuntime = sourceHtml.slice(hoursStart, hoursEnd);
 for (const required of [
   "storeStatus=String(read(LS.status,'auto')||'auto')",
   "trialMode=false",
@@ -83,12 +84,12 @@ const legacyHoursNormalized = hoursRuntime.includes("if(String(storeStatus).toLo
   hoursRuntime.includes("if(storeStatus==='open'){mode='manual';manualOpen=true;return true;}");
 if (!legacyHoursNormalized) fail('Legacy always-open values or manual-open state are not normalized to the schedule.');
 
-const backNavigation = await fs.readFile(path.join(WEB, 'APP_BACK_NAVIGATION_V1.js'), 'utf8');
+const backNavigation = await fs.readFile(path.join(ROOT, 'APP_BACK_NAVIGATION_V1.js'), 'utf8');
 if (!backNavigation.includes("if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed) return;")) {
   fail('Legacy back handlers are not guarded against duplicate Android routing.');
 }
 
-const safeInteractions = await fs.readFile(path.join(WEB, 'APP_ANDROID_SAFE_INTERACTIONS.js'), 'utf8');
+const safeInteractions = await fs.readFile(path.join(ROOT, 'APP_ANDROID_SAFE_INTERACTIONS.js'), 'utf8');
 if (!safeInteractions.includes('55.16.0') ||
     !safeInteractions.includes('root.switchTab = safeSwitchTab') ||
     !safeInteractions.includes("root.addEventListener('aseel:android-back', onBackEvent, true)") ||
@@ -97,7 +98,7 @@ if (!safeInteractions.includes('55.16.0') ||
   fail('Android tap-safe router and back-event recovery are missing.');
 }
 
-const sharedSync = await fs.readFile(path.join(WEB, 'APP_SHARED_CLOUD_SYNC_V57.js'), 'utf8');
+const sharedSync = await fs.readFile(path.join(ROOT, 'APP_SHARED_CLOUD_SYNC_V57.js'), 'utf8');
 if (!sharedSync.includes('POLL_INTERVAL=45000') || !sharedSync.includes('pollIntervalMs:POLL_INTERVAL') ||
     !sharedSync.includes('v45IsCloudOwner') || !sharedSync.includes('v21OwnerIsVerified') ||
     !sharedSync.includes('v54SyncAllNow') || !sharedSync.includes('v54RefreshSharedContent') ||
@@ -105,20 +106,23 @@ if (!sharedSync.includes('POLL_INTERVAL=45000') || !sharedSync.includes('pollInt
     !sharedSync.includes("reason:queued?'offline-menu-queue':'baseline-initialize'")) {
   fail('Verified-owner sync, safe first baseline initialization and 45-second foreground refresh are incomplete.');
 }
-const feePreview = await fs.readFile(path.join(WEB, 'APP_ORDER_FEE_PREVIEW_V57.js'), 'utf8');
+const feePreview = await fs.readFile(path.join(ROOT, 'APP_ORDER_FEE_PREVIEW_V57.js'), 'utf8');
 if (!feePreview.includes("addEventListener('input',update") || !feePreview.includes('r7-order-delivery-fee-preview-value')) {
   fail('Delivery fee preview is not wired to immediate input events.');
 }
 
-const orderPolish = await fs.readFile(path.join(WEB, 'APP_ORDER_POLISH_54.js'), 'utf8');
+const orderPolish = await fs.readFile(path.join(ROOT, 'APP_ORDER_POLISH_54.js'), 'utf8');
 if (!orderPolish.includes('v55FreeMarkupKey') ||
     !orderPolish.includes("#v41-item-station-options, #v41-free-addon-status") ||
     orderPolish.includes("if (box.innerHTML !== nextMarkup) box.innerHTML = nextMarkup;")) {
   fail('Item customization observer is not protected against its own option-list mutations.');
 }
 
-if (!html.includes("const ASEEL_RELEASE_VERSION = '55.16.0';")) {
+if (!sourceHtml.includes("const ASEEL_RELEASE_VERSION = '55.16.0';")) {
   fail('Android source version marker is not 55.16.0.');
+}
+if (!html.includes('name="aseel-android-js-target" content="chrome69"')) {
+  fail('Android web bundle was not transpiled to the Chrome 69 JavaScript baseline.');
 }
 if (!html.includes('APP_STARTUP_GATE_V55_11.js?v=55.16.0') ||
     !html.includes('APP_ANDROID_LAYOUT_RUNTIME.js?v=55.16.0') ||

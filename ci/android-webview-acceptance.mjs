@@ -221,15 +221,16 @@ class AndroidWebViewPage {
   locator(selector) { return new AndroidWebViewLocator(this, selector); }
   async evaluate(fn, arg) {
     const rawFunctionSource = typeof fn === 'function' ? fn.toString() : String(fn);
-    // Older Android 8 WebViews may predate optional chaining/nullish coalescing.
-    // Transpile injected CDP callbacks to Chrome 61 so the harness works on API 26.
-    const functionSource = typeof fn === 'function'
-      ? transformSync(rawFunctionSource, { loader: 'js', target: 'chrome61', legalComments: 'none' }).code
-      : rawFunctionSource;
     const argument = arguments.length > 1 ? JSON.stringify(arg) : '';
+    // Compile the complete call expression to the actual Android 8 WebView baseline.
+    // Compiling only the function body places esbuild's trailing semicolon inside
+    // the parentheses and causes "Unexpected token ;" in older Chromium.
+    const rawExpression = typeof fn === 'function'
+      ? '(' + rawFunctionSource + ')(' + argument + ')'
+      : rawFunctionSource;
     const expression = typeof fn === 'function'
-      ? '(' + functionSource + ')(' + argument + ')'
-      : functionSource;
+      ? transformSync(rawExpression, { loader: 'js', target: 'chrome69', legalComments: 'none' }).code
+      : rawExpression;
     const response = await this.connection.send('Runtime.evaluate', {
       expression,
       awaitPromise:true,
