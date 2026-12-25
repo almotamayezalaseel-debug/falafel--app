@@ -36,7 +36,21 @@ function enableOfflineModeForTest() {
       return false;
     }
   };
-  attempt('svc-wifi-disable', ['shell', 'svc', 'wifi', 'disable']);
+  // Android 8's unprivileged shell cannot call WifiManager.setWifiEnabled.
+  // Elevate the emulator adb daemon first when the image permits it; otherwise
+  // do not invoke the crashing legacy svc command as shell.
+  let adbRoot = false;
+  try {
+    const rootOutput = execFileSync('adb', ['-s', ANDROID_SERIAL, 'root'], { encoding:'utf8', timeout:12000, stdio:'pipe' }).trim();
+    execFileSync('adb', ['-s', ANDROID_SERIAL, 'wait-for-device'], { encoding:'utf8', timeout:15000, stdio:'pipe' });
+    adbRoot = true;
+    attempts.push({name:'adb-root',ok:true,output:rootOutput.slice(0,180)});
+  } catch (error) {
+    const detail = error?.stderr ? String(error.stderr).trim() : (error?.message || String(error));
+    attempts.push({name:'adb-root',ok:false,stderr:detail.slice(0,240)});
+  }
+  if (adbRoot) attempt('svc-wifi-disable', ['shell', 'svc', 'wifi', 'disable']);
+  else attempts.push({name:'svc-wifi-disable',ok:false,stderr:'Skipped: emulator adb root was unavailable; avoid the Android 8 CHANGE_WIFI_STATE shell crash.'});
   attempt('svc-data-disable', ['shell', 'svc', 'data', 'disable']);
   attempt('airplane-mode-setting', ['shell', 'settings', 'put', 'global', 'airplane_mode_on', '1']);
   attempt('airplane-mode-broadcast', ['shell', 'am', 'broadcast', '-a', 'android.intent.action.AIRPLANE_MODE', '--ez', 'state', 'true']);
@@ -642,7 +656,11 @@ try {
         'alaseel_v47_hours_pending'];
       const saved=Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)]));
       const oldFetch=window.fetch;
+      const oldPause=window.v45ShouldPauseBackgroundCloud;
       try{
+        // This is a mocked cloud-read contract test; allow its stubbed request while
+        // the surrounding acceptance run remains genuinely offline.
+        window.v45ShouldPauseBackgroundCloud=()=>false;
         localStorage.setItem('alaseel_prelaunch_open_lock_v1','true');
         localStorage.removeItem('alaseel_prelaunch_open_released_v1');
         localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('manual'));
@@ -670,6 +688,7 @@ try {
         };
       }finally{
         window.fetch=oldFetch;
+        window.v45ShouldPauseBackgroundCloud=oldPause;
         for(const key of keys){const value=saved[key];if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}
         window.v47ApplySharedSettings?.();
       }
