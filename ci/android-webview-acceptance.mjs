@@ -651,8 +651,7 @@ try {
         window.fetch=async(url,options)=>{
           if(String(url).includes('/rest/v1/app_settings?key=in.('))return {
             ok:true,status:200,json:async()=>[
-              {key:'restaurant_prelaunch_open_released_v1',value:'true'},
-              {key:'restaurant_hours_config',value:JSON.stringify({openTime:'09:00',closeTime:'22:00',days:[],dailyHours:{}})},
+              {key:'restaurant_hours_config',value:JSON.stringify({openTime:'09:00',closeTime:'22:00',days:[],dailyHours:{},prelaunchOpenReleased:true})},
               {key:'restaurant_hours_mode',value:'auto'},
               {key:'restaurant_status',value:'auto'},
               {key:'restaurant_sync_mode',value:'active'}
