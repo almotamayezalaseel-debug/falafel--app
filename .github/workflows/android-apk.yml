@@ -18,6 +18,7 @@ on:
       - 'scripts/patch-android.mjs'
       - 'scripts/test-android-ui.mjs'
       - 'scripts/verify-android-web.mjs'
+      - 'scripts/verify-android-apk.py'
   workflow_dispatch:
 
 concurrency:
