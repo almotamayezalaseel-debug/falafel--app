@@ -265,11 +265,11 @@ async function discoverWebViewBounds() {
   try {
     adb(['shell', 'uiautomator', 'dump', '/sdcard/aseel-window.xml'], { timeout: 15000 });
     const xml = adb(['shell', 'cat', '/sdcard/aseel-window.xml'], { timeout: 10000 });
-    const nodes = [...xml.matchAll(/<node\\b[^>]*>/g)].map(match => match[0]);
+    const nodes = [...xml.matchAll(/<node\b[^>]*>/g)].map(match => match[0]);
     const preferred = nodes.find(node => /class="android\.webkit\.WebView"/.test(node)) ||
       nodes.find(node => /package="com\.almotamayezalaseel\.falafel"/.test(node) && /class="android\.widget\.FrameLayout"/.test(node));
     const node = preferred || nodes.find(value => /class="android\.widget\.FrameLayout"/.test(value));
-    const bounds = node?.match(/bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"/);
+    const bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
     if (bounds) {
       webViewBounds = { left:Number(bounds[1]), top:Number(bounds[2]), right:Number(bounds[3]), bottom:Number(bounds[4]) };
       webViewBounds.width = webViewBounds.right - webViewBounds.left;
@@ -280,10 +280,10 @@ async function discoverWebViewBounds() {
   }
   if (!webViewBounds || webViewBounds.width < 100 || webViewBounds.height < 100) {
     const size = adb(['shell', 'wm', 'size']);
-    const match = size.match(/(?:Physical|Override) size:\\s*(\\d+)x(\\d+)/);
+    const match = size.match(/(?:Physical|Override) size:\s*(\d+)x(\d+)/);
     if (!match) throw new Error('Cannot determine Android display bounds for physical touch input.');
     const densityOutput = adb(['shell', 'wm', 'density']);
-    const densityMatch = densityOutput.match(/(?:Physical|Override) density:\\s*(\\d+)/);
+    const densityMatch = densityOutput.match(/(?:Physical|Override) density:\s*(\d+)/);
     const density = densityMatch ? Number(densityMatch[1]) / 160 : 1;
     const inset = Math.round(24 * density);
     webViewBounds = {
