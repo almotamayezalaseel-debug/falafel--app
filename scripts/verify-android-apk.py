@@ -76,6 +76,13 @@ def main() -> None:
             back_runtime,
         ) is not None
         if not legacy_back_guard:
+            token = "root.__ASEEL_ANDROID_SAFE_INTERACTIONS__"
+            offsets = [match.start() for match in re.finditer(re.escape(token), back_runtime)]
+            print("APK BACK GUARD DIAGNOSTIC: occurrences=" + str(len(offsets)))
+            for number, offset in enumerate(offsets, 1):
+                start = max(0, offset - 140)
+                end = min(len(back_runtime), offset + len(token) + 180)
+                print("APK BACK GUARD DIAGNOSTIC " + str(number) + ": " + repr(back_runtime[start:end]))
             fail("Legacy back handler can still double-handle Android navigation")
         safe_runtime = archive.read("assets/public/APP_ANDROID_SAFE_INTERACTIONS.js").decode("utf-8", "replace")
         if "root.switchTab = safeSwitchTab" not in safe_runtime or "aseel:android-back" not in safe_runtime:
