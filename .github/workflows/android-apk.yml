@@ -142,16 +142,16 @@ jobs:
           grep -q "package: name='com.almotamayezalaseel.falafel' versionCode='${GITHUB_RUN_NUMBER}'" dist/apk-manifest-badging.txt
           python3 scripts/verify-android-apk.py "$APK" | tee dist/apk-integrity-verification.txt
 
-      - name: Upload APK artifact
+      - name: Upload clean APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Almotamayez-Alaseel-APK-${{ github.run_number }}
-          path: dist/*
+          path: dist/Almotamayez-Alaseel-release.apk
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish signed APK release
-        if: steps.build.outputs.signed == 'true'
+      - name: Publish signed APK release on approved main branch only
+        if: steps.build.outputs.signed == 'true' && github.ref_name == 'main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v${{ github.run_number }}
