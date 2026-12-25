@@ -208,6 +208,15 @@ try {
   console.log('Consent accepted; home screen rendered.');
   await page.locator('#bnav-menu').click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
+  const chatClosed = await page.evaluate(()=>({
+    active:document.getElementById('tab-chat')?.classList.contains('active')===true,
+    pinned:document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,
+    display:getComputedStyle(document.getElementById('tab-chat')).display,
+    bodyLocked:document.body.classList.contains('extra20-chat-mode')
+  }));
+  check('leaving assistant hides its overlay and releases the rest of the interface',
+    !chatClosed.active && !chatClosed.pinned && chatClosed.display==='none' && !chatClosed.bodyLocked,
+    JSON.stringify(chatClosed));
   const menu = await page.evaluate(()=>({
     cards:document.querySelectorAll('#menu-items-grid > *').length,
     categories:[...document.querySelectorAll('#v37-category-nav button')].map(button=>button.textContent),
