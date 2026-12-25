@@ -80,6 +80,7 @@ const LOCAL_FILES = [
   new URL('apple-touch-icon.png', APP_BASE).href,
   new URL('icon-192.png', APP_BASE).href,
   new URL('icon-512.png', APP_BASE).href,
+  new URL('5e8a75377e913c03.png', APP_BASE).href,
   new URL('index.html', APP_BASE).href,
   new URL('manifest.webmanifest?v=55.10-final', APP_BASE).href,
   'https://cdn.tailwindcss.com',
