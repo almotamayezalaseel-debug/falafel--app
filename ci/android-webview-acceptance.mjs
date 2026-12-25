@@ -458,7 +458,6 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
     // Reveal the target through every genuinely scrollable ancestor first.
     // WebView 69 may not consistently choose the nested drawer as the
     // scrollIntoView container when the page itself has also been scrolled.
-    let child = element;
     let parent = element.parentElement;
     while (parent && parent !== document.body && parent !== document.documentElement) {
       const style = getComputedStyle(parent);
@@ -466,11 +465,10 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
         parent.scrollHeight > parent.clientHeight + 2;
       if (canScroll) {
         const pr = parent.getBoundingClientRect();
-        const cr = child.getBoundingClientRect();
-        if (cr.bottom > pr.bottom - 8) parent.scrollTop += cr.bottom - pr.bottom + 16;
-        else if (cr.top < pr.top + 8) parent.scrollTop -= pr.top - cr.top + 16;
+        const tr = element.getBoundingClientRect();
+        if (tr.bottom > pr.bottom - 8) parent.scrollTop += tr.bottom - pr.bottom + 16;
+        else if (tr.top < pr.top + 8) parent.scrollTop -= pr.top - tr.top + 16;
       }
-      child = parent;
       parent = parent.parentElement;
     }
     element.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'});
