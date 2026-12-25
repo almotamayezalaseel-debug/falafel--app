@@ -344,11 +344,24 @@ async function discoverWebViewBounds(){
   const density=densityMatch?Number(densityMatch[1])/160:(viewport.dpr||1);
   if(!physicalWidth||!viewport.width||!viewport.height)throw new Error('Android display geometry is unavailable: '+JSON.stringify({wmSize,wmDensity,viewport}));
   const scale=physicalWidth/viewport.width,topInset=Math.round(24*density),contentHeight=Math.round(viewport.height*scale);
-  webViewBounds={left:0,top:topInset,width:physicalWidth,height:contentHeight};
+  // Capture Android's actual app-window frame and system-bar frames. The prior
+  // mapping inferred the WebView origin from a fixed 24dp status bar and did
+  // not verify the native window's measured frame/insets.
+  let windowDump='';
+  try{windowDump=adb(['shell','dumpsys','window','windows'],{timeout:12000,maxBuffer:8*1024*1024});}catch(error){debug.windowDumpError=String(error);}
+  const lines=windowDump.split(/\\r?\\n/);
+  const appLine=lines.findIndex(line=>line.includes('com.almotamayezalaseel.falafel')&&(/MainActivity|Window\\{|mAttrs|mFrame|frame=/i.test(line)));
+  const appBlock=appLine>=0?lines.slice(Math.max(0,appLine-3),Math.min(lines.length,appLine+35)).join('\\n'):'';
+  const frameMatches=[...appBlock.matchAll(/(?:mFrame|frame)=\\s*\\[(-?\\d+),(-?\\d+)\\]\\[(-?\\d+),(-?\\d+)\\]/g)];
+  const measuredFrame=frameMatches.length?frameMatches[frameMatches.length-1]:null;
+  const barFrames=lines.filter(line=>/StatusBar|NavigationBar|InsetsSource|mStableInsets|mContentInsets|mVisibleInsets/i.test(line)).slice(0,80);
+  const actualFrame=measuredFrame?{left:Number(measuredFrame[1]),top:Number(measuredFrame[2]),right:Number(measuredFrame[3]),bottom:Number(measuredFrame[4])}:null;
+  webViewBounds=actualFrame?{left:actualFrame.left,top:actualFrame.top,width:actualFrame.right-actualFrame.left,height:actualFrame.bottom-actualFrame.top}:{left:0,top:topInset,width:physicalWidth,height:contentHeight};
   webViewBounds.right=webViewBounds.left+webViewBounds.width;webViewBounds.bottom=webViewBounds.top+webViewBounds.height;
   debug.wmSize=wmSize;debug.wmDensity=wmDensity;debug.physicalSize={width:physicalWidth,height:physicalHeight};
-  debug.viewportScale=scale;debug.boundsSource='wm-size-and-webview-css-viewport';
-  debug.screenshotMethod='adb exec-out screencap -p (capture is independent of CDP)';
+  debug.viewportScale=scale;debug.boundsSource=actualFrame?'dumpsys-window-app-frame':'fallback-wm-size-and-css-viewport';
+  debug.assumedTopInsetPx=topInset;debug.measuredAppWindowFrame=actualFrame;debug.appWindowBlock=appBlock;
+  debug.systemBarAndInsetsLines=barFrames;debug.screenshotMethod='adb exec-out screencap -p (capture is independent of CDP)';
   report.touchBoundsDebug=debug;report.touchMapping={webViewBounds,viewport};
   if(webViewBounds.width<100||webViewBounds.height<100||webViewBounds.bottom>physicalHeight+12)
     throw new Error('Calculated Android touch viewport is outside the display: '+JSON.stringify(debug));
@@ -403,6 +416,16 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
     };
   });
   const before=await snapshot();
+  const targetGeometryBefore=await page.evaluate(({x,y,selector})=>{
+    const target=document.querySelector(selector),rect=target?.getBoundingClientRect(),element=document.elementFromPoint(x,y);
+    const r=rect?{x:rect.x,y:rect.y,width:rect.width,height:rect.height,top:rect.top,right:rect.right,bottom:rect.bottom,left:rect.left}:null;
+    return {rect:r,center:{x,y},viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio,
+      screen:{width:screen.width,height:screen.height},visual:window.visualViewport?{
+        width:visualViewport.width,height:visualViewport.height,offsetTop:visualViewport.offsetTop,
+        offsetLeft:visualViewport.offsetLeft,scale:visualViewport.scale}:null},
+      hitStack:document.elementsFromPoint(x,y).slice(0,6).map(el=>({tag:el.tagName,id:el.id,cls:String(el.className||'').slice(0,120)})),
+      hit:element?.id||element?.getAttribute('aria-label')||element?.tagName||'none'};
+  },{x:cssX,y:cssY,selector});
   const hit = await page.evaluate(({x,y,selector}) => {
     const target=document.querySelector(selector), element=document.elementFromPoint(x,y);
     return {
@@ -416,6 +439,19 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   adb(['shell', 'input', 'tap', String(point.x), String(point.y)]);
   await page.waitForTimeout(350);
   const after=await snapshot();
+  const targetGeometryAfter=await page.evaluate(({x,y,selector})=>{
+    const target=document.querySelector(selector),rect=target?.getBoundingClientRect(),element=document.elementFromPoint(x,y);
+    return {rect:rect?{x:rect.x,y:rect.y,width:rect.width,height:rect.height,top:rect.top,right:rect.right,bottom:rect.bottom,left:rect.left}:null,
+      viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio,visual:window.visualViewport?{
+        width:visualViewport.width,height:visualViewport.height,offsetTop:visualViewport.offsetTop,
+        offsetLeft:visualViewport.offsetLeft,scale:visualViewport.scale}:null},
+      hit:element?.id||element?.getAttribute('aria-label')||element?.tagName||'none'};
+  },{x:cssX,y:cssY,selector});
+  let windowAfter='';
+  try{windowAfter=adb(['shell','dumpsys','window','windows'],{timeout:12000,maxBuffer:8*1024*1024});}catch(error){windowAfter='ERROR '+String(error);}
+  const afterWindowLines=windowAfter.split(/\\r?\\n/);
+  const afterAppLine=afterWindowLines.findIndex(line=>line.includes('com.almotamayezalaseel.falafel')&&(/MainActivity|Window\\{|mAttrs|mFrame|frame=/i.test(line)));
+  const afterWindowBlock=afterAppLine>=0?afterWindowLines.slice(Math.max(0,afterAppLine-3),Math.min(afterWindowLines.length,afterAppLine+35)).join('\\n'):'';
   const expectedTab = /^#bnav-(home|menu|cart|chat|orders|profile)$/.exec(selector)?.[1] || null;
   const expected = expectedTab ? {tab:'tab-'+expectedTab} :
     selector==='#header-robot-btn' ? {assistant:true} :
@@ -437,7 +473,11 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   if (expected?.settings && !(await page.evaluate(()=>document.getElementById('v555-settings-overlay')?.classList.contains('open')===true))) {
     throw new Error('Physical tap did not open settings.');
   }
-  const record={label,selector,cssX,cssY,androidX:point.x,androidY:point.y,hit,before,after,expected,webViewBounds,calibration:report.lastTouchCalibration};
+  const record={label,selector,cssX,cssY,androidX:point.x,androidY:point.y,hit,before,after,expected,webViewBounds,
+    calibration:report.lastTouchCalibration,targetGeometryBefore,targetGeometryAfter,
+    androidWindowFrameBefore:report.touchBoundsDebug?.measuredAppWindowFrame||null,
+    androidWindowBlockAfter:afterWindowBlock,
+    systemBarAndInsetsBefore:report.touchBoundsDebug?.systemBarAndInsetsLines||[]};
   report.lastTap=record;
   report.tapHistory ||= [];
   report.tapHistory.push(record);
