@@ -47,11 +47,54 @@ async function waitUntil(fn, timeoutMs, label) {
 async function screenshot(page, name) {
   await page.screenshot({ path: path.join(EVIDENCE, name), fullPage: false, timeout: 10000 });
 }
+let webViewBounds = null;
+async function discoverWebViewBounds() {
+  try {
+    adb(['shell', 'uiautomator', 'dump', '/sdcard/aseel-window.xml'], { timeout: 15000 });
+    const xml = adb(['shell', 'cat', '/sdcard/aseel-window.xml'], { timeout: 10000 });
+    const nodes = [...xml.matchAll(/<node\\b[^>]*>/g)].map(match => match[0]);
+    const preferred = nodes.find(node => /class="android\.webkit\.WebView"/.test(node)) ||
+      nodes.find(node => /package="com\.almotamayezalaseel\.falafel"/.test(node) && /class="android\.widget\.FrameLayout"/.test(node));
+    const node = preferred || nodes.find(value => /class="android\.widget\.FrameLayout"/.test(value));
+    const bounds = node?.match(/bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"/);
+    if (bounds) {
+      webViewBounds = { left:Number(bounds[1]), top:Number(bounds[2]), right:Number(bounds[3]), bottom:Number(bounds[4]) };
+      webViewBounds.width = webViewBounds.right - webViewBounds.left;
+      webViewBounds.height = webViewBounds.bottom - webViewBounds.top;
+    }
+  } catch (error) {
+    report.boundsWarning = String(error);
+  }
+  if (!webViewBounds || webViewBounds.width < 100 || webViewBounds.height < 100) {
+    const size = adb(['shell', 'wm', 'size']);
+    const match = size.match(/(?:Physical|Override) size:\\s*(\\d+)x(\\d+)/);
+    if (!match) throw new Error('Cannot determine Android display bounds for physical touch input.');
+    const densityOutput = adb(['shell', 'wm', 'density']);
+    const densityMatch = densityOutput.match(/(?:Physical|Override) density:\\s*(\\d+)/);
+    const density = densityMatch ? Number(densityMatch[1]) / 160 : 1;
+    const inset = Math.round(24 * density);
+    webViewBounds = {
+      left:0, top:inset, width:Number(match[1]), height:Number(match[2]) - inset * 2
+    };
+    webViewBounds.right = webViewBounds.left + webViewBounds.width;
+    webViewBounds.bottom = webViewBounds.top + webViewBounds.height;
+  }
+  const viewport = await page.evaluate(() => ({ width:innerWidth, height:innerHeight, dpr:devicePixelRatio }));
+  report.touchMapping = { webViewBounds, viewport };
+  return viewport;
+}
 async function tap(selector, label) {
   const locator = page.locator(selector).first();
   if (!(await locator.count())) throw new Error('Missing control: ' + selector);
-  await locator.tap({ timeout: 6000 });
-  report.lastTap = label;
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('Control has no visible touch bounds: ' + selector);
+  const viewport = await page.evaluate(() => ({ width:innerWidth, height:innerHeight }));
+  if (!webViewBounds) await discoverWebViewBounds();
+  const x = Math.round(webViewBounds.left + (box.x + box.width / 2) * webViewBounds.width / viewport.width);
+  const y = Math.round(webViewBounds.top + (box.y + box.height / 2) * webViewBounds.height / viewport.height);
+  adb(['shell', 'input', 'tap', String(x), String(y)]);
+  report.lastTap = { label, selector, x, y };
+  await page.waitForTimeout(100);
 }
 async function waitTab(id) {
   await page.waitForFunction(tab => document.getElementById('tab-' + tab)?.classList.contains('active') === true,
