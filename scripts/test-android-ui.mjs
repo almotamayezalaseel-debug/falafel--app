@@ -295,6 +295,12 @@ try {
   await page.locator('#v41-item-station-options [data-v55-free-option]').first().click({timeout:5000});
   await page.locator('#v22-item-modal button[onclick*="v22CommitItem"]').click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('cart-badge')?.textContent.trim()==='1',null,{timeout:5000});
+  // Do not let the next real navigation tap race the customizer close
+  // animation/state transition after the item has been committed.
+  await page.waitForFunction(()=>{
+    const modal=document.getElementById('v22-item-modal');
+    return !modal || modal.classList.contains('hidden') || getComputedStyle(modal).display==='none';
+  },null,{timeout:5000});
   await page.locator('#bnav-menu').click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
   await page.locator('#bnav-cart').click({timeout:5000});
