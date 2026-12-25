@@ -16,6 +16,8 @@ REQUIRED = {
     "assets/public/APP_BACK_NAVIGATION_V1.js",
     "assets/public/APP_STARTUP_GATE_V55_11.js",
     "assets/public/APP_ANDROID_SAFE_INTERACTIONS.js",
+    "assets/public/APP_SHARED_CLOUD_SYNC_V57.js",
+    "assets/public/APP_ORDER_FEE_PREVIEW_V57.js",
     "assets/public/APP_NATIVE_SCREEN_SECURITY.js",
     "assets/public/APP_ANDROID_UPDATER.js",
     "assets/public/assets/originals/brand-flame-original.png",
@@ -43,16 +45,24 @@ def main() -> None:
         missing = sorted(REQUIRED - names)
         if missing:
             fail("required APK entries missing: " + ", ".join(missing))
+        forbidden = sorted(name for name in names
+            if name.lower().endswith(".ts") or "/booking-api/" in ("/" + name.lower()))
+        if forbidden:
+            fail("server-only TypeScript/booking API files must not ship inside the APK: " + ", ".join(forbidden[:15]))
 
         index = archive.read("assets/public/index.html").decode("utf-8", "replace")
-        if "55.15.0" not in index:
-            fail("embedded app version is not 55.15.0")
+        if "55.16.0" not in index or "55.15.0" in index:
+            fail("embedded app version is not the current 55.16.0 checkpoint")
         if "APP_ANDROID_LAYOUT_RUNTIME.js" not in index:
             fail("Android layout runtime is not referenced by the packaged index")
-        if "APP_STARTUP_GATE_V55_11.js?v=55.15.0" not in index:
-            fail("startup gate is not ordered/tagged as 55.15.0")
-        if "APP_ANDROID_SAFE_INTERACTIONS.js?v=55.15.0" not in index:
+        if "APP_STARTUP_GATE_V55_11.js?v=55.16.0" not in index:
+            fail("startup gate is not ordered/tagged as 55.16.0")
+        if "APP_ANDROID_SAFE_INTERACTIONS.js?v=55.16.0" not in index:
             fail("Android safe-interactions runtime is not included")
+        if "APP_SHARED_CLOUD_SYNC_V57.js?v=55.16.0" not in index:
+            fail("45-second shared cloud sync runtime is not included")
+        if "APP_ORDER_FEE_PREVIEW_V57.js?v=55.16.0" not in index:
+            fail("live delivery-fee preview runtime is not included")
         back_runtime = archive.read("assets/public/APP_BACK_NAVIGATION_V1.js").decode("utf-8", "replace")
         if "if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed) return;" not in back_runtime:
             fail("Legacy back handler can still double-handle Android navigation")
