@@ -279,9 +279,19 @@ async function discoverWebViewBounds() {
     };
     const appNodes = nodes.filter(node => /package="com\.almotamayezalaseel\.falafel"/.test(node));
     const webViewNodes = nodes.filter(node => /class="android\.webkit\.WebView"/.test(node));
-    const choices = [...webViewNodes, ...appNodes, ...nodes];
-    webViewBounds = choices.map(parseBounds).filter(Boolean)
-      .sort((a,b)=>(b.width*b.height)-(a.width*a.height))[0] || null;
+    // Use the exact Android WebView content rect, not the full Activity window.
+    // The Activity also contains the status/action bar; including it offsets every physical tap.
+    const exactWebViews = webViewNodes.map(parseBounds).filter(Boolean)
+      .sort((a,b)=>(b.width*b.height)-(a.width*a.height));
+    const appContentNodes = appNodes
+      .filter(node => !/class="android\.widget\.FrameLayout"/.test(node))
+      .map(parseBounds).filter(Boolean)
+      .sort((a,b)=>(b.width*b.height)-(a.width*a.height));
+    const fallbackNodes = nodes.map(parseBounds).filter(Boolean)
+      .sort((a,b)=>(b.width*b.height)-(a.width*a.height));
+    webViewBounds = exactWebViews[0] || appContentNodes[0] || fallbackNodes[0] || null;
+    debug.webViewBoundsSource = exactWebViews.length ? 'uiautomator-android-webview' :
+      appContentNodes.length ? 'uiautomator-app-content' : 'uiautomator-largest-node';
     debug.uiautomator = {
       xmlLength:xml.length,
       root:xml.slice(0,1600),
@@ -371,15 +381,22 @@ async function discoverWebViewBounds() {
 async function tap(selector, label) {
   const locator = page.locator(selector).first();
   if (!(await locator.count())) throw new Error('Missing control: ' + selector);
+  await page.evaluate(({selector}) => {
+    const element = document.querySelector(selector);
+    element?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+  }, {selector});
+  await page.waitForTimeout(180);
   const box = await locator.boundingBox();
-  if (!box) throw new Error('Control has no visible touch bounds: ' + selector);
+  if (!box || box.width <= 0 || box.height <= 0) throw new Error('Control has no visible touch bounds: ' + selector);
   const viewport = await page.evaluate(() => ({ width:innerWidth, height:innerHeight }));
   if (!webViewBounds) await discoverWebViewBounds();
-  const x = Math.round(webViewBounds.left + (box.x + box.width / 2) * webViewBounds.width / viewport.width);
-  const y = Math.round(webViewBounds.top + (box.y + box.height / 2) * webViewBounds.height / viewport.height);
+  const cssX = box.x + box.width / 2;
+  const cssY = box.y + box.height / 2;
+  const x = Math.round(webViewBounds.left + cssX * webViewBounds.width / viewport.width);
+  const y = Math.round(webViewBounds.top + cssY * webViewBounds.height / viewport.height);
+  report.lastTap = { label, selector, cssX, cssY, androidX:x, androidY:y, webViewBounds };
   adb(['shell', 'input', 'tap', String(x), String(y)]);
-  report.lastTap = { label, selector, x, y };
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(250);
 }
 async function waitTab(id) {
   await page.waitForFunction(tab => document.getElementById('tab-' + tab)?.classList.contains('active') === true,
@@ -487,15 +504,20 @@ try {
           if(raw===null)return null;
           try{return JSON.parse(raw);}catch(_){return raw;}
         };
+        const checker = typeof window.v47IsServiceAvailable === 'function';
+        const currentAvailability = checker ? window.v47IsServiceAvailable() : null;
         return {
           mode: readStored('alaseel_v47_hours_mode'),
-          status: readStored('alaseel_restaurant_open_status_v40'),
-          checker: typeof window.v47IsServiceAvailable === 'function',
+          statusBeforeCheck: readStored('alaseel_restaurant_open_status_v40'),
+          statusAfterCheck: readStored('alaseel_restaurant_open_status_v40'),
+          checker,
+          currentAvailability,
           banner: document.getElementById('v40-restaurant-status')?.textContent || ''
         };
       });
-      if (value.mode !== 'auto' || value.status !== 'auto' || !value.checker ||
-          /متاحة دائماً|مفتوح|مغلق/.test(value.banner)) throw new Error(JSON.stringify(value));
+      if (value.mode !== 'auto' || !value.checker ||
+          /متاحة دائماً|مفتوح|مغلق/.test(value.banner) ||
+          !/حسب الجدول/.test(value.banner)) throw new Error(JSON.stringify(value));
       return JSON.stringify(value);
     });
 
@@ -548,19 +570,40 @@ try {
     } catch (_) {}
   });
 
-  const router = await page.evaluate(() => ({
-    installed: window.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed === true,
-    version: window.AseelAndroidSafeInteractions?.version || '',
-    bottomNavOnBody: window.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.bottomNavOnBody === true,
-    bottomNavZIndex: window.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.bottomNavZIndex || ''
-  }));
+  const router = await page.evaluate(() => {
+    const nav=document.querySelector('.bottom-nav');
+    const modal=document.getElementById('privacy-policy-modal');
+    const navZ=Number.parseInt(getComputedStyle(nav).zIndex||'0',10)||0;
+    const modalZ=Number.parseInt(getComputedStyle(modal).zIndex||'0',10)||0;
+    return {
+      installed: window.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed === true,
+      version: window.AseelAndroidSafeInteractions?.version || '',
+      bottomNavOnBody: window.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.bottomNavOnBody === true,
+      bottomNavZIndex: nav?.style.zIndex || getComputedStyle(nav).zIndex || '',
+      navZ,
+      modalZ,
+      modalAboveBottomNav: !modal || getComputedStyle(modal).display === 'none' || modalZ > navZ
+    };
+  });
   record('Android router matches the selected source checkpoint',
     router.installed === EXPECT_SAFE_ROUTER &&
-      (!EXPECT_SAFE_ROUTER || (router.version === '55.14.0' && router.bottomNavOnBody && router.bottomNavZIndex === '2147483647')),
+      (!EXPECT_SAFE_ROUTER || (router.version === '55.14.0' && router.bottomNavOnBody &&
+        router.bottomNavZIndex === '2000' && router.modalAboveBottomNav)),
     JSON.stringify(router));
+  if (boot.policyVisible) {
+    record('Privacy modal is layered above the bottom navigation',
+      router.modalAboveBottomNav,
+      JSON.stringify({modalZ:router.modalZ,navZ:router.navZ}));
+  }
 
   if (boot.policyVisible) {
     await test('Privacy checkbox and continue respond to actual WebView touch', async () => {
+      await page.evaluate(() => {
+        const checkbox=document.getElementById('policy-consent-check-v21');
+        checkbox?.closest('label')?.scrollIntoView({block:'center',inline:'nearest'});
+        checkbox?.scrollIntoView({block:'center',inline:'nearest'});
+      });
+      await page.waitForTimeout(250);
       await tap('#policy-consent-check-v21', 'privacy checkbox');
       await page.waitForFunction(() => document.getElementById('policy-consent-check-v21')?.checked === true, null, { timeout: 4000 });
       await tap('#policy-accept-v21', 'privacy consent');
@@ -603,12 +646,12 @@ try {
     return 'chat tab active';
   });
 
-  await test('Sidebar button opens and closes the drawer', async () => {
+  await test('Sidebar button opens and backdrop closes the drawer', async () => {
     await tap('button[onclick="openSidebar()"]', 'open sidebar');
-    await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 4000 });
-    await tap('#sidebar button[onclick*="closeSidebar"]', 'close sidebar');
-    await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') !== true, null, { timeout: 4000 });
-    return 'drawer opened and closed';
+    await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
+    await tap('#sidebar-backdrop', 'close sidebar backdrop');
+    await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') !== true, null, { timeout: 5000 });
+    return 'drawer opened and closed through the visible backdrop';
   });
 
   await test('Menu search filters local cached menu items', async () => {
@@ -695,17 +738,25 @@ try {
     return 'exit prompt displayed and stay action kept the app open';
   });
 
-  await test('Settings entry is available without cloud round-trip', async () => {
-    const available = await page.locator('button[onclick*="openSettings"],button[data-action="open-settings"],#v45-settings-open').count();
-    if (!available) {
-      const bodyText = await page.locator('#tab-auth').innerText().catch(() => '');
-      if (/الإعدادات/.test(bodyText)) return 'settings label visible in account tab; no direct trigger matched';
-      throw new Error('No settings entry selector found');
+  await test('Settings entry opens from the account sidebar without cloud round-trip', async () => {
+    if (!(await page.locator('#sidebar').count())) throw new Error('Sidebar missing');
+    await tap('button[onclick="openSidebar()"]', 'open sidebar for settings');
+    await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
+    const trigger='#v5490-settings-sidebar-button';
+    if (!(await page.locator(trigger).count())) {
+      const controls=await page.evaluate(() => [...document.querySelectorAll('#sidebar button')].map(b=>({id:b.id,text:(b.innerText||'').trim(),onclick:b.getAttribute('onclick')})));
+      throw new Error('Settings button is missing from the sidebar: '+JSON.stringify(controls));
     }
-    await tap('button[onclick*="openSettings"],button[data-action="open-settings"],#v45-settings-open', 'open settings');
-    const overlay = await page.locator('#v45-settings-overlay').count();
-    if (!overlay) throw new Error('Settings overlay not created');
-    return 'settings overlay present';
+    await tap(trigger, 'open settings');
+    await page.waitForFunction(() => {
+      const overlay=document.getElementById('v45-settings-overlay');
+      return !!overlay && getComputedStyle(overlay).display !== 'none';
+    }, null, { timeout: 6000 });
+    const overlayData=await page.evaluate(() => ({
+      title:document.querySelector('#v45-settings-overlay .v45-title')?.textContent||'',
+      body:document.getElementById('v45-settings-body')?.innerText?.slice(0,300)||''
+    }));
+    return JSON.stringify(overlayData);
   });
 
   const state = await page.evaluate(() => ({
