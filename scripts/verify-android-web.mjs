@@ -186,3 +186,14 @@ console.log(JSON.stringify({
   imageFiles: imageFiles.length,
   identicalImageDuplicates: duplicatedImageBytes.length
 }, null, 2));
+
+// Release candidate checks for branding, customer controls, and shared settings.
+const releaseManifest = JSON.parse(await fs.readFile(path.join(WEB, 'manifest.webmanifest'), 'utf8'));
+if (!releaseManifest.icons?.some(icon => icon.src === 'icon-512.png' && icon.purpose === 'any')) {
+  throw new Error('PWA manifest must use the complete brand icon without forced maskable crop.');
+}
+await fs.access(path.join(WEB, '5e8a75377e913c03.png'));
+const releaseHtml = await fs.readFile(path.join(WEB, 'index.html'), 'utf8');
+for (const marker of ['5e8a75377e913c03.png','menu-search-submit','r7-order-delivery-fee-preview','aseel-shared-cloud-refresh-v57']) {
+  if (!releaseHtml.includes(marker)) throw new Error('Android web bundle is missing release feature: ' + marker);
+}
