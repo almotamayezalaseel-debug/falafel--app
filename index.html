@@ -5385,23 +5385,14 @@ function v24MergeMenuRows(rows){
  const remote=Array.isArray(rows)?rows:[];const used=new Set();
  let generatedId=Math.max(0,...appItems.map(x=>Number(x.id)||0))+1;
  const nextId=()=>generatedId++;
+ const preserveLocalMenu=window.AseelSharedCloudSyncV57?.getState?.().ownerMenuPending===true;
  const next=appItems.map(local=>{
   let r=null;
   if(local?.cloudId!==undefined&&local?.cloudId!==null){r=remote.find(x=>String(x.id)===String(local.cloudId)&&!used.has(String(x.id)))||null;}
   if(!r){const key=v24MenuNameKey(local?.name);if(key)r=remote.find(x=>!used.has(String(x.id))&&v24MenuNameKey(x?.name)===key)||null;}
   if(!r)return local; // Never mark a local-only record unavailable just because it is absent remotely.
   used.add(String(r.id));
-  const merged={...local,cloudId:String(r.id)};
-  const hasText=v=>v!==null&&v!==undefined&&String(v).trim()!=='';
-  if(!hasText(merged.name)&&hasText(r.name))merged.name=r.name;
-  if(!hasText(merged.description)&&hasText(r.description))merged.description=r.description;
-  if((merged.price===null||merged.price===undefined||merged.price==='')&&r.price!==null&&r.price!==undefined)merged.price=Number(r.price);
-  if((merged.baseCloudPrice===null||merged.baseCloudPrice===undefined)&&r.price!==null&&r.price!==undefined)merged.baseCloudPrice=Number(r.price);
-  if(!hasText(merged.category)&&hasText(r.category))merged.category=r.category;
-  if(!hasText(merged.img)&&hasText(r.image))merged.img=String(r.image).trim();
-  merged.cloudAvailable=r.available!==false;
-  if(r.available===false)merged.isUnavailable=true;
-  else if(r.available===true&&local.isUnavailable!==true)merged.isUnavailable=false;
+  const merged=window.AseelSharedCloudSyncV57?.mergeRemoteMenuItem?.(local,r,preserveLocalMenu)||{...local,cloudId:String(r.id)};
   return merged;
  });
  const existingNames=new Set(next.map(x=>v24MenuNameKey(x?.name)).filter(Boolean));
