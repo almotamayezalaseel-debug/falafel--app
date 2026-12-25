@@ -16,6 +16,8 @@ on:
       - 'capacitor.config.*'
       - 'scripts/prepare-android-web.mjs'
       - 'scripts/patch-android.mjs'
+      - 'scripts/test-android-ui.mjs'
+      - 'scripts/verify-android-web.mjs'
   workflow_dispatch:
 
 concurrency:
