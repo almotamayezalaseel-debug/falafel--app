@@ -95,7 +95,7 @@ if (!sourceHtml.includes('window.v546SyncProgressItem') || !sourceHtml.includes(
 if (!sourceHtml.includes('restaurant_prelaunch_open_released_v1') ||
     !sourceHtml.includes('KEYS.prelaunchReleased') ||
     !sourceHtml.includes('releasePrelaunchOpenLock()')) {
-  fail('The owner's explicit prelaunch-to-schedule decision is not synchronized to other devices.');
+  fail("The owner's explicit prelaunch-to-schedule decision is not synchronized to other devices.");
 }
 if (!sourceHtml.includes("update({available:false})") ||
     !sourceHtml.includes('removed menu item remains pending')) {
