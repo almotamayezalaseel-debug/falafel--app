@@ -386,7 +386,7 @@ async function touchCoordinates(cssX, cssY) {
     y:Math.round(webViewBounds.top + cssY * webViewBounds.height / viewport.height)
   };
 }
-async function tap(selector, label) {
+async function tap(selector, label, position = {x:0.5,y:0.5}) {
   const locator = page.locator(selector).first();
   if (!(await locator.count())) throw new Error('Missing control: ' + selector);
   await page.evaluate(({selector}) => {
@@ -396,8 +396,8 @@ async function tap(selector, label) {
   await page.waitForTimeout(180);
   const box = await locator.boundingBox();
   if (!box || box.width <= 0 || box.height <= 0) throw new Error('Control has no visible touch bounds: ' + selector);
-  const cssX = box.x + box.width / 2;
-  const cssY = box.y + box.height / 2;
+  const cssX = box.x + box.width * (position.x ?? 0.5);
+  const cssY = box.y + box.height * (position.y ?? 0.5);
   const snapshot = () => page.evaluate(() => {
     const chat=document.getElementById('tab-chat');
     return {
@@ -721,7 +721,7 @@ try {
   await test('Sidebar button opens and backdrop closes the drawer from home', async () => {
     await tap('button[onclick="openSidebar()"]', 'open sidebar');
     await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
-    await tap('#sidebar-backdrop', 'close sidebar backdrop');
+    await tap('#sidebar-backdrop', 'close sidebar backdrop', {x:0.05,y:0.5});
     await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') !== true, null, { timeout: 5000 });
     return 'drawer opened and closed through the visible backdrop';
   });
@@ -746,10 +746,15 @@ try {
     await page.waitForTimeout(300);
     const count = await page.locator('#menu-items-grid > *').count();
     if (!count) throw new Error('No local falafel results were rendered');
-    await search.evaluate(element=>element.blur());
-    await page.waitForTimeout(250);
+    await page.evaluate(()=>document.getElementById('menu-search-input')?.blur());
+    await page.waitForTimeout(300);
     const focus=await page.evaluate(()=>document.activeElement?.id||document.activeElement?.tagName||'');
     if(focus==='menu-search-input')throw new Error('Search field kept keyboard focus');
+    const inputMethod=adb(['shell','dumpsys','input_method']).slice(-12000);
+    if(/mInputShown=true|mShowRequested=true|isInputViewShown=true/i.test(inputMethod)) {
+      adb(['shell','input','keyevent','4']);
+      await page.waitForTimeout(350);
+    }
     return 'local search results=' + count + '; focus released';
   });
 
