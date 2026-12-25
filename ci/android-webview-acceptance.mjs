@@ -504,11 +504,21 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   const targetGeometryBefore=await page.evaluate(({x,y,selector})=>{
     const target=window.document.querySelector(selector),rect=target?.getBoundingClientRect(),element=window.document.elementFromPoint(x,y);
     const r=rect?{x:rect.x,y:rect.y,width:rect.width,height:rect.height,top:rect.top,right:rect.right,bottom:rect.bottom,left:rect.left}:null;
+    const ancestors=[];
+    let node=target;
+    for(let depth=0;node&&depth<9;depth++,node=node.parentElement){
+      const cs=getComputedStyle(node),ar=node.getBoundingClientRect();
+      ancestors.push({tag:node.tagName,id:node.id||'',className:String(node.className||'').slice(0,100),
+        rect:{x:ar.x,y:ar.y,width:ar.width,height:ar.height},position:cs.position,transform:cs.transform,
+        overflowY:cs.overflowY,scrollTop:node.scrollTop||0,scrollHeight:node.scrollHeight||0,clientHeight:node.clientHeight||0});
+    }
     return {rect:r,center:{x,y},viewport:{width:window.innerWidth,height:window.innerHeight,dpr:devicePixelRatio,
+      scrollY:window.scrollY,pageYOffset:window.pageYOffset,documentScrollTop:window.document.scrollingElement?.scrollTop||0,
+      bodyScrollTop:window.document.body?.scrollTop||0,htmlScrollTop:window.document.documentElement?.scrollTop||0,
       screen:{width:screen.width,height:screen.height},visual:window.visualViewport?{
         width:visualViewport.width,height:visualViewport.height,offsetTop:visualViewport.offsetTop,
         offsetLeft:visualViewport.offsetLeft,scale:visualViewport.scale}:null},
-      hitStack:window.document.elementsFromPoint(x,y).slice(0,6).map(el=>({tag:el.tagName,id:el.id,cls:String(el.className||'').slice(0,120)})),
+      ancestors,hitStack:window.document.elementsFromPoint(x,y).slice(0,6).map(el=>({tag:el.tagName,id:el.id,cls:String(el.className||'').slice(0,120)})),
       hit:element?.id||element?.getAttribute('aria-label')||element?.tagName||'none'};
   },{x:cssX,y:cssY,selector});
   const sidebarDebug = selector.includes('sidebar-backdrop') ? await page.evaluate(() => {
@@ -526,7 +536,13 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
       receivesTouch:!!(target&&element&&(target===element||target.contains(element)))
     };
   }, {x:cssX,y:cssY,selector});
-  if (!hit.receivesTouch) throw new Error('Touch target is obscured: '+JSON.stringify({hit,sidebarDebug,targetGeometryBefore}));
+  if (!hit.receivesTouch) {
+    if (selector==='#v5490-settings-sidebar-button') {
+      await screenshot(page,'settings-touch-failure-state.png').catch(()=>{});
+      report.settingsTouchFailure={hit,targetGeometryBefore,sidebarDebug};
+    }
+    throw new Error('Touch target is obscured: '+JSON.stringify({hit,sidebarDebug,targetGeometryBefore}));
+  }
   const point = await touchCoordinates(cssX,cssY);
   adb(['shell', 'input', 'tap', String(point.x), String(point.y)]);
   await page.waitForTimeout(350);
