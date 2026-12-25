@@ -192,19 +192,19 @@ console.log(JSON.stringify({
 }, null, 2));
 
 // Keep the complete Arabic/English brand logo inside Android's adaptive-icon safe zone.
-const adaptiveResDir = path.join(ROOT, 'android', 'app', 'src', 'main', 'res');
-const adaptiveDir = path.join(adaptiveResDir, 'mipmap-anydpi-v26');
-const drawableDir = path.join(adaptiveResDir, 'drawable');
-await fs.mkdir(adaptiveDir, { recursive: true });
-await fs.mkdir(drawableDir, { recursive: true });
+const aseelAdaptiveResDir = path.join(ROOT, 'android', 'app', 'src', 'main', 'res');
+const aseelAdaptiveDir = path.join(aseelAdaptiveResDir, 'mipmap-anydpi-v26');
+const aseelDrawableDir = path.join(aseelAdaptiveResDir, 'drawable');
+await fs.mkdir(aseelAdaptiveDir, { recursive: true });
+await fs.mkdir(aseelDrawableDir, { recursive: true });
 const insetDrawable = `<?xml version="1.0" encoding="utf-8"?>
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@mipmap/ic_launcher_foreground"
-    android:inset="10%" />`;
-await fs.writeFile(path.join(drawableDir, 'aseel_launcher_foreground_inset.xml'), insetDrawable, 'utf8');
+    android:inset="10dp" />`;
+await fs.writeFile(path.join(aseelDrawableDir, 'aseel_launcher_foreground_inset.xml'), insetDrawable, 'utf8');
 let adaptiveIconCount = 0;
 for (const iconName of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
-  const iconPath = path.join(adaptiveDir, iconName);
+  const iconPath = path.join(aseelAdaptiveDir, iconName);
   let xml = await fs.readFile(iconPath, 'utf8').catch(() => '');
   if (!xml) {
     xml = `<?xml version="1.0" encoding="utf-8"?>
@@ -213,7 +213,7 @@ for (const iconName of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
     <foreground android:drawable="@drawable/aseel_launcher_foreground_inset" />
 </adaptive-icon>`;
   } else if (!xml.includes('@drawable/aseel_launcher_foreground_inset')) {
-    const replaced = xml.replace(/(<foreground\\b[^>]*android:drawable=")[^"]+(")/,
+    const replaced = xml.replace(/(<foreground\b[^>]*android:drawable=")[^"]+(")/,
       '$1@drawable/aseel_launcher_foreground_inset$2');
     if (replaced === xml) throw new Error('Could not set the safe inset on ' + iconName);
     xml = replaced;
