@@ -10,13 +10,29 @@ const EXPECT_SAFE_ROUTER = process.env.ASEEL_EXPECT_SAFE_ROUTER === 'true';
 const EVIDENCE = path.resolve('ci-artifacts', LABEL);
 const report = { label: LABEL, apk: APK, tests: [], jsErrors: [], consoleErrors: [], longTasks: [], logcatFindings: [] };
 
+const ANDROID_SERIAL = process.env.ANDROID_SERIAL || 'emulator-5554';
 function adb(args, options = {}) {
-  return execFileSync('adb', args, {
+  return execFileSync('adb', ['-s', ANDROID_SERIAL, ...args], {
     encoding: options.encoding || 'utf8',
     stdio: options.stdio || 'pipe',
-    timeout: options.timeout || 20000,
+    timeout: options.timeout || 30000,
     maxBuffer: 16 * 1024 * 1024
   });
+}
+async function waitForAndroidDevice() {
+  try { execFileSync('adb', ['start-server'], { timeout:15000, stdio:'pipe' }); } catch (_) {}
+  await waitUntil(() => {
+    try {
+      const state = adb(['get-state'], {timeout:10000}).trim();
+      return state === 'device' ? state : null;
+    } catch (_) { return null; }
+  }, 90000, 'ADB emulator to reach device state');
+  await waitUntil(() => {
+    try {
+      const boot = adb(['shell','getprop','sys.boot_completed'], {timeout:10000}).trim();
+      return boot === '1' ? boot : null;
+    } catch (_) { return null; }
+  }, 90000, 'Android system boot to complete');
 }
 function record(name, ok, detail = '') {
   report.tests.push({ name, passed: !!ok, detail: String(detail || '') });
@@ -109,6 +125,13 @@ try {
   console.log('APK under test: ' + APK);
   console.log('Expected Android safe router: ' + EXPECT_SAFE_ROUTER);
 
+  await waitForAndroidDevice();
+  report.androidDevice = {
+    serial: ANDROID_SERIAL,
+    state: adb(['get-state']).trim(),
+    bootCompleted: adb(['shell','getprop','sys.boot_completed']).trim(),
+    webViewProvider: adb(['shell','dumpsys','webviewupdate']).split(/\r?\n/).filter(line=>/Current WebView package|versionName|package name|WebView package/i.test(line)).slice(0,12)
+  };
   adb(['install', '-r', APK], { timeout: 120000 });
   adb(['shell', 'pm', 'clear', APP_ID], { timeout: 20000 });
   adb(['shell', 'svc', 'wifi', 'disable']);
@@ -117,13 +140,24 @@ try {
   adb(['shell', 'monkey', '-p', APP_ID, '-c', 'android.intent.category.LAUNCHER', '1'], { timeout: 20000 });
 
   const pid = await waitUntil(() => {
-    const value = adb(['shell', 'pidof', APP_ID]).trim();
-    return value || null;
-  }, 20000, 'Android app process');
-  const unixSockets = adb(['shell', 'cat', '/proc/net/unix']);
-  const socketMatch = unixSockets.match(/(?:@|\/)webview_devtools_remote_\d+/);
-  if (!socketMatch) throw new Error('Android WebView debugging socket not found for PID ' + pid + '.');
-  const socketName = socketMatch[0].replace(/^[@/]/, '');
+    try {
+      const value = adb(['shell', 'pidof', APP_ID]).trim();
+      return value || null;
+    } catch (_) { return null; }
+  }, 30000, 'Android app process');
+  report.androidDevice.appPid = pid;
+  const socketName = await waitUntil(() => {
+    try {
+      const unixSockets = adb(['shell', 'cat', '/proc/net/unix'], {timeout:12000});
+      const matches = [...unixSockets.matchAll(/(?:@|\/)webview_devtools_remote_(\d+)/g)].map(match=>({
+        name:'webview_devtools_remote_'+match[1], pid:match[1]
+      }));
+      const appPids = pid.split(/\s+/);
+      const exact = matches.find(match => appPids.includes(match.pid));
+      return (exact || matches[0])?.name || null;
+    } catch (_) { return null; }
+  }, 60000, 'Android WebView remote debugging socket');
+  report.androidDevice.webViewSocket = socketName;
   adb(['forward', 'tcp:9222', 'localabstract:' + socketName]);
   devtoolsPortForwarded = true;
 
@@ -373,8 +407,16 @@ try {
     try { adb(['forward', '--remove', 'tcp:9222']); } catch (_) {}
   }
   try {
-    report.process = adb(['shell', 'pidof', APP_ID]).trim();
-  } catch (_) { report.process = 'not-running'; }
+    report.process = adb(['shell', 'pidof', APP_ID], {timeout:15000}).trim();
+  } catch (error) { report.process = 'not-readable: '+String(error); }
+  try {
+    report.androidDiagnostics = {
+      devices: execFileSync('adb',['devices','-l'],{encoding:'utf8',timeout:15000}),
+      unixSockets: adb(['shell','cat','/proc/net/unix'],{timeout:15000}).split(/\r?\n/).filter(line=>/webview|devtools/i.test(line)).slice(-60),
+      processes: adb(['shell','ps','-A'],{timeout:15000}).split(/\r?\n/).filter(line=>/com\.almotamayezalaseel|webview/i.test(line)).slice(-40),
+      activities: adb(['shell','dumpsys','activity','activities'],{timeout:20000}).split(/\r?\n/).filter(line=>/ResumedActivity|mResumedActivity|topResumedActivity|com\.almotamayezalaseel/i.test(line)).slice(-30)
+    };
+  } catch (error) { report.androidDiagnosticsError = String(error); }
   try {
     const logcat = adb(['logcat', '-d', '-v', 'threadtime'], { timeout: 30000 });
     await fs.writeFile(path.join(EVIDENCE, 'logcat.txt'), logcat);
