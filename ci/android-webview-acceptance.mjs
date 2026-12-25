@@ -196,8 +196,7 @@ try {
 
   if (boot.policyVisible) {
     await test('Privacy checkbox and continue respond to actual WebView touch', async () => {
-      const checkbox = page.locator('#policy-consent-check-v21');
-      await checkbox.tap({ timeout: 6000 });
+      await tap('#policy-consent-check-v21', 'privacy checkbox');
       await page.waitForFunction(() => document.getElementById('policy-consent-check-v21')?.checked === true, null, { timeout: 4000 });
       await tap('#policy-accept-v21', 'privacy consent');
       await page.waitForFunction(() => document.getElementById('tab-home')?.classList.contains('active') === true &&
@@ -338,7 +337,7 @@ try {
       if (/الإعدادات/.test(bodyText)) return 'settings label visible in account tab; no direct trigger matched';
       throw new Error('No settings entry selector found');
     }
-    await page.locator('button[onclick*="openSettings"],button[data-action="open-settings"],#v45-settings-open').first().tap({ timeout: 5000 });
+    await tap('button[onclick*="openSettings"],button[data-action="open-settings"],#v45-settings-open', 'open settings');
     const overlay = await page.locator('#v45-settings-overlay').count();
     if (!overlay) throw new Error('Settings overlay not created');
     return 'settings overlay present';
