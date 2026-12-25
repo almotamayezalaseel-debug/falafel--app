@@ -300,6 +300,27 @@ async function test(name, action) {
     return true;
   } catch (error) {
     record(name, false, error && error.stack ? error.stack : String(error));
+    // Keep the suite independent: a failed customizer assertion must not leave
+    // its modal covering later physical taps and cascading into false failures.
+    try {
+      if (page && !page.isClosed()) {
+        const recovered = await page.evaluate(() => {
+          const modal = document.getElementById('v22-item-modal');
+          if (!modal || modal.classList.contains('hidden')) return false;
+          if (typeof window.v22CloseCustomizer === 'function') window.v22CloseCustomizer();
+          else modal.classList.add('hidden');
+          return true;
+        });
+        if (recovered) {
+          report.recoveryActions ||= [];
+          report.recoveryActions.push({ afterTest:name, action:'closed lingering item customizer after recorded failure' });
+          await page.waitForTimeout(180);
+        }
+      }
+    } catch (recoveryError) {
+      report.recoveryErrors ||= [];
+      report.recoveryErrors.push({ afterTest:name, error:String(recoveryError) });
+    }
     return false;
   }
 }
@@ -1099,7 +1120,7 @@ try {
         rect:r?{x:r.x,y:r.y,width:r.width,height:r.height}:null,
         viewport:{width:innerWidth,height:innerHeight}};
     });
-    if(!modalState.exists||modalState.hidden||modalState.display==='none'||!modalState.rect||modalState.rect.width<innerWidth*.8||modalState.rect.height<innerHeight*.8)
+    if(!modalState.exists||modalState.hidden||modalState.display==='none'||!modalState.rect||modalState.rect.width<modalState.viewport.width*.8||modalState.rect.height<modalState.viewport.height*.8)
       throw new Error('Item customizer overlay is not covering the native WebView viewport: '+JSON.stringify(modalState));
     await screenshot(page, '05-item-customizer.png');
     await tap('#v22-item-modal .v56-customizer-heading button[onclick="v22CloseCustomizer()"]','close customizer before navigation and scroll tests');
@@ -1130,7 +1151,7 @@ try {
       }
       const atTop=await page.evaluate(()=>Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0)<=8);
       if(!atTop)throw new Error('Physical downward swipes did not return '+tab+' to the top of the page');
-      if(document.documentElement.classList.contains('aseel-chrome-hidden'))throw new Error('Chrome bars remained hidden at the top of '+tab);
+      const chromeStillHidden=await page.evaluate(()=>document.documentElement.classList.contains('aseel-chrome-hidden'));\n      if(chromeStillHidden)throw new Error('Chrome bars remained hidden at the top of '+tab);
     }
     return 'home and menu both hide on upward scroll and restore on downward scroll';
   });
@@ -1324,6 +1345,34 @@ try {
   } catch (error) {
     report.logcatError = String(error);
   }
+  const failedTests = report.tests.filter(test => !test.passed);
+  const classifyFailure = test => {
+    const detail = String(test.detail || '');
+    if (/ReferenceError: (?:innerWidth|document) is not defined|android-webview-acceptance\.mjs:\d+/.test(detail) && /ReferenceError/.test(detail))
+      return 'الفاحص';
+    if (/hit.*v22-item-modal|v22-item-modal.*hit|lingering item customizer/i.test(detail))
+      return 'تسلسل الاختبار/تنظيف الحالة';
+    if (/nativeWebView|mappingScale|androidX|androidY|touch mapping|coordinate/i.test(detail))
+      return 'الإحداثيات/تحويل اللمس';
+    if (/no visible touch bounds|Control has no visible touch bounds/.test(detail))
+      return 'واجهة التطبيق أو حالة عرض العنصر (يلزم فحص DOM والصورة)';
+    return 'التطبيق أو البيئة (بحاجة لمراجعة الدليل التفصيلي)';
+  };
+  report.summary = {
+    total:report.tests.length,
+    passed:report.tests.filter(test=>test.passed).length,
+    failed:failedTests.length,
+    failures:failedTests.map(test=>({name:test.name,category:classifyFailure(test),detail:test.detail})),
+    recoveredBetweenTests:report.recoveryActions||[],
+    harnessErrors:report.jsErrors||[],
+    consoleErrors:report.consoleErrors||[],
+    coordinateEvidence:report.touchBoundsDebug ? {
+      source:report.touchBoundsDebug.boundsSource,
+      nativeWebViewBounds:report.touchBoundsDebug.nativeWebViewBounds||null,
+      mappingScaleX:report.touchBoundsDebug.mappingScaleX,
+      mappingScaleY:report.touchBoundsDebug.mappingScaleY
+    } : null
+  };
   await fs.writeFile(path.join(EVIDENCE, 'android-webview-report.json'), JSON.stringify(report, null, 2));
   console.log('Acceptance report: ' + path.join(EVIDENCE, 'android-webview-report.json'));
 }
