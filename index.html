@@ -10661,26 +10661,24 @@ const LS={config:'alaseel_v47_hours_config',mode:'alaseel_v47_hours_mode',status
 const KEYS={config:'restaurant_hours_config',mode:'restaurant_hours_mode',status:'restaurant_status',sync:'restaurant_sync_mode',trial:'restaurant_trial_mode',override:'restaurant_trial_manual_override',ownerOverride:'restaurant_status_owner_override_v55_4'};
 const DAYS=[['Sat','السبت'],['Sun','الأحد'],['Mon','الاثنين'],['Tue','الثلاثاء'],['Wed','الأربعاء'],['Thu','الخميس'],['Fri','الجمعة']];
 const DEFAULT={openTime:'09:00',closeTime:'22:00',days:['Sat','Sun','Mon','Tue','Wed','Thu','Fri'],dailyHours:{}};
-let config=read(LS.config,DEFAULT),mode=read(LS.mode,'manual'),manualOpen=read(LS.status,'always_open')==='open'||read(LS.status,'always_open')==='always_open',storeStatus=String(read(LS.status,'always_open')||'always_open'),syncMode='active',trialMode=read(LS.trial,true)!==false,trialManualOverride=read(LS.override,false)===true,cloudReady=false,dirty=read(LS.pending,false)===true;
+let config=read(LS.config,DEFAULT),mode=read(LS.mode,'auto')==='manual'?'manual':'auto',manualOpen=false,storeStatus=String(read(LS.status,'auto')||'auto'),syncMode='active',trialMode=false,trialManualOverride=false,cloudReady=false,dirty=read(LS.pending,false)===true;
 function markHoursDirty(){dirty=true;write(LS.pending,true);}
 let lastOpen=null,ownerPanelTimer=null;
 function read(k,fallback){try{const v=localStorage.getItem(k);if(v===null)return fallback;try{return JSON.parse(v);}catch(_){return v;}}catch(_){return fallback;}}
 function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(_){return false;}}
 try{
- const marker='alaseel_v54_7_trial_migrated';
+ const marker='alaseel_v56_schedule_default_migrated';
  if(!localStorage.getItem(marker)){
-  // Release 54.6 wrote "open" and then "closed" in two migrations. Treat that legacy value as stale.
-  trialMode=true;storeStatus='always_open';manualOpen=true;mode='manual';syncMode='active';
-  write(LS.status,'always_open');write(LS.mode,'manual');write(LS.trial,true);write('alaseel_v56_sync_mode','active');
+  const explicitOwnerChoice=read('alaseel_v55_4_store_owner_override',false)===true;
+  const previousStatus=String(read(LS.status,'')||'').toLowerCase();
+  if(!explicitOwnerChoice||previousStatus==='always_open'||previousStatus==='open'){
+   storeStatus='auto';mode='auto';manualOpen=false;trialMode=false;trialManualOverride=false;
+   write(LS.status,'auto');write(LS.mode,'auto');write(LS.trial,false);write(LS.override,false);
+  }
+  write('alaseel_v55_4_store_owner_override',true);
   localStorage.setItem(marker,'1');
- }else if(read(LS.trial,null)===null){trialMode=true;write(LS.trial,true);}
-}catch(_){}
-try{
- const freshOpenMarker='alaseel_v55_4_open_default_migrated';
- if(!localStorage.getItem(freshOpenMarker)){
-  storeStatus='always_open';manualOpen=true;mode='manual';trialMode=true;trialManualOverride=false;
-  write(LS.status,'always_open');write(LS.mode,'manual');write(LS.trial,true);write(LS.override,false);write('alaseel_v55_4_store_owner_override',false);
-  localStorage.setItem(freshOpenMarker,'1');
+ }else if(['always_open','open'].includes(String(storeStatus).toLowerCase())){
+  storeStatus='auto';mode='auto';manualOpen=false;write(LS.status,'auto');write(LS.mode,'auto');
  }
 }catch(_){}
 function token(){try{return window.v21OwnerIsVerified?.()&&window.v21OwnerToken?.()?window.v21OwnerToken():null;}catch(_){return null;}}
@@ -10692,9 +10690,9 @@ function fmtTimeParts(date=new Date()){
 function toMinutes(s){const m=/^(\d{2}):(\d{2})$/.exec(String(s||''));return m?Number(m[1])*60+Number(m[2]):-1;}
 function format12(s){const m=/^(\d{2}):(\d{2})$/.exec(String(s||''));if(!m)return 'غير محدد';const h=Number(m[1]),hour=(h%12)||12;return `${hour}:${m[2]} ${h<12?'صباحاً':'مساءً'}`;}
 function calcOpen(){
- if(storeStatus==='always_open'||storeStatus==='open')return true;
+ if(['always_open','open'].includes(String(storeStatus).toLowerCase())){storeStatus='auto';mode='auto';manualOpen=false;write(LS.status,'auto');write(LS.mode,'auto');}
  if(['closed','maintenance','paused_additions'].includes(storeStatus))return false;
- if(storeStatus!=='auto'&&mode==='manual')return !!manualOpen;
+ if(storeStatus!=='auto'&&mode==='manual')return false;
  if(!config||typeof config!=='object')return false;
  const p=fmtTimeParts();
  const dayConfig=config?.dailyHours&&typeof config.dailyHours==='object'?config.dailyHours[p.day]:null;
@@ -10711,7 +10709,7 @@ window.v47YemenDate=yemenDate;
 window.v47IsServiceAvailable=()=>calcOpen();
 function paint(){
  const open=calcOpen();lastOpen=open;
- const labels={always_open:'🟢 الخدمة متاحة دائماً',auto:open?'🟢 الخدمة متاحة حسب الجدول':'🔴 الخدمة غير متاحة حسب الجدول',closed:'🔴 الخدمة غير متاحة',maintenance:'🛠️ الخدمة متوقفة للصيانة',paused_additions:'⏸️ استقبال الطلبات متوقف حالياً',open:'🟢 الخدمة متاحة',};
+ const labels={auto:open?'🟢 الخدمة متاحة حسب الجدول':'🔴 الخدمة غير متاحة حسب الجدول',closed:'🔴 الخدمة مغلقة',maintenance:'🛠️ الخدمة متوقفة للصيانة',paused_additions:'⏸️ استقبال الطلبات متوقف حالياً'};
  const banner=document.getElementById('v40-restaurant-status');
  if(banner){banner.classList.toggle('is-open',open);banner.classList.toggle('is-closed',!open);banner.textContent=labels[storeStatus]|| (open?'🟢 الخدمة متاحة الآن':'🔴 الخدمة غير متاحة حالياً');banner.title=storeStatus==='auto'?'حالة الخدمة حسب الجدول بتوقيت اليمن':'حالة الخدمة حسب اختيار الإدارة';}
  const old=document.getElementById('v40-owner-toggle');if(old){old.classList.toggle('is-closed',!open);old.textContent=open?'الخدمة متاحة الآن':'الخدمة غير متاحة';old.style.display='none';}
@@ -10729,23 +10727,19 @@ async function cloudRead(){
   const rows=await r.json();if(!Array.isArray(rows))return;
   for(const row of rows){
    if(row.key===KEYS.config){let v=row.value;try{if(typeof v==='string')v=JSON.parse(v);}catch(_){}if(v&&typeof v==='object'&&Array.isArray(v.days)&&typeof v.openTime==='string'&&typeof v.closeTime==='string'){config=v;write(LS.config,config);}}
-   if(row.key===KEYS.mode){mode=String(row.value||'manual')==='manual'?'manual':'auto';write(LS.mode,mode);}
-   if(row.key===KEYS.status){storeStatus=String(row.value||'maintenance').toLowerCase();if(!['open','closed','always_open','auto','maintenance','paused_additions'].includes(storeStatus))storeStatus='maintenance';manualOpen=['open','always_open','true','1'].includes(storeStatus);write(LS.status,storeStatus);}
+   if(row.key===KEYS.mode){mode=String(row.value||'auto')==='manual'?'manual':'auto';write(LS.mode,mode);}
+   if(row.key===KEYS.status){
+    const raw=String(row.value||'auto').toLowerCase();
+    storeStatus=['closed','maintenance','paused_additions'].includes(raw)?raw:'auto';
+    manualOpen=false;write(LS.status,storeStatus);
+   }
    if(row.key===KEYS.sync){syncMode='active';write('alaseel_v56_sync_mode','active');}
-   if(row.key===KEYS.trial){trialMode=['true','1','yes'].includes(String(row.value??'').toLowerCase());write(LS.trial,trialMode);}
-   if(row.key===KEYS.override){trialManualOverride=['true','1','yes'].includes(String(row.value??'').toLowerCase());write(LS.override,trialManualOverride);}
   }
-  // Old restaurant_status values are ignored during the requested open trial.
-  // Only an explicit owner save in this release may override the always-open default.
-  const ownerOverrideMarker=rows.find(row=>row?.key===KEYS.ownerOverride);
-  const ownerHasExplicitOverride=String(ownerOverrideMarker?.value??'').toLowerCase()==='true';
-  const trialMarker=rows.find(row=>row?.key===KEYS.trial);
-  const overrideMarker=rows.find(row=>row?.key===KEYS.override);
-  if(!ownerHasExplicitOverride){
-   trialMode=true;trialManualOverride=false;mode='manual';storeStatus='always_open';manualOpen=true;
-   write(LS.trial,true);write(LS.override,false);write(LS.mode,'manual');write(LS.status,'always_open');write('alaseel_v55_4_store_owner_override',false);
-  }else if(!trialMarker){trialMode=false;trialManualOverride=false;write(LS.trial,false);write(LS.override,false);const explicitCloudStatus=rows.find(row=>row?.key===KEYS.status);if(!explicitCloudStatus){storeStatus='always_open';manualOpen=true;mode='manual';write(LS.status,'always_open');write(LS.mode,'manual');}else{manualOpen=['open','always_open','true','1'].includes(String(explicitCloudStatus.value||'').toLowerCase());}}
-  else if(trialMode){mode='manual';write(LS.mode,'manual');if(!overrideMarker||!trialManualOverride){trialManualOverride=false;storeStatus='always_open';manualOpen=true;write(LS.override,false);write(LS.status,'always_open');}}
+  // Legacy trial flags and "always_open" cloud values must never bypass the saved schedule.
+  mode=storeStatus==='auto'?'auto':'manual';
+  trialMode=false;trialManualOverride=false;manualOpen=false;
+  write(LS.mode,mode);write(LS.status,storeStatus);write(LS.trial,false);write(LS.override,false);
+  write('alaseel_v55_4_store_owner_override',true);
   cloudReady=true;paint();renderOwnerPanel();
  }catch(e){cloudReady=false;console.warn('V47 store settings remain local until app_settings read policy is enabled.',e?.message||e);}
 }
@@ -10773,10 +10767,11 @@ function makePanel(){
  const host=document.getElementById('tab-owner-dashboard');if(!host)return null;
  let panel=document.getElementById('v47-hours-panel');if(panel)return panel;
  panel=document.createElement('section');panel.id='v47-hours-panel';panel.dir='rtl';panel.style.cssText='margin:12px 0;padding:15px;border:1px solid rgba(212,175,55,.65);border-radius:16px;background:linear-gradient(145deg,#111827,#090d16);color:#f8fafc;box-shadow:0 8px 24px #0005';
- panel.innerHTML=`<h3 style="margin:0 0 7px;color:#f5d76e;font-size:16px;font-weight:1000">🕒 حالة التشغيل والجدول</h3><p style="color:#fde68a;font-size:11px;line-height:1.8">الوضع الافتراضي: الخدمة متاحة دائماً. يستطيع المالك اختيار عدم الإتاحة أو الصيانة أو جدول ساعات التشغيل، وعند حفظ الجدول تتبدل الحالة تلقائياً.</p>
+ panel.innerHTML=`<h3 style="margin:0 0 7px;color:#f5d76e;font-size:16px;font-weight:1000">🕒 حالة التشغيل والجدول</h3><p style="color:#fde68a;font-size:11px;line-height:1.8">الوضع الافتراضي: يعمل حسب جدول الدوام 09:00–22:00 بتوقيت صنعاء. عند انتهاء الوقت يتوقف استقبال الطلبات تلقائياً، ويمكن للمالك إغلاق الخدمة يدوياً.</p>
  <p id="v47-hours-status" style="font-size:12px;line-height:1.9;color:#cbd5e1;margin:0 0 10px">حالة التشغيل تحت تحكم المالك.</p>
  <label style="display:block;font-size:12px;color:#f5d76e;font-weight:900;margin:8px 0 5px">حالة التشغيل</label>
- <select id="v56-store-status" style="width:100%;padding:12px;border:1px solid #475569;border-radius:10px;background:#080e18;color:#fff;font-weight:800"><option value="always_open">متاحة دائماً</option><option value="auto">حسب الجدول (09:00–22:00)</option><option value="closed">غير متاحة</option><option value="maintenance">صيانة</option><option value="paused_additions">إيقاف استقبال الإضافات والطلبات</option></select>
+ <select id="v56-store-status" style="width:100%;padding:12px;border:1px solid #475569;border-radius:10px;background:#080e18;color:#fff;font-weight:800"><option value="auto">تلقائي حسب جدول الدوام</option><option value="closed">مغلق يدوياً</option><option value="maintenance">صيانة</option><option value="paused_additions">إيقاف استقبال الإضافات والطلبات</option></select>
+ <button type="button" id="v47-enable-auto-hours" style="width:100%;margin-top:8px;background:#166534;color:#fff;border:1px solid #4ade80;border-radius:10px;padding:11px;font-weight:1000">تفعيل الدوام التلقائي حسب الجدول</button>
  <div id="v56-hours-config" style="display:grid;gap:10px;margin-top:12px">
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label style="font-size:11px;color:#cbd5e1">وقت الفتح<input id="v47-open-time" type="time" value="09:00" style="display:block;width:100%;margin-top:5px;padding:10px;border-radius:9px;background:#050b15;border:1px solid #475569;color:white"></label><label style="font-size:11px;color:#cbd5e1">وقت الإغلاق<input id="v47-close-time" type="time" value="22:00" style="display:block;width:100%;margin-top:5px;padding:10px;border-radius:9px;background:#050b15;border:1px solid #475569;color:white"></label></div>
   <div><b style="font-size:12px;color:#f5d76e">جدول كل يوم (يمكن تخصيص وقت مختلف لكل يوم)</b><div id="v47-days" style="display:grid;gap:7px;margin-top:7px">${DAYS.map(([id,label])=>`<div data-v47-day-row="${id}" style="display:grid;grid-template-columns:74px 1fr 1fr;align-items:center;gap:6px;padding:7px;border-radius:8px;background:#111c2d"><label style="display:flex;align-items:center;gap:5px;font-size:11px"><input type="checkbox" value="${id}" data-v47-day style="accent-color:#d4af37;width:17px;height:17px">${label}</label><label style="font-size:10px;color:#cbd5e1">من<input type="time" id="v47-day-open-${id}" value="09:00" style="display:block;width:100%;margin-top:3px;padding:7px;border-radius:7px;background:#050b15;border:1px solid #475569;color:white"></label><label style="font-size:10px;color:#cbd5e1">إلى<input type="time" id="v47-day-close-${id}" value="22:00" style="display:block;width:100%;margin-top:3px;padding:7px;border-radius:7px;background:#050b15;border:1px solid #475569;color:white"></label></div>`).join('')}</div><p style="font-size:10px;color:#94a3b8;margin-top:6px">يعرض النظام أوقات العمل للزبائن بصيغة صباحاً/مساءً حسب توقيت صنعاء.</p></div>
@@ -10804,7 +10799,8 @@ function renderOwnerPanel(){
  const p=makePanel();if(!p)return;
  const allowed=isOwner();p.style.display=allowed?'block':'none';if(!allowed)return;
  const statusSelect=p.querySelector('#v56-store-status'),wrap=p.querySelector('#v56-hours-config');
- if(statusSelect)statusSelect.value=storeStatus==='open'?'always_open':storeStatus;
+ if(['always_open','open'].includes(storeStatus)){storeStatus='auto';mode='auto';manualOpen=false;}
+ if(statusSelect)statusSelect.value=['auto','closed','maintenance','paused_additions'].includes(storeStatus)?storeStatus:'auto';
  
  if(wrap)wrap.style.display=storeStatus==='auto'?'grid':'none';
  const op=p.querySelector('#v47-open-time'),cl=p.querySelector('#v47-close-time');if(op)op.value=config?.openTime||DEFAULT.openTime;if(cl)cl.value=config?.closeTime||DEFAULT.closeTime;
@@ -10824,13 +10820,21 @@ function renderOwnerPanel(){
 }
 function setResult(s){const el=document.getElementById('v47-hours-result');if(el)el.textContent=s;}
 async function handlePanelChange(e){
- if(e.target?.id==='v56-store-status'){const next=String(e.target.value||'maintenance');if(!['always_open','auto','closed','maintenance','paused_additions'].includes(next))e.target.value=storeStatus;setResult('اختر الحالة ثم اضغط «حفظ حالة التشغيل ومزامنتها».');}
+ if(e.target?.id==='v56-store-status'){const next=String(e.target.value||'auto');if(!['auto','closed','maintenance','paused_additions'].includes(next))e.target.value='auto';setResult(next==='auto'?'سيُحدد فتح وإغلاق الطلبات آلياً من جدول الدوام.':'اختر الحالة ثم اضغط «حفظ حالة التشغيل ومزامنتها».');}
  if(e.target?.id==='v47-ramadan-start-time'){const el=document.getElementById('v47-ramadan-start-label');if(el)el.textContent=format12(e.target.value);}
  if(e.target?.id==='v47-ramadan-end-time'){const el=document.getElementById('v47-ramadan-end-label');if(el)el.textContent=e.target.value?format12(e.target.value):'حدده أنت';}
  if(e.target?.id==='v47-ramadan-iftar-time'){setResult('سيبدأ عرض منيو ما بعد المغرب عند '+format12(e.target.value)+'.');}
 }
 async function handlePanelClick(e){
  const id=e.target?.id;if(!id)return;if(!isOwner()){alert('هذا الإعداد متاح للإدارة فقط.');return;}
+ if(id==='v47-enable-auto-hours'){
+  const nextConfig=config&&typeof config==='object'?config:DEFAULT;
+  storeStatus='auto';mode='auto';manualOpen=false;trialMode=false;trialManualOverride=false;config=nextConfig;
+  write(LS.config,config);write(LS.status,'auto');write(LS.mode,'auto');write(LS.trial,false);write(LS.override,false);write('alaseel_v55_4_store_owner_override',true);
+  markHoursDirty();paint();renderOwnerPanel();
+  try{await cloudUpsert([{key:KEYS.config,value:JSON.stringify(config)},{key:KEYS.mode,value:'auto'},{key:KEYS.status,value:'auto'},{key:KEYS.trial,value:'false'},{key:KEYS.override,value:'false'},{key:KEYS.ownerOverride,value:'true'}]);cloudReady=true;dirty=false;write(LS.pending,false);setResult('تم تفعيل الدوام التلقائي وحفظ جدول 09:00–22:00 ومزامنته مع الأجهزة.');}
+  catch(err){setResult('تم تفعيل الجدول محلياً، لكن لم تتأكد مزامنته: '+err.message);}
+ }
  if(id==='v47-save-hours'){
   const dayRows=[...document.querySelectorAll('[data-v47-day]')];const days=dayRows.filter(x=>x.checked).map(x=>x.value);const dailyHours={};
   for(const day of dayRows.filter(x=>x.checked)){const openTime=document.getElementById('v47-day-open-'+day.value)?.value||'',closeTime=document.getElementById('v47-day-close-'+day.value)?.value||'';if(toMinutes(openTime)<0||toMinutes(closeTime)<=toMinutes(openTime)){setResult('راجع وقت الفتح والإغلاق ليوم '+day.value+'؛ يجب أن يكون الإغلاق بعد الفتح في اليوم نفسه.');return;}dailyHours[day.value]={enabled:true,openTime,closeTime};}
@@ -10841,8 +10845,8 @@ async function handlePanelClick(e){
   catch(err){setResult('حُفظ الجدول على هذا الجهاز، لكن لم تتأكد المزامنة: '+err.message);}
  }
  if(id==='v56-save-store-status'){
-  const next=String($('v56-store-status')?.value||'maintenance');if(!['always_open','auto','closed','maintenance','paused_additions'].includes(next)){setResult('حالة التشغيل غير صالحة.');return;}
-  storeStatus=next;mode=next==='auto'?'auto':'manual';if(next==='auto'){trialMode=false;trialManualOverride=false;}else if(trialMode){trialManualOverride=true;}manualOpen=next==='always_open';write(LS.mode,mode);write(LS.status,storeStatus);write(LS.trial,trialMode);write(LS.override,trialManualOverride);write('alaseel_v55_4_store_owner_override',true);markHoursDirty();paint();renderOwnerPanel();
+  const next=String($('v56-store-status')?.value||'maintenance');if(!['auto','closed','maintenance','paused_additions'].includes(next)){setResult('حالة التشغيل غير صالحة.');return;}
+  storeStatus=next;mode=next==='auto'?'auto':'manual';trialMode=false;trialManualOverride=false;manualOpen=false;write(LS.mode,mode);write(LS.status,storeStatus);write(LS.trial,trialMode);write(LS.override,trialManualOverride);write('alaseel_v55_4_store_owner_override',true);markHoursDirty();paint();renderOwnerPanel();
   try{await cloudUpsert([{key:KEYS.mode,value:mode},{key:KEYS.status,value:storeStatus},{key:KEYS.trial,value:String(trialMode)},{key:KEYS.override,value:String(trialManualOverride)},{key:KEYS.ownerOverride,value:'true'}]);cloudReady=true;dirty=false;write(LS.pending,false);setResult('تم حفظ حالة التشغيل ومزامنتها مع الأجهزة.');}
   catch(err){setResult('تم حفظ الحالة على هذا الجهاز فقط. تعذر تأكيد المزامنة: '+err.message);}
  }
@@ -10880,7 +10884,7 @@ async function flushPendingHours(){
  dirty=false;write(LS.pending,false);cloudReady=true;paint();renderOwnerPanel();setResult('تمت مزامنة ساعات التشغيل وحالتها مع السحابة والتأكد من قراءة القيم المحفوظة.');return true;
 }
 window.v47FlushPendingHours=flushPendingHours;
-window.v47ApplySharedSettings=()=>{config=read(LS.config,DEFAULT);mode=read(LS.mode,'manual')==='manual'?'manual':'auto';storeStatus=String(read(LS.status,'maintenance')||'maintenance');syncMode='active';write('alaseel_v56_sync_mode','active');trialMode=read(LS.trial,true)!==false;trialManualOverride=read(LS.override,false)===true;manualOpen=storeStatus==='always_open'||storeStatus==='open';if(read('alaseel_v55_4_store_owner_override',false)!==true){storeStatus='always_open';mode='manual';manualOpen=true;write(LS.status,'always_open');write(LS.mode,'manual');}paint();renderOwnerPanel();return true;};
+window.v47ApplySharedSettings=()=>{config=read(LS.config,DEFAULT);storeStatus=String(read(LS.status,'auto')||'auto');if(['always_open','open'].includes(storeStatus))storeStatus='auto';if(!['auto','closed','maintenance','paused_additions'].includes(storeStatus))storeStatus='auto';mode=storeStatus==='auto'?'auto':'manual';syncMode='active';write('alaseel_v56_sync_mode','active');trialMode=false;trialManualOverride=false;manualOpen=false;write(LS.status,storeStatus);write(LS.mode,mode);write(LS.trial,false);write(LS.override,false);write('alaseel_v55_4_store_owner_override',true);paint();renderOwnerPanel();return true;};
 // A content-sync pause must never disable order delivery or status notifications.
 window.v47SyncPaused=()=>false;
 function blockClosedCheckout(){
