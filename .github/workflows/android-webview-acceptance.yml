@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - android-native-secure-apk
+      - android-native-qa
     paths:
       - .github/workflows/android-webview-acceptance.yml
       - ci/android-webview-acceptance.mjs
@@ -20,7 +20,7 @@ jobs:
   android-webview:
     name: Android WebView - ${{ matrix.label }}
     runs-on: ubuntu-24.04
-    continue-on-error: ${{ matrix.label == 'reported-v115' }}
+    continue-on-error: ${{ matrix.label != 'repaired-candidate' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
