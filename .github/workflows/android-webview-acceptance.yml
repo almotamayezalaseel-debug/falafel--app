@@ -38,7 +38,7 @@ jobs:
         include:
           - label: android-8-api26
             api_level: 26
-            system_image_target: ${{ matrix.system_image_target }}
+            system_image_target: google_apis
             version_code: 160
             expect_safe_router: 'true'
             expect_auto_hours: 'true'
