@@ -40,7 +40,12 @@
   const queue=read(QUEUE_KEY,{});
   if(queue?.almutamayiz_items_v16)return {pending:true,known:true,reason:'offline-menu-queue'};
   const baseline=read(BASELINE_KEY,null);
-  if(!baseline||typeof baseline!=='object'||Array.isArray(baseline))return {pending:true,known:false,reason:'baseline-missing'};
+  // A first owner session has no baseline yet; without a queued menu write,
+  // allow the authoritative cloud snapshot to load and establish that baseline.
+  if(!baseline||typeof baseline!=='object'||Array.isArray(baseline)){
+   const queued=!!queue?.almutamayiz_items_v16;
+   return {pending:queued,known:!queued,reason:queued?'offline-menu-queue':'baseline-initialize'};
+  }
   const items=Array.isArray(root.appItems)?root.appItems:[];
   const ids=new Set(items.map(item=>String(item.id)));
   for(const item of items){
