@@ -138,6 +138,13 @@ try {
   adb(['shell', 'svc', 'data', 'disable']);
   adb(['shell', 'am', 'force-stop', APP_ID]);
   adb(['shell', 'monkey', '-p', APP_ID, '-c', 'android.intent.category.LAUNCHER', '1'], { timeout: 20000 });
+  try {
+    adb(['shell','sh','-c','screenrecord --size 720x1560 --bit-rate 1600000 --time-limit 180 /sdcard/aseel-android-webview-acceptance.mp4 >/dev/null 2>&1 &'], {timeout:10000});
+    report.videoRecordingStarted = true;
+  } catch (error) {
+    report.videoRecordingStarted = false;
+    report.videoRecordingWarning = String(error);
+  }
 
   const pid = await waitUntil(() => {
     try {
@@ -442,6 +449,14 @@ try {
   try {
     if (browser) await browser.close();
   } catch (_) {}
+  try {
+    adb(['shell','sh','-c','pkill -INT screenrecord >/dev/null 2>&1 || true'], {timeout:10000});
+    await new Promise(resolve=>setTimeout(resolve,1800));
+    adb(['pull','/sdcard/aseel-android-webview-acceptance.mp4',path.join(EVIDENCE,'android-webview-interaction.mp4')],{timeout:30000});
+    report.videoFile = 'android-webview-interaction.mp4';
+  } catch (error) {
+    report.videoPullWarning = String(error);
+  }
   if (devtoolsPortForwarded) {
     try { adb(['forward', '--remove', 'tcp:9222']); } catch (_) {}
   }
