@@ -439,9 +439,41 @@ async function touchCoordinates(cssX, cssY) {
 async function tap(selector, label, position = {x:0.5,y:0.5}) {
   const locator = page.locator(selector).first();
   if (!(await locator.count())) throw new Error('Missing control: ' + selector);
+  // The bottom bar is fixed to the WebView viewport. A prior customizer or
+  // menu search can leave the document scrolled; restore the page origin with
+  // real Android swipes before validating and tapping a fixed navigation item.
+  if (/^#bnav-(home|menu|cart|chat|orders|profile)$/.test(selector)) {
+    for (let n=0;n<10;n++) {
+      const top=await page.evaluate(()=>Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0));
+      if (top<=8) break;
+      await swipeViewport('down','restore page top before '+label+' '+(n+1));
+      await page.waitForTimeout(100);
+    }
+    const remaining=await page.evaluate(()=>Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0));
+    if (remaining>8) throw new Error('Cannot establish page-top precondition before fixed navigation tap '+label+': scrollTop='+remaining);
+  }
   await page.evaluate(({selector}) => {
     const element = document.querySelector(selector);
-    element?.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'});
+    if (!element) return;
+    // Reveal the target through every genuinely scrollable ancestor first.
+    // WebView 69 may not consistently choose the nested drawer as the
+    // scrollIntoView container when the page itself has also been scrolled.
+    let child = element;
+    let parent = element.parentElement;
+    while (parent && parent !== document.body && parent !== document.documentElement) {
+      const style = getComputedStyle(parent);
+      const canScroll = /(auto|scroll|overlay)/.test(style.overflowY) &&
+        parent.scrollHeight > parent.clientHeight + 2;
+      if (canScroll) {
+        const pr = parent.getBoundingClientRect();
+        const cr = child.getBoundingClientRect();
+        if (cr.bottom > pr.bottom - 8) parent.scrollTop += cr.bottom - pr.bottom + 16;
+        else if (cr.top < pr.top + 8) parent.scrollTop -= pr.top - cr.top + 16;
+      }
+      child = parent;
+      parent = parent.parentElement;
+    }
+    element.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'});
   }, {selector});
   await page.waitForTimeout(180);
   const box = await locator.boundingBox();
