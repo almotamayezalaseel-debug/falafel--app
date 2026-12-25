@@ -11718,7 +11718,7 @@ function pendingDetails(){
   if(category==='customer'&&Array.isArray(localValue)){
    const baseline=readLocalValue('alaseel_offline_customer_baseline_v45',{});
    let changed=0;
-   for(const row of localValue){const id=String(row?.cloudId||row?.id||'');const before=baseline?.[id];if(!before||before.name!==row?.name){add('customer',id||key,'تعديل اسم عميل','بيانات تعريف محلية؛ لا نعرض رقم الهاتف هنا');changed++;}}
+   for(const row of localValue){const id=String(row?.cloudId||row?.id||'');const before=baseline?.[id];if(!before||before.name!==row?.name){add('customer',id||key,'تعديل اسم عميل','بيانات تعريف محلية؛ لا نعرض رقم الهاتف هنا',fingerprintText(JSON.stringify({name:row?.name,cloudId:row?.cloudId||''})));changed++;}}
    if(!changed)add('customer',key,'أسماء العملاء','طابور أسماء العملاء ينتظر التحقق',fingerprintText(JSON.stringify(localValue)));
   }else addRows(key,localValue,category);
  }
@@ -11732,7 +11732,7 @@ function pendingDetails(){
  if(ownerName?.name)add('profile',window.currentUser?.auth_user_id||window.currentUser?.id||'owner-profile','اسم حساب الإدارة','تعديل ملف المالك',fingerprintText(JSON.stringify(ownerName)));
  for(const key of ['almutamayiz_sync_queue_v21','almutamayiz_order_outbox_v41_1']){
   const value=readLocalValue(key,[]);
-  if(Array.isArray(value))for(const row of value)add('order',row?.id||row?.order_id||row?.order_number||key,'طلب بانتظار المزامنة','بيانات الطلب تبقى في طابورها المحلي حتى تأكيد الخادم');
+  if(Array.isArray(value))for(const row of value)add('order',row?.id||row?.order_id||row?.order_number||key,'طلب بانتظار المزامنة','بيانات الطلب تبقى في طابورها المحلي حتى تأكيد الخادم',fingerprintText(JSON.stringify(row||{})));
  }
  return result;
 }
@@ -11814,7 +11814,7 @@ function renderPendingDetailsUI(details=pendingDetails()){
  if(countEl)countEl.textContent=String(details.length);
  if(host){
   host.textContent='';
-  if(!details.length){const note=document.createElement('p');note.textContent='لا توجد تغييرات جديدة للمزامنة. لا حاجة لإعادة المزامنة الآن.';host.appendChild(note);}
+  if(!details.length){const note=document.createElement('p'),last=readLocalValue(LAST_LOCAL,null);note.textContent=last?.time?'تمت المزامنة سابقاً في '+prettyDate(last.time)+'؛ لا توجد تغييرات جديدة للمزامنة.':'لا توجد تغييرات معلقة للمزامنة الآن.';host.appendChild(note);}
   else{
    const summary=document.createElement('p');summary.textContent='العناصر التي تنتظر المزامنة ومعرّفاتها:';host.appendChild(summary);
    details.slice(0,40).forEach(item=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;justify-content:space-between;align-items:flex-start;padding:5px 0;border-bottom:1px solid rgba(148,163,184,.18);font-size:11px';
