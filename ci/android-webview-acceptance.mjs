@@ -1151,7 +1151,8 @@ try {
       }
       const atTop=await page.evaluate(()=>Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0)<=8);
       if(!atTop)throw new Error('Physical downward swipes did not return '+tab+' to the top of the page');
-      const chromeStillHidden=await page.evaluate(()=>document.documentElement.classList.contains('aseel-chrome-hidden'));\n      if(chromeStillHidden)throw new Error('Chrome bars remained hidden at the top of '+tab);
+      const chromeStillHidden=await page.evaluate(()=>document.documentElement.classList.contains('aseel-chrome-hidden'));
+      if(chromeStillHidden)throw new Error('Chrome bars remained hidden at the top of '+tab);
     }
     return 'home and menu both hide on upward scroll and restore on downward scroll';
   });
