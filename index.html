@@ -10341,7 +10341,7 @@ function addOrUpdateLocal(row){
  write(CACHE_KEY,overrides);
  const pending=read(PENDING_KEY,[]),pi=pending.findIndex(x=>x.section_key===normalized.section_key&&x.item_key===normalized.item_key);
  if(pi>=0)pending[pi]={...pending[pi],...normalized};else pending.push(normalized);
- write(PENDING_KEY,pending);applyRow(normalized);
+ write(PENDING_KEY,pending);try{window.AseelSharedCloudSyncV57?.schedule?.();}catch(_){}applyRow(normalized);
 }
 async function compressContentImage(file){
  if(!file||!file.type?.startsWith('image/'))throw new Error('اختر صورة صحيحة.');
