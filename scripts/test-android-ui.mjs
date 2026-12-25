@@ -157,7 +157,7 @@ try {
   }));
   check('Android tap-safe navigation runtime installed',
     safeRuntime.installed && safeRuntime.version==='55.14.0' && safeRuntime.router &&
-    safeRuntime.bottomNavOnBody && safeRuntime.bottomNavZIndex==='2147483647',
+    safeRuntime.bottomNavOnBody && safeRuntime.bottomNavZIndex==='2000',
     JSON.stringify(safeRuntime));
 
   await page.evaluate(()=>{window.__ASEEL_LONG_TASKS__=[];});
