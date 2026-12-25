@@ -97,9 +97,9 @@ html = html.replace("const ASEEL_RELEASE_VERSION = '55.15.0';","const ASEEL_RELE
 
 const androidJsTarget = 'chrome69';
 let transpiledInlineScripts = 0;
-html = html.replace(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi, (whole, attributes, source) => {
-  if (/\\bsrc\\s*=/.test(attributes)) return whole;
-  const declaredType = (attributes.match(/\\btype\\s*=\\s*["']([^"']+)["']/i) || [])[1] || '';
+html = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (whole, attributes, source) => {
+  if (/\bsrc\s*=/.test(attributes)) return whole;
+  const declaredType = (attributes.match(/\btype\s*=\s*["']([^"']+)["']/i) || [])[1] || '';
   const type = declaredType.toLowerCase().trim();
   if (type && !['text/javascript', 'application/javascript', 'module'].includes(type)) return whole;
   const compiled = transformSync(source, {
@@ -111,7 +111,7 @@ html = html.replace(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi, (whole, attri
   return '<script' + attributes + '>' + compiled + '</script>';
 });
 if (!/name=["']aseel-android-js-target["']/.test(html)) {
-  html = html.replace(/<head\\b[^>]*>/i, head => head + '\\n<meta name="aseel-android-js-target" content="chrome69">');
+  html = html.replace(/<head\b[^>]*>/i, head => head + '\n<meta name="aseel-android-js-target" content="chrome69">');
 }
 
 await fs.writeFile(stagedIndex, html, 'utf8');
