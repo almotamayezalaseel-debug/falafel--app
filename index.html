@@ -7297,7 +7297,10 @@ const V39_STYLE=`
 #v39-start-now:disabled{opacity:.45;filter:grayscale(.5);box-shadow:none;cursor:not-allowed}
 #v39-welcome-consent-state{text-align:center;color:#64748b;font-size:10px;min-height:17px;margin-top:6px}
 #privacy-policy-modal{z-index:13000!important}
-#privacy-policy-content{max-height:58vh!important;overflow-y:auto!important;overscroll-behavior:contain}
+#privacy-policy-content{max-height:44vh!important;max-height:44dvh!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;flex:1 1 auto}
+#privacy-policy-modal>.w-full{max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;overscroll-behavior:contain;display:flex!important;flex-direction:column!important}
+#privacy-policy-modal>#privacy-policy-content{flex:1 1 auto}
+#policy-read-hint-v21,#policy-consent-check-v21,#policy-accept-v21,#privacy-policy-modal label{flex-shrink:0;pointer-events:auto}
 `;
 function addStyle(){if(document.getElementById('v39-first-screen-style'))return;const s=document.createElement('style');s.id='v39-first-screen-style';s.textContent=V39_STYLE;document.head.appendChild(s);}
 function hasCurrentConsent(){try{return !!(window.extra21HasConsent&&window.extra21HasConsent());}catch(_){return false;}}
@@ -10654,6 +10657,7 @@ button[onclick*="addToCart("]{background:#b91c1c!important;background-image:line
 const SB='https://cvoicturjwrzqnqufjwu.supabase.co';
 const ANON='sb_publishable_5LjJ0hsfu97w_eBhwpho2g_hpY-4X4i';
 const LS={config:'alaseel_v47_hours_config',mode:'alaseel_v47_hours_mode',status:'alaseel_restaurant_open_status_v40',pending:'alaseel_v47_hours_pending',trial:'alaseel_v47_trial_mode',override:'alaseel_v47_trial_manual_override'};
+const PRELAUNCH_OPEN_LOCK='alaseel_prelaunch_open_lock_v1',PRELAUNCH_OPEN_RELEASED='alaseel_prelaunch_open_released_v1';
 const KEYS={config:'restaurant_hours_config',mode:'restaurant_hours_mode',status:'restaurant_status',sync:'restaurant_sync_mode',trial:'restaurant_trial_mode',override:'restaurant_trial_manual_override',ownerOverride:'restaurant_status_owner_override_v55_4'};
 const DAYS=[['Sat','السبت'],['Sun','الأحد'],['Mon','الاثنين'],['Tue','الثلاثاء'],['Wed','الأربعاء'],['Thu','الخميس'],['Fri','الجمعة']];
 const DEFAULT={openTime:'09:00',closeTime:'22:00',days:['Sat','Sun','Mon','Tue','Wed','Thu','Fri'],dailyHours:{}};
@@ -10675,6 +10679,15 @@ try{
   localStorage.setItem(marker,'1');
  }else if(String(storeStatus).toLowerCase()==='always_open'){
   storeStatus='auto';mode='auto';manualOpen=false;write(LS.status,'auto');write(LS.mode,'auto');
+ }
+}catch(_){}
+function prelaunchOpenLocked(){return read(PRELAUNCH_OPEN_LOCK,false)===true&&read(PRELAUNCH_OPEN_RELEASED,false)!==true;}
+function releasePrelaunchOpenLock(){write(PRELAUNCH_OPEN_RELEASED,true);write(PRELAUNCH_OPEN_LOCK,false);}
+try{
+ if(!read(PRELAUNCH_OPEN_RELEASED,false)){
+  write(PRELAUNCH_OPEN_LOCK,true);
+  storeStatus='open';mode='manual';manualOpen=true;trialMode=false;trialManualOverride=false;
+  write(LS.status,'open');write(LS.mode,'manual');write(LS.trial,false);write(LS.override,false);
  }
 }catch(_){}
 function token(){try{return window.v21OwnerIsVerified?.()&&window.v21OwnerToken?.()?window.v21OwnerToken():null;}catch(_){return null;}}
@@ -10711,7 +10724,12 @@ function paint(){
  if(banner){banner.classList.toggle('is-open',open);banner.classList.toggle('is-closed',!open);banner.textContent=labels[storeStatus]|| (open?'🟢 الخدمة متاحة الآن':'🔴 الخدمة غير متاحة حالياً');banner.title=storeStatus==='auto'?'حالة الخدمة حسب الجدول بتوقيت اليمن':'حالة الخدمة حسب اختيار الإدارة';}
  const old=document.getElementById('v40-owner-toggle');if(old){old.classList.toggle('is-closed',!open);old.textContent=open?'الخدمة متاحة الآن':'الخدمة غير متاحة';old.style.display='none';}
  document.documentElement.dataset.v47StoreOpen=open?'1':'0';
- const submit=document.getElementById('v41-submit-order');if(submit){if(!open){if(!submit.dataset.v47OriginalText)submit.dataset.v47OriginalText=submit.textContent||'إتمام الطلب';submit.disabled=true;submit.textContent=storeStatus==='maintenance'?'الخدمة متوقفة للصيانة':storeStatus==='paused_additions'?'استقبال الطلبات متوقف':'الطلبات متوقفة حالياً';}else if(submit.dataset.v47OriginalText){submit.disabled=false;submit.textContent=submit.dataset.v47OriginalText;delete submit.dataset.v47OriginalText;}}
+ const submit=document.getElementById('v41-submit-order');if(submit){if(!open){if(!submit.dataset.v47OriginalText)submit.dataset.v47OriginalText=submit.textContent||'إتمام الطلب';submit.disabled=true;submit.textContent=storeStatus==='maintenance'?'الخدمة متوقفة للصيانة':storeStatus==='paused_additions'?'استقبال الطلبات متوقف':'الخدمة غير متاحة حالياً';}else if(submit.dataset.v47OriginalText){submit.disabled=false;submit.textContent=submit.dataset.v47OriginalText;delete submit.dataset.v47OriginalText;}}
+ let contact=document.getElementById('v47-service-unavailable-help');
+ if(!open&&submit){
+  if(!contact){contact=document.createElement('div');contact.id='v47-service-unavailable-help';contact.setAttribute('role','status');contact.style.cssText='margin-top:10px;padding:11px;border:1px solid #d4af37;border-radius:11px;background:#111827;color:#f8fafc;text-align:center;font-size:12px;line-height:1.8';submit.insertAdjacentElement('afterend',contact);}
+  contact.innerHTML='<b style="display:block;color:#fcd34d">الخدمة غير متاحة حالياً.</b><span>يمكنك تصفح القائمة أو الاتصال للاستفسار. لا يتم إنشاء حجز ولا إرسال رسالة تلقائية.</span><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px"><a href="tel:+967734620405" style="background:#166534;color:white;padding:8px 13px;border-radius:9px;font-weight:900;text-decoration:none">اتصال هاتفي</a><a href="tel:+967779592211" style="background:#1d4ed8;color:white;padding:8px 13px;border-radius:9px;font-weight:900;text-decoration:none">رقم بديل</a></div>';
+ }else if(contact)contact.remove();
  return open;
 }
 async function cloudRead(){
@@ -10724,8 +10742,8 @@ async function cloudRead(){
   const rows=await r.json();if(!Array.isArray(rows))return;
   for(const row of rows){
    if(row.key===KEYS.config){let v=row.value;try{if(typeof v==='string')v=JSON.parse(v);}catch(_){}if(v&&typeof v==='object'&&Array.isArray(v.days)&&typeof v.openTime==='string'&&typeof v.closeTime==='string'){config=v;write(LS.config,config);}}
-   if(row.key===KEYS.mode){mode=String(row.value||'auto')==='manual'?'manual':'auto';write(LS.mode,mode);}
-   if(row.key===KEYS.status){
+   if(row.key===KEYS.mode&&!prelaunchOpenLocked()){mode=String(row.value||'auto')==='manual'?'manual':'auto';write(LS.mode,mode);}
+   if(row.key===KEYS.status&&!prelaunchOpenLocked()){
     const raw=String(row.value||'auto').toLowerCase();
     storeStatus=['open','closed','maintenance','paused_additions'].includes(raw)?raw:'auto';
     manualOpen=storeStatus==='open';write(LS.status,storeStatus);
@@ -10733,8 +10751,8 @@ async function cloudRead(){
    if(row.key===KEYS.sync){syncMode='active';write('alaseel_v56_sync_mode','active');}
   }
   // Legacy trial flags and "always_open" cloud values must never bypass the saved schedule.
-  mode=storeStatus==='auto'?'auto':'manual';
-  trialMode=false;trialManualOverride=false;manualOpen=false;
+  if(prelaunchOpenLocked()){storeStatus='open';mode='manual';manualOpen=true;write(LS.status,'open');write(LS.mode,'manual');}
+  else{mode=storeStatus==='auto'?'auto':'manual';trialMode=false;trialManualOverride=false;manualOpen=false;}
   write(LS.mode,mode);write(LS.status,storeStatus);write(LS.trial,false);write(LS.override,false);
   write('alaseel_v55_4_store_owner_override',true);
   cloudReady=true;paint();renderOwnerPanel();
@@ -10826,7 +10844,7 @@ async function handlePanelClick(e){
  const id=e.target?.id;if(!id)return;if(!isOwner()){alert('هذا الإعداد متاح للإدارة فقط.');return;}
  if(id==='v47-enable-auto-hours'){
   const nextConfig=config&&typeof config==='object'?config:DEFAULT;
-  storeStatus='auto';mode='auto';manualOpen=false;trialMode=false;trialManualOverride=false;config=nextConfig;
+  releasePrelaunchOpenLock();storeStatus='auto';mode='auto';manualOpen=false;trialMode=false;trialManualOverride=false;config=nextConfig;
   write(LS.config,config);write(LS.status,'auto');write(LS.mode,'auto');write(LS.trial,false);write(LS.override,false);write('alaseel_v55_4_store_owner_override',true);
   markHoursDirty();paint();renderOwnerPanel();
   try{await cloudUpsert([{key:KEYS.config,value:JSON.stringify(config)},{key:KEYS.mode,value:'auto'},{key:KEYS.status,value:'auto'},{key:KEYS.trial,value:'false'},{key:KEYS.override,value:'false'},{key:KEYS.ownerOverride,value:'true'}]);cloudReady=true;dirty=false;write(LS.pending,false);setResult('تم تفعيل الدوام التلقائي وحفظ جدول 09:00–22:00 ومزامنته مع الأجهزة.');}
@@ -10837,13 +10855,13 @@ async function handlePanelClick(e){
   for(const day of dayRows.filter(x=>x.checked)){const openTime=document.getElementById('v47-day-open-'+day.value)?.value||'',closeTime=document.getElementById('v47-day-close-'+day.value)?.value||'';if(toMinutes(openTime)<0||toMinutes(closeTime)<=toMinutes(openTime)){setResult('راجع وقت الفتح والإغلاق ليوم '+day.value+'؛ يجب أن يكون الإغلاق بعد الفتح في اليوم نفسه.');return;}dailyHours[day.value]={enabled:true,openTime,closeTime};}
   for(const day of dayRows.filter(x=>!x.checked))dailyHours[day.value]={enabled:false,openTime:document.getElementById('v47-day-open-'+day.value)?.value||'09:00',closeTime:document.getElementById('v47-day-close-'+day.value)?.value||'22:00'};
   if(!days.length){setResult('اختر يوماً واحداً على الأقل.');return;}
-  const first=dailyHours[days[0]];config={openTime:first.openTime,closeTime:first.closeTime,days,dailyHours};storeStatus='auto';mode='auto';trialMode=false;trialManualOverride=false;manualOpen=false;write(LS.config,config);write(LS.mode,'auto');write(LS.status,'auto');write(LS.trial,false);write(LS.override,false);write('alaseel_v55_4_store_owner_override',true);markHoursDirty();paint();renderOwnerPanel();
+  const first=dailyHours[days[0]];config={openTime:first.openTime,closeTime:first.closeTime,days,dailyHours};releasePrelaunchOpenLock();storeStatus='auto';mode='auto';trialMode=false;trialManualOverride=false;manualOpen=false;write(LS.config,config);write(LS.mode,'auto');write(LS.status,'auto');write(LS.trial,false);write(LS.override,false);write('alaseel_v55_4_store_owner_override',true);markHoursDirty();paint();renderOwnerPanel();
   try{await cloudUpsert([{key:KEYS.config,value:JSON.stringify(config)},{key:KEYS.mode,value:'auto'},{key:KEYS.status,value:'auto'},{key:KEYS.trial,value:'false'},{key:KEYS.override,value:'false'},{key:KEYS.ownerOverride,value:'true'}]);cloudReady=true;dirty=false;write(LS.pending,false);setResult('تم حفظ جدول الدوام الأسبوعي بأوقات منفصلة لكل يوم، والتحقق من مزامنته.');}
   catch(err){setResult('حُفظ الجدول على هذا الجهاز، لكن لم تتأكد المزامنة: '+err.message);}
  }
  if(id==='v56-save-store-status'){
   const next=String($('v56-store-status')?.value||'maintenance');if(!['auto','open','closed','maintenance','paused_additions'].includes(next)){setResult('حالة التشغيل غير صالحة.');return;}
-  storeStatus=next;mode=next==='auto'?'auto':'manual';trialMode=false;trialManualOverride=false;manualOpen=next==='open';write(LS.mode,mode);write(LS.status,storeStatus);write(LS.trial,trialMode);write(LS.override,trialManualOverride);write('alaseel_v55_4_store_owner_override',true);markHoursDirty();paint();renderOwnerPanel();
+  releasePrelaunchOpenLock();storeStatus=next;mode=next==='auto'?'auto':'manual';trialMode=false;trialManualOverride=false;manualOpen=next==='open';write(LS.mode,mode);write(LS.status,storeStatus);write(LS.trial,trialMode);write(LS.override,trialManualOverride);write('alaseel_v55_4_store_owner_override',true);markHoursDirty();paint();renderOwnerPanel();
   try{await cloudUpsert([{key:KEYS.mode,value:mode},{key:KEYS.status,value:storeStatus},{key:KEYS.trial,value:String(trialMode)},{key:KEYS.override,value:String(trialManualOverride)},{key:KEYS.ownerOverride,value:'true'}]);cloudReady=true;dirty=false;write(LS.pending,false);setResult('تم حفظ حالة التشغيل ومزامنتها مع الأجهزة.');}
   catch(err){setResult('تم حفظ الحالة على هذا الجهاز فقط. تعذر تأكيد المزامنة: '+err.message);}
  }
@@ -10881,12 +10899,13 @@ async function flushPendingHours(){
  dirty=false;write(LS.pending,false);cloudReady=true;paint();renderOwnerPanel();setResult('تمت مزامنة ساعات التشغيل وحالتها مع السحابة والتأكد من قراءة القيم المحفوظة.');return true;
 }
 window.v47FlushPendingHours=flushPendingHours;
-window.v47ApplySharedSettings=()=>{config=read(LS.config,DEFAULT);storeStatus=String(read(LS.status,'auto')||'auto');if(storeStatus==='always_open')storeStatus='auto';if(!['auto','open','closed','maintenance','paused_additions'].includes(storeStatus))storeStatus='auto';mode=storeStatus==='auto'?'auto':'manual';syncMode='active';write('alaseel_v56_sync_mode','active');trialMode=false;trialManualOverride=false;manualOpen=storeStatus==='open';write(LS.status,storeStatus);write(LS.mode,mode);write(LS.trial,false);write(LS.override,false);write('alaseel_v55_4_store_owner_override',true);paint();renderOwnerPanel();return true;};
+window.v47PrelaunchOpenLocked=prelaunchOpenLocked;
+window.v47ApplySharedSettings=()=>{config=read(LS.config,DEFAULT);storeStatus=String(read(LS.status,'auto')||'auto');if(storeStatus==='always_open')storeStatus='auto';if(!['auto','open','closed','maintenance','paused_additions'].includes(storeStatus))storeStatus='auto';if(prelaunchOpenLocked())storeStatus='open';mode=storeStatus==='auto'?'auto':'manual';syncMode='active';write('alaseel_v56_sync_mode','active');trialMode=false;trialManualOverride=false;manualOpen=storeStatus==='open';write(LS.status,storeStatus);write(LS.mode,mode);write(LS.trial,false);write(LS.override,false);write('alaseel_v55_4_store_owner_override',true);paint();renderOwnerPanel();return true;};
 // A content-sync pause must never disable order delivery or status notifications.
 window.v47SyncPaused=()=>false;
 function blockClosedCheckout(){
  const original=window.confirmOrderV21;if(typeof original==='function'&&!original.__v47StoreGate){
-  const wrapped=function(){if(!paint()){alert('الخدمة غير متاحة حالياً، يمكنك تصفح القائمة وإرسال طلبك عند عودة ساعات العمل.');return;}return original.apply(this,arguments);};wrapped.__v47StoreGate=true;window.confirmOrderV21=wrapped;
+  const wrapped=function(){if(!paint()){alert('الخدمة غير متاحة حالياً. لا يمكن إرسال الطلب الآن؛ يمكنك الاتصال للاستفسار من أزرار الاتصال الظاهرة.');return;}return original.apply(this,arguments);};wrapped.__v47StoreGate=true;window.confirmOrderV21=wrapped;
  }
 }
 function patchOldToggle(){const btn=document.getElementById('v40-owner-toggle');if(!btn||btn.dataset.v47Bound)return;btn.dataset.v47Bound='1';btn.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();renderOwnerPanel();document.getElementById('v47-hours-panel')?.scrollIntoView({behavior:'smooth',block:'start'});},true);}
