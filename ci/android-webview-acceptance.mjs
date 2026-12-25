@@ -1280,6 +1280,28 @@ try {
     await tap('button[onclick="openSidebar()"]', 'open sidebar for settings');
     await page.waitForFunction(() => window.document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
     const trigger='#v5490-settings-sidebar-button';
+    // This control is appended at the very end of the long customer drawer.
+    // Scroll the drawer itself (not only the document) to its real end before
+    // the physical tap, especially on Android 8's legacy WebView scroller.
+    await page.evaluate(() => {
+      const drawer=window.document.getElementById('sidebar');
+      if (drawer) drawer.scrollTop=drawer.scrollHeight;
+    });
+    await page.waitForTimeout(180);
+    const triggerGeometry=await page.evaluate(() => {
+      const drawer=window.document.getElementById('sidebar');
+      const target=window.document.getElementById('v5490-settings-sidebar-button');
+      const rect=target?.getBoundingClientRect();
+      const parent=drawer?.getBoundingClientRect();
+      return {drawerScrollTop:drawer?.scrollTop||0,drawerScrollHeight:drawer?.scrollHeight||0,
+        drawerClientHeight:drawer?.clientHeight||0,target:rect?{x:rect.x,y:rect.y,width:rect.width,height:rect.height}:null,
+        drawerRect:parent?{top:parent.top,bottom:parent.bottom}:null};
+    });
+    if (!triggerGeometry.target || triggerGeometry.target.width<=0 || triggerGeometry.target.height<=0)
+      throw new Error('Settings button did not acquire visible geometry after scrolling the drawer to its end: '+JSON.stringify(triggerGeometry));
+    const triggerRect=triggerGeometry.target;
+    if (triggerRect.y<0 || triggerRect.y+triggerRect.height>await page.evaluate(()=>window.innerHeight))
+      throw new Error('Settings button remains outside the WebView viewport after drawer scroll: '+JSON.stringify(triggerGeometry));
     if (!(await page.locator(trigger).count())) {
       const controls=await page.evaluate(() => [...document.querySelectorAll('#sidebar button')].map(b=>({id:b.id,text:(b.innerText||'').trim(),onclick:b.getAttribute('onclick')})));
       throw new Error('Settings button is missing from the sidebar: '+JSON.stringify(controls));
