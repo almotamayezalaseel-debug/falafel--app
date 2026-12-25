@@ -297,93 +297,41 @@ async function waitUntil(fn, timeoutMs, label) {
   throw new Error('Timed out waiting for ' + label + (last ? ': ' + last : ''));
 }
 async function screenshot(page, name) {
-  await page.screenshot({ path: path.join(EVIDENCE, name), fullPage: false, timeout: 10000 });
+  const output = path.join(EVIDENCE, name);
+  const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 15000, maxBuffer: 20 * 1024 * 1024 });
+  if (!png || png.length < 1000) throw new Error('Android screencap returned an empty or invalid image.');
+  await fs.writeFile(output, png);
 }
 let webViewBounds = null;
-async function discoverWebViewBounds() {
-  const debug = {};
-  let wmSize = '';
-  let wmDensity = '';
-  try { wmSize = adb(['shell','wm','size'],{timeout:10000}); } catch(error) { debug.wmSizeError=String(error); }
-  try { wmDensity = adb(['shell','wm','density'],{timeout:10000}); } catch(error) { debug.wmDensityError=String(error); }
-
-  // Android's uiautomator dump crashes its UiAutomation service on this runner.
-  // Use the actual WebView viewport bitmap from CDP instead of guessing from
-  // unrelated dumpsys/display rectangles (which can be twice the physical width).
-  const viewport = await page.evaluate(() => ({
-    width:innerWidth,
-    height:innerHeight,
-    dpr:devicePixelRatio,
-    screenWidth:screen.width,
-    screenHeight:screen.height,
-    screenX,
-    screenY,
+async function discoverWebViewBounds(){
+  const debug={};
+  let wmSize='',wmDensity='';
+  try{wmSize=adb(['shell','wm','size'],{timeout:10000});}catch(error){debug.wmSizeError=String(error);}
+  try{wmDensity=adb(['shell','wm','density'],{timeout:10000});}catch(error){debug.wmDensityError=String(error);}
+  const viewport=await page.evaluate(()=>({
+    width:innerWidth,height:innerHeight,dpr:devicePixelRatio,
+    screenWidth:screen.width,screenHeight:screen.height,screenX,screenY,
     visualViewport:window.visualViewport?{
       width:visualViewport.width,height:visualViewport.height,
       offsetTop:visualViewport.offsetTop,offsetLeft:visualViewport.offsetLeft,
       scale:visualViewport.scale
     }:null
   }));
-  const physicalMatch = wmSize.match(/(?:Override|Physical) size:\s*(\d+)\s*x\s*(\d+)/i);
-  const physicalWidth = physicalMatch ? Number(physicalMatch[1]) : Math.round(viewport.screenWidth * viewport.dpr);
-  const physicalHeight = physicalMatch ? Number(physicalMatch[2]) : Math.round(viewport.screenHeight * viewport.dpr);
-  const densityMatch = wmDensity.match(/(?:Override|Physical) density:\s*(\d+)/i);
-  const density = densityMatch ? Number(densityMatch[1])/160 : (viewport.dpr || 1);
-
-  let screenshotWidth=0,screenshotHeight=0,screenshotBytes=0,screenshotScaleX=0,screenshotScaleY=0;
-  try {
-    const capture=await page.screenshot({fullPage:false,timeout:10000});
-    const png=Buffer.isBuffer(capture)?capture:Buffer.from(capture,'base64');
-    screenshotBytes=png.length;
-    if(png.length>=24){
-      screenshotWidth=png.readUInt32BE(16);
-      screenshotHeight=png.readUInt32BE(20);
-    }
-  } catch(error) { debug.screenshotError=String(error); }
-  if(screenshotWidth>=100&&screenshotHeight>=100&&viewport.width>0&&viewport.height>0){
-    screenshotScaleX=screenshotWidth/viewport.width;
-    screenshotScaleY=screenshotHeight/viewport.height;
-  }
-
-  debug.wmSize=wmSize;
-  debug.wmDensity=wmDensity;
-  debug.physicalSize={width:physicalWidth,height:physicalHeight};
-  debug.screenshot={width:screenshotWidth,height:screenshotHeight,bytes:screenshotBytes,scaleX:screenshotScaleX,scaleY:screenshotScaleY};
-  debug.density=density;
-
-  const validScreenshot=screenshotWidth>=100&&screenshotHeight>=100&&
-    Math.abs(screenshotScaleX-screenshotScaleY)<=Math.max(screenshotScaleX,screenshotScaleY)*0.04&&
-    screenshotWidth<=physicalWidth+16&&screenshotHeight<=physicalHeight;
-  if(validScreenshot){
-    const topInset=Math.round(24*density);
-    webViewBounds={
-      left:0,
-      top:topInset,
-      width:screenshotWidth,
-      height:screenshotHeight
-    };
-    webViewBounds.right=webViewBounds.left+webViewBounds.width;
-    webViewBounds.bottom=webViewBounds.top+webViewBounds.height;
-    debug.boundsSource='cdp-webview-viewport-screenshot';
-  } else if(physicalWidth>=100&&viewport.width>0&&viewport.height>0){
-    const scale=physicalWidth/viewport.width;
-    const topInset=Math.round(24*density);
-    webViewBounds={
-      left:0,
-      top:topInset,
-      width:physicalWidth,
-      height:Math.round(viewport.height*scale)
-    };
-    webViewBounds.right=webViewBounds.left+webViewBounds.width;
-    webViewBounds.bottom=webViewBounds.top+webViewBounds.height;
-    debug.boundsSource='wm-size-with-uniform-css-scale';
-  }
-
-  report.touchBoundsDebug=debug;
-  if(!webViewBounds||webViewBounds.width<100||webViewBounds.height<100){
-    throw new Error('Cannot determine Android WebView viewport bounds. Diagnostics: '+JSON.stringify(debug).slice(0,3500));
-  }
-  report.touchMapping={webViewBounds,viewport};
+  const sizeMatch=wmSize.match(/(?:Override|Physical) size:\\s*(\\d+)\\s*x\\s*(\\d+)/i);
+  const physicalWidth=sizeMatch?Number(sizeMatch[1]):Math.round(viewport.screenWidth*viewport.dpr);
+  const physicalHeight=sizeMatch?Number(sizeMatch[2]):Math.round(viewport.screenHeight*viewport.dpr);
+  const densityMatch=wmDensity.match(/(?:Override|Physical) density:\\s*(\\d+)/i);
+  const density=densityMatch?Number(densityMatch[1])/160:(viewport.dpr||1);
+  if(!physicalWidth||!viewport.width||!viewport.height)throw new Error('Android display geometry is unavailable: '+JSON.stringify({wmSize,wmDensity,viewport}));
+  const scale=physicalWidth/viewport.width,topInset=Math.round(24*density),contentHeight=Math.round(viewport.height*scale);
+  webViewBounds={left:0,top:topInset,width:physicalWidth,height:contentHeight};
+  webViewBounds.right=webViewBounds.left+webViewBounds.width;webViewBounds.bottom=webViewBounds.top+webViewBounds.height;
+  debug.wmSize=wmSize;debug.wmDensity=wmDensity;debug.physicalSize={width:physicalWidth,height:physicalHeight};
+  debug.viewportScale=scale;debug.boundsSource='wm-size-and-webview-css-viewport';
+  debug.screenshotMethod='adb exec-out screencap -p (capture is independent of CDP)';
+  report.touchBoundsDebug=debug;report.touchMapping={webViewBounds,viewport};
+  if(webViewBounds.width<100||webViewBounds.height<100||webViewBounds.bottom>physicalHeight+12)
+    throw new Error('Calculated Android touch viewport is outside the display: '+JSON.stringify(debug));
   return viewport;
 }
 async function touchCoordinates(cssX, cssY) {
@@ -436,53 +384,46 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   report.tapHistory ||= [];
   report.tapHistory.push(record);
 }
-async function tapWithTopOffsetFallback(selector,label,expected) {
+async function tapWithTopOffsetFallback(selector,label,expected){
+  await page.evaluate(({selector})=>{
+    const target=document.querySelector(selector),label=target&&target.closest('label');
+    (label||target)?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+  },{selector});
+  await page.waitForTimeout(180);
   const geometry=await page.evaluate(({selector})=>{
-    const target=document.querySelector(selector);
-    if(!target)return null;
-    const rect=target.getBoundingClientRect();
+    const target=document.querySelector(selector);if(!target)return null;
+    const label=target.closest('label'),rect=target.getBoundingClientRect(),labelRect=label?.getBoundingClientRect();
     return {x:rect.x,y:rect.y,width:rect.width,height:rect.height,
-      targetId:target.id||target.tagName,parentLabel:target.closest('label')?.tagName||''};
+      labelX:labelRect?.x??null,labelY:labelRect?.y??null,labelWidth:labelRect?.width??null,labelHeight:labelRect?.height??null,
+      direction:label?getComputedStyle(label).direction:'ltr',disabled:!!target.disabled,viewportHeight:innerHeight};
   },{selector});
   if(!geometry||geometry.width<=0||geometry.height<=0)throw new Error('No visible touch geometry for '+selector);
-  const viewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
+  if(geometry.disabled)throw new Error('Consent checkbox is still disabled: '+selector);
   if(!webViewBounds)await discoverWebViewBounds();
-  const cssX=geometry.x+geometry.width/2;
-  const cssY=geometry.y+geometry.height/2;
-  const candidates=[webViewBounds.top,0].filter((value,index,array)=>array.indexOf(value)===index);
+  const viewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
+  const inputPoint={x:geometry.x+geometry.width/2,y:geometry.y+geometry.height/2};
+  const labelPoint=geometry.labelWidth?{
+    x:geometry.direction==='rtl'?geometry.labelX+geometry.labelWidth-12:geometry.labelX+12,
+    y:geometry.labelY+geometry.labelHeight/2
+  }:inputPoint;
   const attempts=[];
-  for(const top of candidates){
-    const point={
-      x:Math.round(webViewBounds.left+cssX*webViewBounds.width/viewport.width),
-      y:Math.round(top+cssY*webViewBounds.height/viewport.height)
-    };
+  for(const css of [inputPoint,labelPoint]){
+    const point={x:Math.round(webViewBounds.left+css.x*webViewBounds.width/viewport.width),
+      y:Math.round(webViewBounds.top+css.y*webViewBounds.height/viewport.height)};
     adb(['shell','input','tap',String(point.x),String(point.y)]);
-    await page.waitForTimeout(350);
-    const state=await page.evaluate(({expected})=>{
-      const checkbox=document.getElementById('policy-consent-check-v21');
-      const modal=document.getElementById('privacy-policy-modal');
-      const modalHidden=!modal||getComputedStyle(modal).display==='none';
-      return {
-        checkboxChecked:checkbox?.checked===true,
-        checkboxDisabled:checkbox?.disabled===true,
+    await page.waitForTimeout(450);
+    const state=await page.evaluate(({expected,cssX,cssY})=>{
+      const checkbox=document.getElementById('policy-consent-check-v21'),modal=document.getElementById('privacy-policy-modal');
+      const modalHidden=!modal||getComputedStyle(modal).display==='none',hit=document.elementFromPoint(cssX,cssY);
+      return {checkboxChecked:checkbox?.checked===true,checkboxDisabled:checkbox?.disabled===true,
         continueDisabled:document.getElementById('policy-accept-v21')?.disabled===true,
-        modalHidden,
-        homeActive:document.getElementById('tab-home')?.classList.contains('active')===true,
-        reached:expected==='checked'?(checkbox?.checked===true):
-          (modalHidden&&document.getElementById('tab-home')?.classList.contains('active')===true)
-      };
-    },{expected});
-    attempts.push({topOffset:top,point,state});
-    report.lastTap={label,selector,cssX,cssY,androidX:point.x,androidY:point.y,topOffset:top,
-      attempts:attempts.slice(),webViewBounds};
-    if(state.reached){
-      webViewBounds.top=top;
-      if(report.touchMapping?.webViewBounds)report.touchMapping.webViewBounds.top=top;
-      report.touchMapping ||= {};
-      report.touchMapping.calibratedTopOffset=top;
-      report.physicalTapCalibration={label,topOffset:top,attempts};
-      return state;
-    }
+        modalHidden,homeActive:document.getElementById('tab-home')?.classList.contains('active')===true,
+        hit:hit?.id||hit?.tagName||'none',
+        reached:expected==='checked'?(checkbox?.checked===true):(modalHidden&&document.getElementById('tab-home')?.classList.contains('active')===true)};
+    },{expected,cssX:css.x,cssY:css.y});
+    attempts.push({css,point,state,webViewBounds});
+    report.lastTap={label,selector,geometry,attempts:attempts.slice(),webViewBounds};
+    if(state.reached)return state;
   }
   throw new Error('Physical Android tap did not complete '+label+': '+JSON.stringify(attempts));
 }
@@ -672,32 +613,28 @@ try {
     JSON.stringify({ browserNetworkState: browserNetworkState, isolation: isolation }));
 
 
+  await test('Pre-sync preview detects an empty queue and reports that no repeat sync is needed',async()=>{
+    const value=await page.evaluate(async()=>{
+      const pending=window.v546GetPendingDetails?.()||[],preview=await window.v546PrepareSync?.();
+      return {pendingCount:pending.length,previewNoChanges:preview?.noChanges===true,previewCount:preview?.count};
+    });
+    if(value.pendingCount!==0||!value.previewNoChanges||value.previewCount!==0)throw new Error(JSON.stringify(value));
+    return JSON.stringify(value);
+  });
   await test('V57 sync runtime stays idle for an unauthenticated offline customer',async()=>{
     const value=await page.evaluate(()=>{const api=window.AseelSharedCloudSyncV57,state=api?.getState?.()||{};return {installed:api?.installed===true,pollIntervalMs:state.pollIntervalMs,ownerVerified:state.ownerVerified,scheduled:api?.schedule?.('qa-no-owner')===true};});
     if(!value.installed||value.pollIntervalMs!==45000||value.scheduled)throw new Error(JSON.stringify(value));return JSON.stringify(value);
   });
   if (EXPECT_AUTO_HOURS) {
-    await test('New installs default to automatic service hours, not always available', async () => {
+    await test('Pre-launch service stays available until the owner explicitly enables the schedule', async () => {
       const value = await page.evaluate(() => {
-        const readStored = key => {
-          const raw=localStorage.getItem(key);
-          if(raw===null)return null;
-          try{return JSON.parse(raw);}catch(_){return raw;}
-        };
-        const checker = typeof window.v47IsServiceAvailable === 'function';
-        const currentAvailability = checker ? window.v47IsServiceAvailable() : null;
-        return {
-          mode: readStored('alaseel_v47_hours_mode'),
-          statusBeforeCheck: readStored('alaseel_restaurant_open_status_v40'),
-          statusAfterCheck: readStored('alaseel_restaurant_open_status_v40'),
-          checker,
-          currentAvailability,
-          banner: document.getElementById('v40-restaurant-status')?.textContent || ''
-        };
+        const readStored=key=>{const raw=localStorage.getItem(key);if(raw===null)return null;try{return JSON.parse(raw);}catch(_){return raw;}};
+        return {lock:window.v47PrelaunchOpenLocked?.()===true,mode:readStored('alaseel_v47_hours_mode'),
+          status:readStored('alaseel_restaurant_open_status_v40'),checker:typeof window.v47IsServiceAvailable==='function',
+          available:window.v47IsServiceAvailable?.()===true,banner:document.getElementById('v40-restaurant-status')?.textContent||''};
       });
-      if (value.mode !== 'auto' || !value.checker ||
-          /متاحة دائماً|مفتوح|مغلق/.test(value.banner) ||
-          !/حسب الجدول/.test(value.banner)) throw new Error(JSON.stringify(value));
+      if(!value.lock||value.mode!=='manual'||value.status!=='open'||!value.checker||!value.available||
+        !/الخدمة متاحة بقرار الإدارة/.test(value.banner)||/المطعم|مفتوح|مغلق/.test(value.banner))throw new Error(JSON.stringify(value));
       return JSON.stringify(value);
     });
 
@@ -707,6 +644,8 @@ try {
           openTime:'00:00', closeTime:'23:59',
           days:['Sat','Sun','Mon','Tue','Wed','Thu','Fri'], dailyHours:{}
         };
+        localStorage.removeItem('alaseel_prelaunch_open_lock_v1');
+        localStorage.setItem('alaseel_prelaunch_open_released_v1',JSON.stringify(true));
         localStorage.setItem('alaseel_v47_hours_config', JSON.stringify(config));
         localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('auto'));
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('auto'));
@@ -716,11 +655,11 @@ try {
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('closed'));
         window.v47ApplySharedSettings?.();
         const manuallyClosed = window.v47IsServiceAvailable?.() === false;
+        const closedBanner = document.getElementById('v40-restaurant-status')?.textContent || '';
         localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('manual'));
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('open'));
         window.v47ApplySharedSettings?.();
         const manuallyOpened = window.v47IsServiceAvailable?.() === true;
-        const closedBanner = document.getElementById('v40-restaurant-status')?.textContent || '';
         localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('auto'));
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('auto'));
         window.v47ApplySharedSettings?.();
