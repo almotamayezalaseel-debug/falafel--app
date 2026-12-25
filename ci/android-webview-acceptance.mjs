@@ -452,7 +452,7 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
     const remaining=await page.evaluate(()=>Math.max(window.document.scrollingElement?.scrollTop||0,window.document.body?.scrollTop||0,window.document.documentElement?.scrollTop||0));
     if (remaining>8) throw new Error('Cannot establish page-top precondition before fixed navigation tap '+label+': scrollTop='+remaining);
   }
-  await page.evaluate(({selector}) => {
+  if (selector !== '#v5490-settings-sidebar-button') await page.evaluate(({selector}) => {
     const element = window.document.querySelector(selector);
     if (!element) return;
     // Reveal the target through every genuinely scrollable ancestor first.
