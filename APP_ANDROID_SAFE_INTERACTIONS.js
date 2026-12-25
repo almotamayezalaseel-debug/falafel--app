@@ -16,7 +16,7 @@
   const HOME = 'home';
   const state = {
     installed: true,
-    version: '55.14.0',
+    version: '55.15.0',
     currentTab: 'home',
     routeStack: [],
     renderToken: 0,
