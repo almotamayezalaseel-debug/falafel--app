@@ -20,22 +20,11 @@ jobs:
   android-webview:
     name: Android WebView - ${{ matrix.label }}
     runs-on: ubuntu-24.04
-    continue-on-error: ${{ matrix.label != 'repaired-candidate' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - label: baseline-v96
-            source_ref: 058378bbab959ceb69708835223a55ab3b42bd69
-            version_code: 96
-            expect_safe_router: 'false'
-            expect_auto_hours: 'false'
-          - label: reported-v115
-            source_ref: c879baa16f5a2efa603822bdb6944d59364833a1
-            version_code: 115
-            expect_safe_router: 'true'
-            expect_auto_hours: 'false'
           - label: repaired-candidate
             source_ref: 0a44c0fa19820aae1c5d13fe8f2de8c1a627a22e
             version_code: 125
