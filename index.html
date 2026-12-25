@@ -10923,7 +10923,7 @@ async function flushPendingHours(){
 }
 window.v47FlushPendingHours=flushPendingHours;
 window.v47PrelaunchOpenLocked=prelaunchOpenLocked;
-window.v47ApplySharedSettings=()=>{config=read(LS.config,DEFAULT);storeStatus=String(read(LS.status,'auto')||'auto');if(storeStatus==='always_open')storeStatus='auto';if(!['auto','open','closed','maintenance','paused_additions'].includes(storeStatus))storeStatus='auto';if(prelaunchOpenLocked())storeStatus='open';mode=storeStatus==='auto'?'auto':'manual';syncMode='active';write('alaseel_v56_sync_mode','active');trialMode=false;trialManualOverride=false;manualOpen=storeStatus==='open';write(LS.status,storeStatus);write(LS.mode,mode);write(LS.trial,false);write(LS.override,false);write('alaseel_v55_4_store_owner_override',true);paint();renderOwnerPanel();return true;};
+window.v47ApplySharedSettings=()=>{config=read(LS.config,DEFAULT);if(config?.prelaunchOpenReleased===true)releasePrelaunchOpenLock();storeStatus=String(read(LS.status,'auto')||'auto');if(storeStatus==='always_open')storeStatus='auto';if(!['auto','open','closed','maintenance','paused_additions'].includes(storeStatus))storeStatus='auto';if(prelaunchOpenLocked())storeStatus='open';mode=storeStatus==='auto'?'auto':'manual';syncMode='active';write('alaseel_v56_sync_mode','active');trialMode=false;trialManualOverride=false;manualOpen=storeStatus==='open';write(LS.status,storeStatus);write(LS.mode,mode);write(LS.trial,false);write(LS.override,false);write('alaseel_v55_4_store_owner_override',true);paint();renderOwnerPanel();return true;};
 // A content-sync pause must never disable order delivery or status notifications.
 window.v47SyncPaused=()=>false;
 function blockClosedCheckout(){
