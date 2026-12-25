@@ -14,10 +14,10 @@ const report = { label: LABEL, apk: APK, tests: [], jsErrors: [], consoleErrors:
 const ANDROID_SERIAL = process.env.ANDROID_SERIAL || 'emulator-5554';
 function adb(args, options = {}) {
   return execFileSync('adb', ['-s', ANDROID_SERIAL, ...args], {
-    encoding: options.encoding || 'utf8',
+    encoding: Object.prototype.hasOwnProperty.call(options,'encoding') ? options.encoding : 'utf8',
     stdio: options.stdio || 'pipe',
     timeout: options.timeout || 30000,
-    maxBuffer: 16 * 1024 * 1024
+    maxBuffer: options.maxBuffer || 16 * 1024 * 1024
   });
 }
 
@@ -124,6 +124,11 @@ class AndroidCdpConnection {
     const connection = new AndroidCdpConnection(socket);
     await connection.send('Runtime.enable');
     await connection.send('Page.enable');
+    await connection.send('Network.enable');
+    await connection.send('Network.emulateNetworkConditions',{
+      offline:true,latency:0,downloadThroughput:0,uploadThroughput:0,connectionType:'none'
+    });
+    report.androidDevice.webViewNetworkEmulation={method:'CDP Network.emulateNetworkConditions',offline:true};
     return connection;
   }
   on(method, listener) {
@@ -298,8 +303,9 @@ async function waitUntil(fn, timeoutMs, label) {
 }
 async function screenshot(page, name) {
   const output = path.join(EVIDENCE, name);
-  const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 15000, maxBuffer: 20 * 1024 * 1024 });
-  if (!png || png.length < 1000) throw new Error('Android screencap returned an empty or invalid image.');
+  const png = adb(['exec-out', 'screencap', '-p'], { encoding:null, timeout:15000, maxBuffer:20*1024*1024 });
+  if (!Buffer.isBuffer(png) || png.length < 1000 || png.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')
+    throw new Error('Android screencap returned an empty or invalid PNG.');
   await fs.writeFile(output, png);
 }
 let webViewBounds = null;
