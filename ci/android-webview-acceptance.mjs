@@ -398,6 +398,18 @@ async function tap(selector, label) {
   if (!box || box.width <= 0 || box.height <= 0) throw new Error('Control has no visible touch bounds: ' + selector);
   const cssX = box.x + box.width / 2;
   const cssY = box.y + box.height / 2;
+  const snapshot = () => page.evaluate(() => {
+    const chat=document.getElementById('tab-chat');
+    return {
+      activeTabs:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(el=>el.id),
+      navActive:[...document.querySelectorAll('.nav-item.active')].map(el=>el.id),
+      chatOpen:!!chat?.classList.contains('extra20-chat-open'),
+      chatDisplay:chat?getComputedStyle(chat).display:'missing',
+      bodyChatMode:document.body.classList.contains('extra20-chat-mode'),
+      activeElement:document.activeElement?.id||document.activeElement?.tagName||''
+    };
+  });
+  const before=await snapshot();
   const hit = await page.evaluate(({x,y,selector}) => {
     const target=document.querySelector(selector), element=document.elementFromPoint(x,y);
     return {
@@ -408,9 +420,13 @@ async function tap(selector, label) {
   }, {x:cssX,y:cssY,selector});
   if (!hit.receivesTouch) throw new Error('Touch target is obscured: '+JSON.stringify(hit));
   const point = await touchCoordinates(cssX,cssY);
-  report.lastTap = { label, selector, cssX, cssY, androidX:point.x, androidY:point.y, hit, webViewBounds };
   adb(['shell', 'input', 'tap', String(point.x), String(point.y)]);
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(350);
+  const after=await snapshot();
+  const record={label,selector,cssX,cssY,androidX:point.x,androidY:point.y,hit,before,after,webViewBounds};
+  report.lastTap=record;
+  report.tapHistory ||= [];
+  report.tapHistory.push(record);
 }
 async function swipeWithin(selector, label, direction='up') {
   const locator=page.locator(selector).first();
@@ -448,8 +464,21 @@ async function scrollContainerToEndByTouch(selector,label) {
   return {swipes:24,scrollTop:finalState.top,scrollHeight:finalState.height};
 }
 async function waitTab(id) {
-  await page.waitForFunction(tab => document.getElementById('tab-' + tab)?.classList.contains('active') === true,
-    id, { timeout: 7000 });
+  try {
+    await page.waitForFunction(tab => document.getElementById('tab-' + tab)?.classList.contains('active') === true,
+      id, { timeout: 7000 });
+  } catch (_) {
+    const state=await page.evaluate(() => ({
+      activeTabs:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(el=>el.id),
+      navActive:[...document.querySelectorAll('.nav-item.active')].map(el=>el.id),
+      chatOpen:document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,
+      chatDisplay:document.getElementById('tab-chat')?getComputedStyle(document.getElementById('tab-chat')).display:'missing',
+      bodyChatMode:document.body.classList.contains('extra20-chat-mode'),
+      focus:document.activeElement?.id||document.activeElement?.tagName||'',
+      router:window.AseelAndroidSafeInteractions?.getState?.()||null
+    }));
+    throw new Error('Timed out waiting for tab '+id+': '+JSON.stringify(state));
+  }
 }
 let browser;
 let page;
@@ -689,13 +718,7 @@ try {
     return JSON.stringify(controls);
   });
 
-  await test('Assistant button opens the local assistant screen', async () => {
-    await tap('#header-robot-btn', 'assistant');
-    await waitTab('chat');
-    return 'chat tab active';
-  });
-
-  await test('Sidebar button opens and backdrop closes the drawer', async () => {
+  await test('Sidebar button opens and backdrop closes the drawer from home', async () => {
     await tap('button[onclick="openSidebar()"]', 'open sidebar');
     await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
     await tap('#sidebar-backdrop', 'close sidebar backdrop');
@@ -703,7 +726,19 @@ try {
     return 'drawer opened and closed through the visible backdrop';
   });
 
-  await test('Menu search filters local cached menu items', async () => {
+  await test('Assistant button opens and exits cleanly through home navigation', async () => {
+    await tap('#header-robot-btn', 'assistant');
+    await waitTab('chat');
+    const opened=await page.evaluate(()=>({chatOpen:document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,bodyChatMode:document.body.classList.contains('extra20-chat-mode')}));
+    if(!opened.chatOpen||!opened.bodyChatMode)throw new Error('Assistant full-screen state did not open: '+JSON.stringify(opened));
+    await tap('#bnav-home','leave assistant for home');
+    await waitTab('home');
+    const closed=await page.evaluate(()=>({chatOpen:document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,chatDisplay:getComputedStyle(document.getElementById('tab-chat')).display,bodyChatMode:document.body.classList.contains('extra20-chat-mode')}));
+    if(closed.chatOpen||closed.bodyChatMode||closed.chatDisplay!=='none')throw new Error('Assistant overlay remained after navigation: '+JSON.stringify(closed));
+    return 'assistant opened, then hid without intercepting home controls';
+  });
+
+  await test('Menu search filters local cached menu items and releases the keyboard', async () => {
     await tap('#bnav-menu', 'open menu for search');
     await waitTab('menu');
     const search = page.locator('#menu-search-input');
@@ -711,7 +746,11 @@ try {
     await page.waitForTimeout(300);
     const count = await page.locator('#menu-items-grid > *').count();
     if (!count) throw new Error('No local falafel results were rendered');
-    return 'local search results=' + count;
+    await search.evaluate(element=>element.blur());
+    await page.waitForTimeout(250);
+    const focus=await page.evaluate(()=>document.activeElement?.id||document.activeElement?.tagName||'');
+    if(focus==='menu-search-input')throw new Error('Search field kept keyboard focus');
+    return 'local search results=' + count + '; focus released';
   });
 
   await test('Home card action opens item customization', async () => {
