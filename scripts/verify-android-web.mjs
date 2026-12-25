@@ -90,7 +90,7 @@ if (!safeInteractions.includes('55.14.0') ||
     !safeInteractions.includes('root.switchTab = safeSwitchTab') ||
     !safeInteractions.includes("root.addEventListener('aseel:android-back', onBackEvent, true)") ||
     !safeInteractions.includes('doc.body.appendChild(nav)') ||
-    !safeInteractions.includes("nav.style.setProperty('z-index', '2147483647', 'important')")) {
+    !safeInteractions.includes("nav.style.setProperty('z-index', '2000', 'important')")) {
   fail('Android tap-safe router and back-event recovery are missing.');
 }
 
