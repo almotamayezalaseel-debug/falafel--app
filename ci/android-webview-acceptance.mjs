@@ -286,10 +286,10 @@ async function discoverWebViewBounds() {
       scale:visualViewport.scale
     }:null
   }));
-  const physicalMatch = wmSize.match(/(?:Override|Physical) size:\\s*(\\d+)\\s*x\\s*(\\d+)/i);
+  const physicalMatch = wmSize.match(/(?:Override|Physical) size:\s*(\d+)\s*x\s*(\d+)/i);
   const physicalWidth = physicalMatch ? Number(physicalMatch[1]) : Math.round(viewport.screenWidth * viewport.dpr);
   const physicalHeight = physicalMatch ? Number(physicalMatch[2]) : Math.round(viewport.screenHeight * viewport.dpr);
-  const densityMatch = wmDensity.match(/(?:Override|Physical) density:\\s*(\\d+)/i);
+  const densityMatch = wmDensity.match(/(?:Override|Physical) density:\s*(\d+)/i);
   const density = densityMatch ? Number(densityMatch[1])/160 : (viewport.dpr || 1);
 
   let screenshotWidth=0,screenshotHeight=0,screenshotBytes=0,screenshotScaleX=0,screenshotScaleY=0;
