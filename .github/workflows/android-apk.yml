@@ -5,10 +5,17 @@ on:
     branches:
       - main
       - android-native-secure-apk
-    paths-ignore:
-      - 'ci/**'
-      - '.github/workflows/android-apk.yml'
-      - '.github/workflows/android-webview-acceptance.yml'
+    paths:
+      - 'index.html'
+      - '*.js'
+      - 'assets/**'
+      - 'native/**'
+      - 'android/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.*'
+      - 'scripts/prepare-android-web.mjs'
+      - 'scripts/patch-android.mjs'
   workflow_dispatch:
 
 concurrency:
