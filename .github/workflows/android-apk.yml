@@ -5,8 +5,11 @@ on:
     branches:
       - main
       - android-native-secure-apk
+      - android-native-qa
     paths:
       - 'index.html'
+      - 'manifest.webmanifest'
+      - 'app-shell-sw.js'
       - '*.js'
       - 'assets/**'
       - 'native/**'
@@ -144,6 +147,10 @@ jobs:
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee dist/apk-manifest-badging.txt
           grep -q "package: name='com.almotamayezalaseel.falafel' versionCode='${GITHUB_RUN_NUMBER}'" dist/apk-manifest-badging.txt
           python3 scripts/verify-android-apk.py "$APK" | tee dist/apk-integrity-verification.txt
+          "$BUILD_TOOLS/aapt" dump resources "$APK" > dist/apk-resource-table.txt
+          grep -q "aseel_launcher_foreground_inset" dist/apk-resource-table.txt
+          grep -q "sdkVersion:'26'" dist/apk-manifest-badging.txt
+          grep -q "targetSdkVersion:'37'" dist/apk-manifest-badging.txt
 
       - name: Upload clean APK artifact
         uses: actions/upload-artifact@v4
