@@ -1,0 +1,184 @@
+name: Android WebView Acceptance
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - android-native-secure-apk
+    paths:
+      - .github/workflows/android-webview-acceptance.yml
+      - ci/android-webview-acceptance.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-webview-acceptance-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  android-webview:
+    name: Android WebView - ${{ matrix.label }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: baseline-v96
+            source_ref: 058378bbab959ceb69708835223a55ab3b42bd69
+            version_code: 96
+            expect_safe_router: 'false'
+          - label: reported-v115
+            source_ref: c879baa16f5a2efa603822bdb6944d59364833a1
+            version_code: 115
+            expect_safe_router: 'true'
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Checkout current test harness
+        uses: actions/checkout@v5
+        with:
+          path: harness
+
+      - name: Checkout exact Android source checkpoint
+        uses: actions/checkout@v5
+        with:
+          repository: almotamayezalaseel-debug/falafel--app
+          ref: ${{ matrix.source_ref }}
+          path: source
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android API 37 build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+          if [[ -d "$SDK_ROOT/platforms/android-37.0" && ! -e "$SDK_ROOT/platforms/android-37" ]]; then
+            ln -s "$SDK_ROOT/platforms/android-37.0" "$SDK_ROOT/platforms/android-37"
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Install source checkpoint dependencies
+        working-directory: source
+        run: npm install --no-audit --no-fund
+
+      - name: Stage and verify the offline app bundle
+        working-directory: source
+        run: |
+          set -euo pipefail
+          npm run android:prepare-web
+          npm run android:verify-web
+          mkdir -p ci
+          cp ../harness/ci/android-webview-acceptance.mjs ci/android-webview-acceptance.mjs
+
+      - name: Generate Android project and native plugins
+        working-directory: source
+        run: |
+          set -euo pipefail
+          npx cap add android
+          npm run android:patch
+
+      - name: Enable WebView remote debugging for this CI-only diagnostic build
+        working-directory: source
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          files = list(Path('android/app/src/main/java').rglob('MainActivity.java'))
+          if len(files) != 1:
+              raise SystemExit('Expected exactly one generated MainActivity.java, found ' + str(len(files)))
+          path = files[0]
+          source = path.read_text(encoding='utf-8')
+          anchor = 'super.onCreate(savedInstanceState);'
+          if anchor not in source:
+              raise SystemExit('MainActivity onCreate anchor not found')
+          marker = 'android.webkit.WebView.setWebContentsDebuggingEnabled(true);'
+          if marker not in source:
+              source = source.replace(anchor, marker + '\\n        ' + anchor, 1)
+          path.write_text(source, encoding='utf-8')
+          print('CI-only WebView remote debugging enabled in generated MainActivity.')
+          PY
+
+      - name: Set checkpoint app version and sync assets
+        working-directory: source
+        env:
+          CHECKPOINT_VERSION_CODE: ${{ matrix.version_code }}
+        run: |
+          set -euo pipefail
+          sed -i -E "s/^([[:space:]]*versionCode)[[:space:]]+[0-9]+/\\1 ${CHECKPOINT_VERSION_CODE}/" android/app/build.gradle
+          sed -i -E "s/^([[:space:]]*versionName)[[:space:]]+\"[^\"]+\"/\\1 \"1.0.${CHECKPOINT_VERSION_CODE}\"/" android/app/build.gradle
+          npm run android:sync
+
+      - name: Build checkpoint APK with the persistent release signer
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          KEYSTORE_PATH="$RUNNER_TEMP/alaseel-ci-diagnostic.p12"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          export ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH"
+          (cd android && ./gradlew --no-daemon assembleRelease)
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Almotamayez-Alaseel-diagnostic.apk
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          "$SDK_ROOT/build-tools/37.0.0/apksigner" verify --verbose dist/Almotamayez-Alaseel-diagnostic.apk
+          "$SDK_ROOT/build-tools/37.0.0/aapt" dump badging dist/Almotamayez-Alaseel-diagnostic.apk | grep "package: name='com.almotamayezalaseel.falafel' versionCode='${{ matrix.version_code }}'"
+
+      - name: Enable KVM for Android Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install and test inside Android 14 System WebView
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          system-image-api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          cores: 2
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          working-directory: source
+          script: node ci/android-webview-acceptance.mjs
+        env:
+          ASEEL_TEST_APK: dist/Almotamayez-Alaseel-diagnostic.apk
+          ASEEL_TEST_LABEL: ${{ matrix.label }}
+          ASEEL_EXPECT_SAFE_ROUTER: ${{ matrix.expect_safe_router }}
+
+      - name: Upload real Android WebView logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-WebView-Evidence-${{ matrix.label }}-${{ github.run_number }}
+          path: source/ci-artifacts/
+          if-no-files-found: warn
+          retention-days: 30
