@@ -201,6 +201,19 @@
     }
   }
 
+  function handleNativeNavigationClick(event) {
+    const button = event.target?.closest?.('.bottom-nav .nav-item[id^="bnav-"]');
+    if (!button) return;
+    const tab = button.id.slice(5);
+    if (!tab || !doc.getElementById('tab-' + tab)) return;
+    // Android WebView occasionally misses legacy inline onclick routing after the
+    // fixed navigation bar is re-parented. Route the real touch-generated click here.
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    safeSwitchTab(tab);
+  }
+
   function visibleOverlayOrDrawer() {
     if (doc.getElementById('sidebar')?.classList.contains('open') ||
         doc.getElementById('sidebar-backdrop')?.classList.contains('open')) return true;
@@ -282,6 +295,7 @@
   try { switchTab = safeSwitchTab; } catch (_) {}
   try { navTo = root.navTo; } catch (_) {}
 
+  doc.addEventListener('click', handleNativeNavigationClick, true);
   root.addEventListener('aseel:android-back', onBackEvent, true);
   root.addEventListener('popstate', onBackEvent, true);
 
