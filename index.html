@@ -11675,10 +11675,11 @@ const PREPARED_SYNC_KEY='alaseel_v546_sync_prepared_v1',SYNC_STATS_KEY='alaseel_
 function readLocalValue(key,fallback=null){try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}catch(_){return fallback;}}
 function pendingDetails(){
  const result=[],seen=new Set();
- const add=(category,id,label,detail='')=>{
+ const fingerprintText=value=>{const text=String(value===undefined?'':value);let hash=2166136261;for(let i=0;i<text.length;i++){hash^=text.charCodeAt(i);hash=Math.imul(hash,16777619);}return text.length+':'+(hash>>>0).toString(16);};
+ const add=(category,id,label,detail='',fingerprint='')=>{
   const safeId=String(id===undefined||id===null||id===''?'غير محدد':id);
   const key=String(category)+'|'+safeId;if(seen.has(key))return;seen.add(key);
-  result.push({category:String(category),id:safeId,label:String(label||category),detail:String(detail||'')});
+  result.push({category:String(category),id:safeId,label:String(label||category),detail:String(detail||''),fingerprint:String(fingerprint||'')});
  };
  const queue=readLocalValue('alaseel_offline_sync_queue_v45',{});
  const menuQueue=!!(queue&&queue.almutamayiz_items_v16);
@@ -11693,11 +11694,11 @@ function pendingDetails(){
    const image=String(item.img||'').startsWith('data:image/')?'__local_image__':String(item.img||'');
    const changed=!before||!!item.v45ImageDirty||before.name!==item.name||Number(before.price)!==Number(item.price)||
     before.category!==item.category||before.description!==item.description||!!before.isUnavailable!==!!item.isUnavailable||(before.img||'')!==image;
-   if(changed){add('menu',item.id,item.name||'صنف',before?'تعديل محلي':'صنف محلي جديد');found++;}
+   if(changed){add('menu',item.id,item.name||'صنف',before?'تعديل محلي':'صنف محلي جديد',fingerprintText(JSON.stringify({name:item.name,price:item.price,category:item.category,description:item.description,unavailable:!!item.isUnavailable,img:fingerprintText(item.img||'')})));found++;}
   }
   const ids=new Set(items.map(item=>String(item.id)));
   if(baseline&&typeof baseline==='object')for(const id of Object.keys(baseline))if(!ids.has(String(id))&&!baseline[id]?.deleted){add('menu-delete',id,'صنف محذوف محلياً','يحتاج مراجعة الإيقاف في السحابة');found++;}
-  if(!found)add('menu','almutamayiz_items_v16','قائمة المنيو','طابور المنيو ينتظر التحقق النهائي');
+  if(!found)add('menu','almutamayiz_items_v16','قائمة المنيو','طابور المنيو ينتظر التحقق النهائي',fingerprintText(JSON.stringify(items)));
  }
  const categoryFor=key=>/branch/i.test(key)?'branch':/flavor/i.test(key)?'flavor':/addon/i.test(key)?'addon':/training|robot/i.test(key)?'training':/wallet/i.test(key)?'wallet':/customer/i.test(key)?'customer':/order|outbox/i.test(key)?'order':/setting|hours/i.test(key)?'settings':'other';
  const labelFor=category=>({branch:'فرع',flavor:'نكهة',addon:'إضافة',training:'تدريب المساعد',wallet:'محفظة',customer:'تعديل عميل',order:'طلب',settings:'إعدادات مشتركة',other:'تغيير محفوظ'})[category]||'تغيير محفوظ';
@@ -11707,9 +11708,9 @@ function pendingDetails(){
    for(const row of rows){
     const id=row?.id??row?.cloudId??row?.item_key??row?.key??row?._localKey??key;
     const title=row?.name??row?.item_name??row?.section_key??labelFor(category);
-    add(category,id,title,row?.section_key&&row?.item_key?String(row.section_key)+': '+String(row.item_key):'تغيير محفوظ محلياً');
+    add(category,id,title,row?.section_key&&row?.item_key?String(row.section_key)+': '+String(row.item_key):'تغيير محفوظ محلياً',fingerprintText(JSON.stringify(row||{})));
    }
-  }else add(category,key,labelFor(category),'علامة انتظار محفوظة محلياً');
+  }else add(category,key,labelFor(category),'علامة انتظار محفوظة محلياً',fingerprintText(JSON.stringify(value)));
  };
  for(const key of Object.keys(queue||{})){
   if(key==='almutamayiz_items_v16')continue;
@@ -11718,7 +11719,7 @@ function pendingDetails(){
    const baseline=readLocalValue('alaseel_offline_customer_baseline_v45',{});
    let changed=0;
    for(const row of localValue){const id=String(row?.cloudId||row?.id||'');const before=baseline?.[id];if(!before||before.name!==row?.name){add('customer',id||key,'تعديل اسم عميل','بيانات تعريف محلية؛ لا نعرض رقم الهاتف هنا');changed++;}}
-   if(!changed)add('customer',key,'أسماء العملاء','طابور أسماء العملاء ينتظر التحقق');
+   if(!changed)add('customer',key,'أسماء العملاء','طابور أسماء العملاء ينتظر التحقق',fingerprintText(JSON.stringify(localValue)));
   }else addRows(key,localValue,category);
  }
  for(const key of ['alaseel_v46_content_pending','alaseel_v54_shared_settings_pending','alaseel_v54_shared_datasets_pending']){
@@ -11726,9 +11727,9 @@ function pendingDetails(){
   const category=key==='alaseel_v46_content_pending'?'content':'settings';
   addRows(key,value,category);
  }
- if(readLocalValue('alaseel_v47_hours_pending',false)===true)add('hours','restaurant_hours_config','جدول الدوام وحالة الإتاحة','تغيير محفوظ ينتظر المزامنة');
+ if(readLocalValue('alaseel_v47_hours_pending',false)===true)add('hours','restaurant_hours_config','جدول الدوام وحالة الإتاحة','تغيير محفوظ ينتظر المزامنة',fingerprintText(JSON.stringify({config:readLocalValue('alaseel_v47_hours_config',{}),mode:readLocalValue('alaseel_v47_hours_mode',''),status:readLocalValue('alaseel_restaurant_open_status_v40','')})));
  const ownerName=readLocalValue('alaseel_v45_profile_name_pending',null);
- if(ownerName?.name)add('profile',window.currentUser?.auth_user_id||window.currentUser?.id||'owner-profile','اسم حساب الإدارة','تعديل ملف المالك');
+ if(ownerName?.name)add('profile',window.currentUser?.auth_user_id||window.currentUser?.id||'owner-profile','اسم حساب الإدارة','تعديل ملف المالك',fingerprintText(JSON.stringify(ownerName)));
  for(const key of ['almutamayiz_sync_queue_v21','almutamayiz_order_outbox_v41_1']){
   const value=readLocalValue(key,[]);
   if(Array.isArray(value))for(const row of value)add('order',row?.id||row?.order_id||row?.order_number||key,'طلب بانتظار المزامنة','بيانات الطلب تبقى في طابورها المحلي حتى تأكيد الخادم');
@@ -11736,7 +11737,7 @@ function pendingDetails(){
  return result;
 }
 function pendingCount(){return pendingDetails().length;}
-function pendingSignature(details=pendingDetails()){return JSON.stringify(details.map(x=>[x.category,x.id,x.label]).sort((a,b)=>String(a[0]+'|'+a[1]).localeCompare(String(b[0]+'|'+b[1]))));}
+function pendingSignature(details=pendingDetails()){return JSON.stringify(details.map(x=>[x.category,x.id,x.label,x.fingerprint||'']).sort((a,b)=>String(a[0]+'|'+a[1]).localeCompare(String(b[0]+'|'+b[1]))));}
 function readPreparedSync(){return readLocalValue(PREPARED_SYNC_KEY,null);}
 function preparedSyncMatches(details=pendingDetails()){const saved=readPreparedSync();return !!(saved&&saved.signature===pendingSignature(details)&&Date.now()-Number(saved.createdAt||0)<24*60*60*1000);}
 
@@ -11900,7 +11901,7 @@ function installPanel(){const root=$('tab-owner-dashboard');if(!root)return;let 
   await window.v54SyncAllNow?.();renderMeta();
  };$('v546-backup-now').onclick=async()=>{try{lock(true);setStatus('جارٍ إنشاء نسخة احتياطية خاصة لبيانات الإدارة المشتركة…');const b=await createSnapshot('نسخة يدوية من لوحة المالك');setStatus('تم إنشاء نسخة احتياطية خاصة والتحقق من رفعها. الحجم '+Math.round(b.bytes/1024)+' كيلوبايت.');await refreshList();}catch(e){setStatus('تعذر إنشاء النسخة: '+e.message);}finally{lock(false);}};$('v546-refresh-backups').onclick=refreshList;$('v546-restore-backup').onclick=async()=>{const name=$('v546-backup-list')?.value;if(!name){setStatus('اختر نسخة من القائمة أولاً.');return;}try{lock(true);setStatus('جارٍ فحص النسخة وإنشاء نسخة أمان قبل الاستعادة…');const result=await restoreSnapshot(name);if(result)setStatus('تمت الاستعادة. الجداول: '+JSON.stringify(result.restored_tables||{}));}catch(e){setStatus('لم تكتمل الاستعادة: '+e.message);}finally{lock(false);}};}
  renderMeta();}
-function lock(b){['v546-prepare-sync','v546-sync-now','v546-backup-now','v546-refresh-backups','v546-restore-backup'].forEach(id=>{const x=$(id);if(x)x.disabled=!!b;});}
+function lock(b){['v546-prepare-sync','v546-sync-now','v546-backup-now','v546-refresh-backups','v546-restore-backup'].forEach(id=>{const x=$(id);if(x)x.disabled=!!b;});if(!b)renderPendingDetailsUI(pendingDetails());}
 function setStatus(s){const x=$('v546-cloud-backup-status');if(x)x.textContent=String(s||'');}
 async function refreshList(){try{if(!window.v45IsCloudOwner?.())throw new Error('يلزم دخول المالك السحابي.');const list=await listSnapshots();const sel=$('v546-backup-list');if(!sel)return;sel.innerHTML='<option value="">اختر نسخة لاستعادتها</option>'+list.map(x=>{const path='snapshots/'+x.name;return `<option value="${esc(path)}">${esc(prettyDate(x.created_at||x.updated_at||x.name))} — ${esc(x.name)}</option>`;}).join('');setStatus('تم العثور على '+list.length+' نسخة خاصة.');}catch(e){setStatus('تعذر تحميل النسخ السابقة: '+e.message);}}
 const originalSync=window.v54SyncAllNow;
@@ -11932,6 +11933,8 @@ function onReady(){installPanel();renderMeta();renderPendingDetailsUI(pendingDet
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',onReady,{once:true});else onReady();
 window.addEventListener('load',onReady);document.addEventListener('v46-owner-ready',()=>setTimeout(onReady,100));window.addEventListener('v45-owner-ready',()=>setTimeout(()=>{renderMeta();renderPendingDetailsUI(pendingDetails());},180));
 window.addEventListener('v45-owner-logout',()=>{const el=$('v546-cloud-sync-center');if(el)el.querySelectorAll('button').forEach(b=>b.disabled=true);});
+window.setInterval(()=>{if(document.visibilityState!=='hidden'&&$('v546-cloud-sync-center'))renderPendingDetailsUI(pendingDetails());},4000);
+window.addEventListener('aseel:local-data-changed',()=>{renderPendingDetailsUI(pendingDetails());});
 window.v546BackupBeforeOfflineFlush=async()=>{
  if(window.__v546BackupPrepared)return true;
  if(!window.v45IsCloudOwner?.())return false;
