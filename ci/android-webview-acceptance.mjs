@@ -636,9 +636,9 @@ try {
           if(String(url).includes('/rest/v1/app_settings?key=in.('))return {
             ok:true,status:200,json:async()=>[
               {key:'restaurant_prelaunch_open_released_v1',value:'true'},
-              {key:'restaurant_hours_config',value:JSON.stringify({openTime:'09:00',closeTime:'22:00',days:['Sat','Sun','Mon','Tue','Wed','Thu','Fri'],dailyHours:{}})},
+              {key:'restaurant_hours_config',value:JSON.stringify({openTime:'09:00',closeTime:'22:00',days:[],dailyHours:{}})},
               {key:'restaurant_hours_mode',value:'auto'},
-              {key:'restaurant_status',value:'closed'},
+              {key:'restaurant_status',value:'auto'},
               {key:'restaurant_sync_mode',value:'active'}
             ]
           };
@@ -659,7 +659,7 @@ try {
         window.v47ApplySharedSettings?.();
       }
     });
-    if(value.locked||value.releaseFlag!=='true'||value.mode!=='auto'||value.status!=='closed'||value.available)
+    if(value.locked||value.releaseFlag!=='true'||value.mode!=='auto'||value.status!=='auto'||value.available)
       throw new Error(JSON.stringify(value));
     return JSON.stringify(value);
   });
