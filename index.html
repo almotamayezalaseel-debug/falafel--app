@@ -10709,7 +10709,7 @@ window.v47YemenDate=yemenDate;
 window.v47IsServiceAvailable=()=>calcOpen();
 function paint(){
  const open=calcOpen();lastOpen=open;
- const labels={auto:open?'🟢 الخدمة متاحة حسب الجدول':'🔴 الخدمة غير متاحة حسب الجدول',closed:'🔴 الخدمة مغلقة',maintenance:'🛠️ الخدمة متوقفة للصيانة',paused_additions:'⏸️ استقبال الطلبات متوقف حالياً'};
+ const labels={auto:open?'🟢 الخدمة متاحة حسب الجدول':'🔴 الخدمة غير متاحة حسب الجدول',closed:'🔴 الخدمة غير متاحة',maintenance:'🛠️ الخدمة متوقفة للصيانة',paused_additions:'⏸️ استقبال الطلبات متوقف حالياً'};
  const banner=document.getElementById('v40-restaurant-status');
  if(banner){banner.classList.toggle('is-open',open);banner.classList.toggle('is-closed',!open);banner.textContent=labels[storeStatus]|| (open?'🟢 الخدمة متاحة الآن':'🔴 الخدمة غير متاحة حالياً');banner.title=storeStatus==='auto'?'حالة الخدمة حسب الجدول بتوقيت اليمن':'حالة الخدمة حسب اختيار الإدارة';}
  const old=document.getElementById('v40-owner-toggle');if(old){old.classList.toggle('is-closed',!open);old.textContent=open?'الخدمة متاحة الآن':'الخدمة غير متاحة';old.style.display='none';}
@@ -10770,7 +10770,7 @@ function makePanel(){
  panel.innerHTML=`<h3 style="margin:0 0 7px;color:#f5d76e;font-size:16px;font-weight:1000">🕒 حالة التشغيل والجدول</h3><p style="color:#fde68a;font-size:11px;line-height:1.8">الوضع الافتراضي: يعمل حسب جدول الدوام 09:00–22:00 بتوقيت صنعاء. عند انتهاء الوقت يتوقف استقبال الطلبات تلقائياً، ويمكن للمالك إغلاق الخدمة يدوياً.</p>
  <p id="v47-hours-status" style="font-size:12px;line-height:1.9;color:#cbd5e1;margin:0 0 10px">حالة التشغيل تحت تحكم المالك.</p>
  <label style="display:block;font-size:12px;color:#f5d76e;font-weight:900;margin:8px 0 5px">حالة التشغيل</label>
- <select id="v56-store-status" style="width:100%;padding:12px;border:1px solid #475569;border-radius:10px;background:#080e18;color:#fff;font-weight:800"><option value="auto">تلقائي حسب جدول الدوام</option><option value="closed">مغلق يدوياً</option><option value="maintenance">صيانة</option><option value="paused_additions">إيقاف استقبال الإضافات والطلبات</option></select>
+ <select id="v56-store-status" style="width:100%;padding:12px;border:1px solid #475569;border-radius:10px;background:#080e18;color:#fff;font-weight:800"><option value="auto">تلقائي حسب جدول الدوام</option><option value="closed">إيقاف يدوي</option><option value="maintenance">صيانة</option><option value="paused_additions">إيقاف استقبال الإضافات والطلبات</option></select>
  <button type="button" id="v47-enable-auto-hours" style="width:100%;margin-top:8px;background:#166534;color:#fff;border:1px solid #4ade80;border-radius:10px;padding:11px;font-weight:1000">تفعيل الدوام التلقائي حسب الجدول</button>
  <div id="v56-hours-config" style="display:grid;gap:10px;margin-top:12px">
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label style="font-size:11px;color:#cbd5e1">وقت الفتح<input id="v47-open-time" type="time" value="09:00" style="display:block;width:100%;margin-top:5px;padding:10px;border-radius:9px;background:#050b15;border:1px solid #475569;color:white"></label><label style="font-size:11px;color:#cbd5e1">وقت الإغلاق<input id="v47-close-time" type="time" value="22:00" style="display:block;width:100%;margin-top:5px;padding:10px;border-radius:9px;background:#050b15;border:1px solid #475569;color:white"></label></div>
