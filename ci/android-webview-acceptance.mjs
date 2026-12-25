@@ -355,12 +355,29 @@ async function discoverWebViewBounds(){
   return viewport;
 }
 async function touchCoordinates(cssX, cssY) {
-  const viewport = await page.evaluate(() => ({ width:innerWidth, height:innerHeight }));
-  if (!webViewBounds) await discoverWebViewBounds();
-  return {
-    x:Math.round(webViewBounds.left + cssX * webViewBounds.width / viewport.width),
-    y:Math.round(webViewBounds.top + cssY * webViewBounds.height / viewport.height)
+  // Re-read Android display metrics and the live WebView viewport for every
+  // physical tap. The viewport can change after scrolling, keyboard, dialogs,
+  // edge-to-edge insets, and navigation; a cached mapping is never reused.
+  const viewport = await discoverWebViewBounds();
+  const live = await page.evaluate(() => ({
+    width:innerWidth,height:innerHeight,
+    visual:window.visualViewport?{
+      width:visualViewport.width,height:visualViewport.height,
+      offsetLeft:visualViewport.offsetLeft,offsetTop:visualViewport.offsetTop,
+      scale:visualViewport.scale
+    }:null
+  }));
+  if (!live.width || !live.height || !webViewBounds) throw new Error('Live WebView touch geometry is unavailable.');
+  const point = {
+    x:Math.round(webViewBounds.left + cssX * webViewBounds.width / live.width),
+    y:Math.round(webViewBounds.top + cssY * webViewBounds.height / live.height)
   };
+  if (point.x < webViewBounds.left || point.x >= webViewBounds.right ||
+      point.y < webViewBounds.top || point.y >= webViewBounds.bottom) {
+    throw new Error('Mapped physical tap is outside the current WebView bounds: '+JSON.stringify({point,webViewBounds,viewport,live}));
+  }
+  report.lastTouchCalibration={point,webViewBounds,viewport,live,calibratedAt:Date.now()};
+  return point;
 }
 async function tap(selector, label, position = {x:0.5,y:0.5}) {
   const locator = page.locator(selector).first();
@@ -399,7 +416,28 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   adb(['shell', 'input', 'tap', String(point.x), String(point.y)]);
   await page.waitForTimeout(350);
   const after=await snapshot();
-  const record={label,selector,cssX,cssY,androidX:point.x,androidY:point.y,hit,before,after,webViewBounds};
+  const expectedTab = /^#bnav-(home|menu|cart|chat|orders|profile)$/.exec(selector)?.[1] || null;
+  const expected = expectedTab ? {tab:'tab-'+expectedTab} :
+    selector==='#header-robot-btn' ? {assistant:true} :
+    selector==='button[onclick="openSidebar()"]' ? {sidebar:true} :
+    selector==='#sidebar-backdrop' ? {sidebarClosed:true} :
+    selector==='#v5490-settings-sidebar-button' ? {settings:true} : null;
+  if (expected?.tab && !after.activeTabs.includes(expected.tab)) {
+    throw new Error('Physical tap did not open the requested tab '+expected.tab+': '+JSON.stringify({before,after,hit,point}));
+  }
+  if (expected?.assistant && !(after.chatOpen && after.bodyChatMode)) {
+    throw new Error('Physical tap did not open the assistant: '+JSON.stringify({before,after,hit,point}));
+  }
+  if (expected?.sidebar && !(await page.evaluate(()=>document.getElementById('sidebar')?.classList.contains('open')===true))) {
+    throw new Error('Physical tap did not open the sidebar drawer.');
+  }
+  if (expected?.sidebarClosed && (await page.evaluate(()=>document.getElementById('sidebar')?.classList.contains('open')===true))) {
+    throw new Error('Physical tap did not close the sidebar drawer.');
+  }
+  if (expected?.settings && !(await page.evaluate(()=>document.getElementById('v555-settings-overlay')?.classList.contains('open')===true))) {
+    throw new Error('Physical tap did not open settings.');
+  }
+  const record={label,selector,cssX,cssY,androidX:point.x,androidY:point.y,hit,before,after,expected,webViewBounds,calibration:report.lastTouchCalibration};
   report.lastTap=record;
   report.tapHistory ||= [];
   report.tapHistory.push(record);
@@ -428,8 +466,7 @@ async function tapWithTopOffsetFallback(selector,label,expected){
   }:inputPoint;
   const attempts=[];
   for(const css of [inputPoint,labelPoint]){
-    const point={x:Math.round(webViewBounds.left+css.x*webViewBounds.width/viewport.width),
-      y:Math.round(webViewBounds.top+css.y*webViewBounds.height/viewport.height)};
+    const point=await touchCoordinates(css.x,css.y);
     adb(['shell','input','tap',String(point.x),String(point.y)]);
     await page.waitForTimeout(450);
     const state=await page.evaluate(({expected,cssX,cssY})=>{
@@ -955,14 +992,21 @@ try {
       const modal = document.getElementById('v22-item-modal');
       return !!modal && !modal.classList.contains('hidden');
     }, null, { timeout: 6000 });
-    const freeOptions = await page.locator('#v41-item-station-options [data-v55-free-option]').count();
-    if (freeOptions < 1) throw new Error('No free add-ons in item dialog');
+    const freeOptions = await page.locator('#v41-item-station-options button, #v41-item-station-options label, #v41-item-station-options input[type="checkbox"], #v41-item-station-options [role="checkbox"], #v41-item-station-options [role="button"]').count();
+    if (freeOptions < 1) {
+      const liveOptions=await page.evaluate(()=>({html:document.getElementById('v41-item-station-options')?.innerHTML||'',text:document.getElementById('v41-item-station-options')?.innerText||''}));
+      throw new Error('Current free add-on UI has no selectable controls: '+JSON.stringify(liveOptions));
+    }
     await screenshot(page, '05-item-customizer.png');
     return 'free add-on options=' + freeOptions;
   });
 
   await test('Free add-on selection and add-to-cart action work', async () => {
-    await tap('#v41-item-station-options [data-v55-free-option]', 'select free add-on');
+    const optionSelector='#v41-item-station-options button, #v41-item-station-options label, #v41-item-station-options input[type="checkbox"], #v41-item-station-options [role="checkbox"], #v41-item-station-options [role="button"]';
+    const beforeSelection=await page.evaluate(()=>[...document.querySelectorAll('#v41-item-station-options input[type="checkbox"],#v41-item-station-options [role="checkbox"],#v41-item-station-options button,#v41-item-station-options label')].map(el=>({checked:el.checked===true,pressed:el.getAttribute('aria-pressed'),selected:el.classList.contains('selected')||el.classList.contains('active')})));
+    await tap(optionSelector, 'select current free add-on control');
+    const afterSelection=await page.evaluate(()=>[...document.querySelectorAll('#v41-item-station-options input[type="checkbox"],#v41-item-station-options [role="checkbox"],#v41-item-station-options button,#v41-item-station-options label')].map(el=>({checked:el.checked===true,pressed:el.getAttribute('aria-pressed'),selected:el.classList.contains('selected')||el.classList.contains('active')})));
+    if(JSON.stringify(beforeSelection)===JSON.stringify(afterSelection)) throw new Error('Physical tap did not change a free add-on selection state: '+JSON.stringify({beforeSelection,afterSelection}));
     await tap('#v22-item-modal button[onclick*="v22CommitItem"]', 'commit item to cart');
     await page.waitForFunction(() => document.getElementById('cart-badge')?.textContent.trim() === '1', null, { timeout: 6000 });
     return 'cart badge=1';
