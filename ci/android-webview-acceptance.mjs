@@ -323,10 +323,10 @@ async function discoverWebViewBounds(){
       scale:visualViewport.scale
     }:null
   }));
-  const sizeMatch=wmSize.match(/(?:Override|Physical) size:\\s*(\\d+)\\s*x\\s*(\\d+)/i);
+  const sizeMatch=wmSize.match(/(?:Override|Physical) size:\s*(\d+)\s*x\s*(\d+)/i);
   const physicalWidth=sizeMatch?Number(sizeMatch[1]):Math.round(viewport.screenWidth*viewport.dpr);
   const physicalHeight=sizeMatch?Number(sizeMatch[2]):Math.round(viewport.screenHeight*viewport.dpr);
-  const densityMatch=wmDensity.match(/(?:Override|Physical) density:\\s*(\\d+)/i);
+  const densityMatch=wmDensity.match(/(?:Override|Physical) density:\s*(\d+)/i);
   const density=densityMatch?Number(densityMatch[1])/160:(viewport.dpr||1);
   if(!physicalWidth||!viewport.width||!viewport.height)throw new Error('Android display geometry is unavailable: '+JSON.stringify({wmSize,wmDensity,viewport}));
   const scale=physicalWidth/viewport.width,topInset=Math.round(24*density),contentHeight=Math.round(viewport.height*scale);
