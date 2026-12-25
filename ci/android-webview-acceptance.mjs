@@ -687,6 +687,62 @@ try {
     if(value.pendingCount!==0||!value.previewNoChanges||value.previewCount!==0)throw new Error(JSON.stringify(value));
     return JSON.stringify(value);
   });
+  await test('Pre-sync preview lists exact pending content IDs and invalidates changed content',async()=>{
+    const value=await page.evaluate(async()=>{
+      const key='alaseel_v46_content_pending',previous=localStorage.getItem(key);
+      try{
+        localStorage.setItem(key,JSON.stringify([{id:'qa-content-581',section_key:'qa',item_key:'content-title',content_text:'QA only'}]));
+        const details=window.v546GetPendingDetails?.()||[],preview=await window.v546PrepareSync?.();
+        const item=details.find(x=>String(x.id)==='qa-content-581');
+        return {count:details.length,id:item?.id||null,category:item?.category||null,signature:preview?.signature||null};
+      }finally{if(previous===null)localStorage.removeItem(key);else localStorage.setItem(key,previous);}
+    });
+    if(value.id!=='qa-content-581'||value.category!=='content'||!value.signature)throw new Error(JSON.stringify(value));
+    return JSON.stringify(value);
+  });
+
+  await test('Verified owner edit triggers debounced automatic cloud synchronization',async()=>{
+    const value=await page.evaluate(async()=>{
+      const api=window.AseelSharedCloudSyncV57;
+      if(!api?.getState)throw new Error('Shared sync runtime is not installed.');
+      const originals={
+        isOwner:window.v45IsCloudOwner,verified:window.v21OwnerIsVerified,token:window.v21OwnerToken,
+        sync:window.v54SyncAllNow,offlineOwner:window.v45OfflineOwnerMode,
+        queue:localStorage.getItem('alaseel_offline_sync_queue_v45'),
+        menu:localStorage.getItem('almutamayiz_items_v16'),
+        baseline:localStorage.getItem('alaseel_offline_menu_baseline_v45'),
+        offlineIntent:sessionStorage.getItem('v45_offline_owner_active'),
+        online:Object.getOwnPropertyDescriptor(navigator,'onLine')
+      };
+      const calls=[],before=api.getState().ownerAttempts;
+      try{
+        Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true});
+        window.v45OfflineOwnerMode=false;sessionStorage.removeItem('v45_offline_owner_active');
+        window.v45IsCloudOwner=()=>true;window.v21OwnerIsVerified=()=>true;window.v21OwnerToken=()=>'qa-mock-owner-session';
+        window.v54SyncAllNow=async(scope)=>{calls.push(scope);return true;};
+        localStorage.setItem('alaseel_offline_sync_queue_v45',JSON.stringify({almutamayiz_items_v16:true}));
+        const items=Array.isArray(window.appItems)?window.appItems:[];
+        window.appItems=items.concat([{id:9900581,name:'QA local-only marker',price:1,category:'qa',description:'',img:'',isUnavailable:false}]);
+        localStorage.setItem('almutamayiz_items_v16',JSON.stringify(window.appItems));
+        await new Promise(resolve=>setTimeout(resolve,1450));
+        const state=api.getState();
+        return {attempts:state.ownerAttempts-before,lastResult:state.lastOwnerResult,scopes:calls,ownerVerified:state.ownerVerified};
+      }finally{
+        window.v45IsCloudOwner=()=>false;
+        if(originals.queue===null)localStorage.removeItem('alaseel_offline_sync_queue_v45');else localStorage.setItem('alaseel_offline_sync_queue_v45',originals.queue);
+        if(originals.menu===null)localStorage.removeItem('almutamayiz_items_v16');else localStorage.setItem('almutamayiz_items_v16',originals.menu);
+        if(originals.baseline===null)localStorage.removeItem('alaseel_offline_menu_baseline_v45');else localStorage.setItem('alaseel_offline_menu_baseline_v45',originals.baseline);
+        if(originals.offlineIntent===null)sessionStorage.removeItem('v45_offline_owner_active');else sessionStorage.setItem('v45_offline_owner_active',originals.offlineIntent);
+        window.appItems=JSON.parse(originals.menu||'[]');
+        if(originals.online)Object.defineProperty(navigator,'onLine',originals.online);else delete navigator.onLine;
+        window.v45IsCloudOwner=originals.isOwner;window.v21OwnerIsVerified=originals.verified;
+        window.v21OwnerToken=originals.token;window.v54SyncAllNow=originals.sync;window.v45OfflineOwnerMode=originals.offlineOwner;
+      }
+    });
+    if(value.attempts!==1||value.lastResult!==true||value.scopes.length!==1||value.scopes[0]!=='all'||!value.ownerVerified)
+      throw new Error(JSON.stringify(value));
+    return JSON.stringify(value);
+  });
   await test('V57 sync runtime stays idle for an unauthenticated offline customer',async()=>{
     const value=await page.evaluate(()=>{const api=window.AseelSharedCloudSyncV57,state=api?.getState?.()||{};return {installed:api?.installed===true,pollIntervalMs:state.pollIntervalMs,ownerVerified:state.ownerVerified,scheduled:api?.schedule?.('qa-no-owner')===true};});
     if(!value.installed||value.pollIntervalMs!==45000||value.scheduled)throw new Error(JSON.stringify(value));return JSON.stringify(value);
