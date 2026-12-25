@@ -106,9 +106,14 @@ try {
   }));
   console.log('Opening staged Android web app.');
   await page.goto(server.url,{waitUntil:'domcontentloaded',timeout:30000});
-  await page.waitForFunction(()=>document.readyState==='complete' && !!window.supabaseClientV45 && Array.isArray(window.appItems),null,{timeout:20000});
-
-  console.log('Document and local Supabase bootstrap are ready.');
+  const bootDeadline=Date.now()+15000;let bootDiagnostic=null;
+  while(Date.now()<bootDeadline){
+    try{bootDiagnostic=await page.evaluate(()=>({readyState:document.readyState,appItemsReady:Array.isArray(window.appItems)&&window.appItems.length>0,itemCount:Array.isArray(window.appItems)?window.appItems.length:0,supabaseSdkReady:!!(window.supabase&&window.supabase.createClient),supabaseClientReady:!!window.supabaseClientV45,localBoot:window.__ASEEL_LOCAL_BOOT_READY__||null,policyReady:!!document.getElementById('privacy-policy-modal')}));}catch(error){bootDiagnostic={error:String(error)};}
+    if(bootDiagnostic?.readyState==='complete'&&bootDiagnostic?.policyReady&&bootDiagnostic?.appItemsReady&&bootDiagnostic?.localBoot?.completed)break;
+    await page.waitForTimeout(120);
+  }
+  if(!bootDiagnostic?.appItemsReady||!bootDiagnostic?.policyReady||!bootDiagnostic?.localBoot?.completed)throw new Error('Local startup did not become ready within 15 seconds. Components: '+JSON.stringify(bootDiagnostic));
+  console.log('Local startup is ready. Components: '+JSON.stringify(bootDiagnostic));
   const initial = await page.evaluate(()=>({
     title:document.title,
     policyVisible:getComputedStyle(document.getElementById('privacy-policy-modal')).display!=='none',
@@ -116,9 +121,13 @@ try {
     navZ:Number.parseInt(getComputedStyle(document.querySelector('.bottom-nav')).zIndex||'0',10)||0,
     consentEnabled:document.getElementById('policy-consent-check-v21')?.disabled===false,
     itemCount:window.appItems.length,
-    supabaseReady:!!window.supabaseClientV45
+    supabaseReady:!!window.supabaseClientV45,
+    supabaseSdkReady:!!(window.supabase&&window.supabase.createClient),
+    startupOverlayHidden:!document.getElementById('aseel-local-startup-overlay'),
+    localBootReady:window.__ASEEL_LOCAL_BOOT_READY__?.localReady===true,
+    localBootElapsed:window.__ASEEL_LOCAL_BOOT_READY__?.elapsedMs??null
   }));
-  check('first-launch consent and local runtime',initial.policyVisible && initial.policyZ>initial.navZ && initial.consentEnabled && initial.itemCount>=10 && initial.supabaseReady,JSON.stringify(initial));
+  check('first-launch consent and local runtime',initial.policyVisible && initial.policyZ>initial.navZ && initial.consentEnabled && initial.itemCount>=10 && initial.supabaseReady && initial.startupOverlayHidden && initial.localBootReady,JSON.stringify(initial));
 
   const consentButton = await page.evaluate(()=>{
     const checkbox=document.getElementById('policy-consent-check-v21');
@@ -159,7 +168,7 @@ try {
     bottomNavZIndex:window.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.bottomNavZIndex||''
   }));
   check('Android tap-safe navigation runtime installed',
-    safeRuntime.installed && safeRuntime.version==='55.15.0' && safeRuntime.router &&
+    safeRuntime.installed && safeRuntime.version==='55.16.0' && safeRuntime.router &&
     safeRuntime.bottomNavOnBody && safeRuntime.bottomNavZIndex==='2000',
     JSON.stringify(safeRuntime));
 
@@ -233,9 +242,15 @@ try {
     value:document.getElementById('menu-search-input')?.value||'',
     cards:document.querySelectorAll('#menu-items-grid > *').length
   }));
-  check('menu search',search.value==='فلافل' && search.cards>0,JSON.stringify(search));
+  await page.locator('#menu-search-submit').click({timeout:5000});
+  await page.waitForTimeout(200);
+  const afterSearchButton=await page.locator('#menu-items-grid > *').count();
+  check('menu search button executes local search',search.value==='فلافل'&&search.cards>0&&afterSearchButton>0,JSON.stringify({...search,afterSearchButton}));
 
   console.log('Menu/search checks passed. Testing home cards after a real tab navigation.');
+  const syncGate=await page.evaluate(()=>{const api=window.AseelSharedCloudSyncV57;const state=api?.getState?.()||{};return {installed:api?.installed===true,pollIntervalMs:state.pollIntervalMs,ownerVerified:state.ownerVerified};});
+  check('shared cloud refresh runtime is installed with 45-second foreground polling',syncGate.installed&&syncGate.pollIntervalMs===45000,JSON.stringify(syncGate));
+
   await page.locator('#bnav-home').click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active'),null,{timeout:5000});
   const homeButtonDiagnostics = await page.evaluate(()=>({
@@ -313,6 +328,11 @@ try {
     orderControls.localSelected && orderControls.urgentSelected &&
     orderControls.deliveryFeeVisible && orderControls.deliveryWarning.length>0,
     JSON.stringify(orderControls));
+  await page.locator('#r7-order-delivery-fee').fill('35');
+  await page.waitForFunction(()=>document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()==='35',null,{timeout:3000});
+  const feePreview=await page.evaluate(()=>({input:document.getElementById('r7-order-delivery-fee')?.value||'',preview:document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()||'',visible:getComputedStyle(document.getElementById('r7-order-delivery-fee-preview')).display!=='none'}));
+  check('delivery fee amount updates immediately while typing',feePreview.input==='35'&&feePreview.preview==='35'&&feePreview.visible,JSON.stringify(feePreview));
+
 
   console.log('Cart checks passed; checking Android Back routing.');
   const backBefore = await page.evaluate(()=>({

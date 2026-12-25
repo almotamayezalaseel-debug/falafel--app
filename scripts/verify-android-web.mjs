@@ -17,6 +17,8 @@ for (const file of [
   'APP_ANDROID_LAYOUT_RUNTIME.js',
   'APP_STARTUP_GATE_V55_11.js',
   'APP_ANDROID_SAFE_INTERACTIONS.js',
+  'APP_SHARED_CLOUD_SYNC_V57.js',
+  'APP_ORDER_FEE_PREVIEW_V57.js',
   'APP_ANDROID_UPDATER.js',
   'APP_NATIVE_SCREEN_SECURITY.js',
   'assets/vendor/fontawesome/css/all.min.css',
@@ -76,9 +78,10 @@ if (hoursRuntime.includes("storeStatus='always_open'") ||
     hoursRuntime.includes('الوضع الافتراضي: الخدمة متاحة دائماً')) {
   fail('Always-open trial mode is still a customer-facing default.');
 }
-if (!hoursRuntime.includes("storeStatus=['closed','maintenance','paused_additions'].includes(raw)?raw:'auto'")) {
-  fail('Legacy always-open cloud values are not normalized to the schedule.');
-}
+const legacyHoursNormalized = hoursRuntime.includes("if(String(storeStatus).toLowerCase()==='always_open')") &&
+  hoursRuntime.includes("storeStatus=['open','closed','maintenance','paused_additions'].includes(raw)?raw:'auto'") &&
+  hoursRuntime.includes("if(storeStatus==='open'){mode='manual';manualOpen=true;return true;}");
+if (!legacyHoursNormalized) fail('Legacy always-open values or manual-open state are not normalized to the schedule.');
 
 const backNavigation = await fs.readFile(path.join(WEB, 'APP_BACK_NAVIGATION_V1.js'), 'utf8');
 if (!backNavigation.includes("if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed) return;")) {
@@ -86,12 +89,23 @@ if (!backNavigation.includes("if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.inst
 }
 
 const safeInteractions = await fs.readFile(path.join(WEB, 'APP_ANDROID_SAFE_INTERACTIONS.js'), 'utf8');
-if (!safeInteractions.includes('55.15.0') ||
+if (!safeInteractions.includes('55.16.0') ||
     !safeInteractions.includes('root.switchTab = safeSwitchTab') ||
     !safeInteractions.includes("root.addEventListener('aseel:android-back', onBackEvent, true)") ||
     !safeInteractions.includes('doc.body.appendChild(nav)') ||
     !safeInteractions.includes("nav.style.setProperty('z-index', '2000', 'important')")) {
   fail('Android tap-safe router and back-event recovery are missing.');
+}
+
+const sharedSync = await fs.readFile(path.join(WEB, 'APP_SHARED_CLOUD_SYNC_V57.js'), 'utf8');
+if (!sharedSync.includes('pollIntervalMs:45000') || !sharedSync.includes('v45IsCloudOwner') ||
+    !sharedSync.includes('v21OwnerIsVerified') || !sharedSync.includes('v54RefreshSharedContent') ||
+    !sharedSync.includes('v47RefreshCloudSettings')) {
+  fail('Verified-owner sync and 45-second foreground refresh are incomplete.');
+}
+const feePreview = await fs.readFile(path.join(WEB, 'APP_ORDER_FEE_PREVIEW_V57.js'), 'utf8');
+if (!feePreview.includes("addEventListener('input',update") || !feePreview.includes('r7-order-delivery-fee-preview-value')) {
+  fail('Delivery fee preview is not wired to immediate input events.');
 }
 
 const orderPolish = await fs.readFile(path.join(WEB, 'APP_ORDER_POLISH_54.js'), 'utf8');
@@ -101,12 +115,14 @@ if (!orderPolish.includes('v55FreeMarkupKey') ||
   fail('Item customization observer is not protected against its own option-list mutations.');
 }
 
-if (!html.includes("const ASEEL_RELEASE_VERSION = '55.15.0';")) {
-  fail('Android source version marker is not 55.15.0.');
+if (!html.includes("const ASEEL_RELEASE_VERSION = '55.16.0';")) {
+  fail('Android source version marker is not 55.16.0.');
 }
-if (!html.includes('APP_STARTUP_GATE_V55_11.js?v=55.15.0') ||
-    !html.includes('APP_ANDROID_LAYOUT_RUNTIME.js?v=55.15.0') ||
-    !html.includes('APP_ANDROID_SAFE_INTERACTIONS.js?v=55.15.0')) {
+if (!html.includes('APP_STARTUP_GATE_V55_11.js?v=55.16.0') ||
+    !html.includes('APP_ANDROID_LAYOUT_RUNTIME.js?v=55.16.0') ||
+    !html.includes('APP_ANDROID_SAFE_INTERACTIONS.js?v=55.16.0') ||
+    !html.includes('APP_SHARED_CLOUD_SYNC_V57.js?v=55.16.0') ||
+    !html.includes('APP_ORDER_FEE_PREVIEW_V57.js?v=55.16.0')) {
   fail('Android startup and layout runtime cache keys are stale.');
 }
 
@@ -176,7 +192,7 @@ if (duplicatedImageBytes.length) fail('Identical images still duplicated in Andr
 
 console.log(JSON.stringify({
   ok: true,
-  version: '55.15.0',
+  version: '55.16.0',
   localSupabaseSdk: true,
   localFontAwesome: true,
   externalScriptReferences: scriptRefs.filter(src => /^https?:/i.test(src)).length,
@@ -192,11 +208,12 @@ const releaseFs = await import('node:fs/promises');
 const releasePath = await import('node:path');
 const releaseWebDir = releasePath.resolve('www');
 const releaseManifest = JSON.parse(await releaseFs.readFile(releasePath.join(releaseWebDir, 'manifest.webmanifest'), 'utf8'));
-if (!releaseManifest.icons?.some(icon => icon.src === 'icon-512.png' && icon.purpose === 'any')) {
+const normalizedIconSource = value => String(value || '').replace('./', '');
+if (!releaseManifest.icons?.some(icon => normalizedIconSource(icon.src) === 'icon-512.png' && String(icon.purpose || 'any').split(' ').includes('any'))) {
   throw new Error('PWA manifest must use the complete brand icon without forced maskable crop.');
 }
 await releaseFs.access(releasePath.join(releaseWebDir, '5e8a75377e913c03.png'));
 const releaseHtml = await releaseFs.readFile(releasePath.join(releaseWebDir, 'index.html'), 'utf8');
-for (const marker of ['5e8a75377e913c03.png','menu-search-submit','r7-order-delivery-fee-preview','aseel-shared-cloud-refresh-v57']) {
+for (const marker of ['5e8a75377e913c03.png','menu-search-submit','r7-order-delivery-fee-preview','aseel-shared-cloud-refresh-v57','APP_SHARED_CLOUD_SYNC_V57.js','APP_ORDER_FEE_PREVIEW_V57.js']) {
   if (!releaseHtml.includes(marker)) throw new Error('Android web bundle is missing release feature: ' + marker);
 }

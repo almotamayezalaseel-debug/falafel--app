@@ -504,6 +504,29 @@ let browser;
 let page;
 let devtoolsPortForwarded = false;
 
+async function connectToCurrentWebView(){
+ const target=await waitUntil(async()=>{const response=await fetch('http://127.0.0.1:9222/json/list');if(!response.ok)return null;const targets=await response.json();return targets.find(item=>item.type==='page'&&item.webSocketDebuggerUrl&&/localhost/i.test(item.url||''))||targets.find(item=>item.type==='page'&&item.webSocketDebuggerUrl)||null;},45000,'Android WebView page target after load/reload');
+ const hadPage=!!report.androidDevice.webViewUrl;browser=await AndroidCdpConnection.connect(target.webSocketDebuggerUrl);page=new AndroidWebViewPage(browser);page.setDefaultTimeout(6000);
+ if(hadPage)report.androidDevice.webViewReconnections=Number(report.androidDevice.webViewReconnections||0)+1;report.androidDevice.webViewUrl=target.url||'';
+ page.on('pageerror',error=>report.jsErrors.push(String(error&&error.stack||error)));
+ page.on('console',message=>{if(message.type()==='error'&&/Uncaught|ReferenceError|TypeError|SyntaxError|is not a function|Cannot read properties/i.test(message.text()))report.consoleErrors.push(message.text());});
+ webViewBounds=null;return target;
+}
+async function waitForAndroidLocalStartup(timeoutMs=45000){
+ const end=Date.now()+timeoutMs;let last={};
+ while(Date.now()<end){
+  try{
+   if(!page||page.isClosed())await connectToCurrentWebView();
+   last=await page.evaluate(()=>({readyState:document.readyState,nativeAndroid:!!(window.Capacitor&&window.Capacitor.isNativePlatform?.()&&window.Capacitor.getPlatform?.()==='android'),appItemsReady:Array.isArray(window.appItems)&&window.appItems.length>0,itemCount:Array.isArray(window.appItems)?window.appItems.length:0,supabaseSdkReady:!!(window.supabase&&window.supabase.createClient),supabaseClientReady:!!window.supabaseClientV45,localBoot:window.__ASEEL_LOCAL_BOOT_READY__||null,startupGateReady:!!window.AseelStartupGate,policyControlsReady:!!document.getElementById('policy-consent-check-v21')&&!!document.getElementById('policy-accept-v21'),policyVisible:!!document.getElementById('privacy-policy-modal')&&getComputedStyle(document.getElementById('privacy-policy-modal')).display!=='none',startupOverlayVisible:!!document.getElementById('aseel-local-startup-overlay')}));
+   report.bootDiagnostics=last;
+   if(last.readyState==='complete'&&last.appItemsReady&&last.startupGateReady&&last.policyControlsReady&&last.localBoot?.completed)return last;
+  }catch(error){report.bootLastError=String(error);if(!page||page.isClosed()||/execution context|target closed|websocket|socket/i.test(String(error))){await new Promise(resolve=>setTimeout(resolve,350));try{await connectToCurrentWebView();}catch(reconnectError){report.bootReconnectError=String(reconnectError);}}}
+  await new Promise(resolve=>setTimeout(resolve,250));
+ }
+ throw new Error('Android local startup timed out. Components: '+JSON.stringify(last)+'; CDP: '+String(report.bootLastError||'none'));
+}
+
+
 try {
   await fs.mkdir(EVIDENCE, { recursive: true });
   console.log('APK under test: ' + APK);
@@ -552,48 +575,19 @@ try {
   adb(['forward', 'tcp:9222', 'localabstract:' + socketName]);
   devtoolsPortForwarded = true;
 
-  const pageTarget = await waitUntil(async () => {
-    const response = await fetch('http://127.0.0.1:9222/json/list');
-    if (!response.ok) return null;
-    const targets = await response.json();
-    return targets.find(target => target.type === 'page' && target.webSocketDebuggerUrl &&
-      /localhost/i.test(target.url || '')) ||
-      targets.find(target => target.type === 'page' && target.webSocketDebuggerUrl) || null;
-  }, 30000, 'Android WebView DevTools page target');
+  // The native first-run cleanup can reload WebView once; reconnect to the new CDP page target.
+  await connectToCurrentWebView();
+  const boot=await waitForAndroidLocalStartup(45000);report.androidDevice.startupDiagnostics=boot;
+  record('Android WebView boots with cached local menu and privacy gate while offline',boot.nativeAndroid&&boot.itemCount>=10&&boot.localBoot?.localReady===true&&boot.policyVisible,JSON.stringify(boot));
+  record('Bundled Supabase SDK and client initialize locally without a CDN',boot.supabaseSdkReady&&boot.supabaseClientReady,JSON.stringify({sdk:boot.supabaseSdkReady,client:boot.supabaseClientReady}));
+  record('Local startup splash is bounded and independent from cloud',boot.localBoot?.completed===true&&Number(boot.localBoot.elapsedMs)<=2500&&!boot.startupOverlayVisible,JSON.stringify(boot.localBoot));
+  if(!boot.nativeAndroid||boot.itemCount<10||!boot.localBoot?.localReady||!boot.policyControlsReady||!boot.supabaseClientReady)throw new Error('Android local startup prerequisites failed: '+JSON.stringify(boot));
+  await screenshot(page,'01-first-screen.png');
 
-  // Android System WebView exposes page-level CDP but not Browser.setDownloadBehavior.
-  // Connect straight to the page target to avoid unsupported Browser-domain commands.
-  browser = await AndroidCdpConnection.connect(pageTarget.webSocketDebuggerUrl);
-  page = new AndroidWebViewPage(browser);
-  page.setDefaultTimeout(6000);
-  report.androidDevice.webViewUrl = pageTarget.url || '';
-  page.on('pageerror', error => report.jsErrors.push(String(error && error.stack || error)));
-  page.on('console', message => {
-    if (message.type() === 'error' && /Uncaught|ReferenceError|TypeError|SyntaxError|is not a function|Cannot read properties/i.test(message.text())) {
-      report.consoleErrors.push(message.text());
-    }
+  await test('V57 sync runtime stays idle for an unauthenticated offline customer',async()=>{
+    const value=await page.evaluate(()=>{const api=window.AseelSharedCloudSyncV57,state=api?.getState?.()||{};return {installed:api?.installed===true,pollIntervalMs:state.pollIntervalMs,ownerVerified:state.ownerVerified,scheduled:api?.schedule?.('qa-no-owner')===true};});
+    if(!value.installed||value.pollIntervalMs!==45000||value.scheduled)throw new Error(JSON.stringify(value));return JSON.stringify(value);
   });
-
-  await page.waitForFunction(() => document.readyState === 'complete' &&
-    Array.isArray(window.appItems) && !!window.supabaseClientV45, null, { timeout: 30000 });
-
-  const boot = await page.evaluate(() => ({
-    title: document.title,
-    url: location.href,
-    nativeAndroid: !!(window.Capacitor && window.Capacitor.isNativePlatform?.() && window.Capacitor.getPlatform?.() === 'android'),
-    itemCount: Array.isArray(window.appItems) ? window.appItems.length : 0,
-    supabaseClientReady: !!window.supabaseClientV45,
-    policyVisible: !!document.getElementById('privacy-policy-modal') &&
-      getComputedStyle(document.getElementById('privacy-policy-modal')).display !== 'none',
-    homeActive: document.getElementById('tab-home')?.classList.contains('active') === true
-  }));
-  record('Android WebView boots with local app and local Supabase SDK while offline',
-    boot.nativeAndroid && boot.itemCount >= 10 && boot.supabaseClientReady, JSON.stringify(boot));
-  if (!boot.nativeAndroid || boot.itemCount < 10 || !boot.supabaseClientReady) {
-    throw new Error('Android local startup prerequisites failed.');
-  }
-  await screenshot(page, '01-first-screen.png');
-
   if (EXPECT_AUTO_HOURS) {
     await test('New installs default to automatic service hours, not always available', async () => {
       const value = await page.evaluate(() => {
@@ -634,13 +628,17 @@ try {
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('closed'));
         window.v47ApplySharedSettings?.();
         const manuallyClosed = window.v47IsServiceAvailable?.() === false;
+        localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('manual'));
+        localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('open'));
+        window.v47ApplySharedSettings?.();
+        const manuallyOpened = window.v47IsServiceAvailable?.() === true;
         const closedBanner = document.getElementById('v40-restaurant-status')?.textContent || '';
         localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('auto'));
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('auto'));
         window.v47ApplySharedSettings?.();
-        return {automaticOpen,manuallyClosed,closedBanner};
+        return {automaticOpen,manuallyClosed,manuallyOpened,closedBanner};
       });
-      if (!value.automaticOpen || !value.manuallyClosed || !/غير متاحة/.test(value.closedBanner) ||
+      if (!value.automaticOpen || !value.manuallyClosed || !value.manuallyOpened || !/غير متاحة/.test(value.closedBanner) ||
           /مفتوح|مغلق/.test(value.closedBanner)) throw new Error(JSON.stringify(value));
       return JSON.stringify(value);
     });
@@ -685,7 +683,7 @@ try {
   });
   record('Android router matches the selected source checkpoint',
     router.installed === EXPECT_SAFE_ROUTER &&
-      (!EXPECT_SAFE_ROUTER || (router.version === '55.15.0' && router.bottomNavOnBody &&
+      (!EXPECT_SAFE_ROUTER || (router.version === '55.16.0' && router.bottomNavOnBody &&
         router.bottomNavZIndex === '2000' && router.modalAboveBottomNav)),
     JSON.stringify(router));
   if (boot.policyVisible) {
@@ -778,7 +776,7 @@ try {
       adb(['shell','input','keyevent','4']);
       await page.waitForTimeout(350);
     }
-    return 'local search results=' + count + '; focus released';
+    await tap('#menu-search-submit','submit menu search');const afterButton=await page.locator('#menu-items-grid > *').count();if(!afterButton)throw new Error('Search button did not keep local results visible.');return 'local results=' + count + '; button results=' + afterButton + '; focus released';
   });
 
   await test('Home card action opens item customization', async () => {
@@ -829,6 +827,14 @@ try {
     return JSON.stringify(data);
   });
 
+  await test('Delivery fee amount updates immediately while typing',async()=>{
+    await tap('#r7-order-fulfillment-buttons [data-fulfillment="delivery"]','choose delivery for fee');
+    await tap('#r7-order-delivery-fee','focus delivery fee');
+    await page.locator('#r7-order-delivery-fee').fill('35');
+    await page.waitForFunction(()=>document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()==='35',null,{timeout:4000});
+    const value=await page.evaluate(()=>({input:document.getElementById('r7-order-delivery-fee')?.value||'',preview:document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()||'',visible:getComputedStyle(document.getElementById('r7-order-delivery-fee-preview')).display!=='none'}));
+    if(value.input!=='35'||value.preview!=='35'||!value.visible)throw new Error(JSON.stringify(value));await screenshot(page,'06-delivery-fee-preview.png');return JSON.stringify(value);
+  });
   await test('Native Android Back returns from cart to previous tab', async () => {
     // Navigate menu -> cart so the previous tab is deterministic.
     await tap('#bnav-menu', 'open menu before back test');
