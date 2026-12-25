@@ -305,7 +305,7 @@ async function test(name, action) {
     try {
       if (page && !page.isClosed()) {
         const recovered = await page.evaluate(() => {
-          const modal = document.getElementById('v22-item-modal');
+          const modal = window.document.getElementById('v22-item-modal');
           if (!modal || modal.classList.contains('hidden')) return false;
           if (typeof window.v22CloseCustomizer === 'function') window.v22CloseCustomizer();
           else modal.classList.add('hidden');
@@ -444,12 +444,12 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   // real Android swipes before validating and tapping a fixed navigation item.
   if (/^#bnav-(home|menu|cart|chat|orders|profile)$/.test(selector)) {
     for (let n=0;n<10;n++) {
-      const top=await page.evaluate(()=>Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0));
+      const top=await page.evaluate(()=>Math.max(window.document.scrollingElement?.scrollTop||0,window.document.body?.scrollTop||0,window.document.documentElement?.scrollTop||0));
       if (top<=8) break;
       await swipeViewport('down','restore page top before '+label+' '+(n+1));
       await page.waitForTimeout(100);
     }
-    const remaining=await page.evaluate(()=>Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0));
+    const remaining=await page.evaluate(()=>Math.max(window.document.scrollingElement?.scrollTop||0,window.document.body?.scrollTop||0,window.document.documentElement?.scrollTop||0));
     if (remaining>8) throw new Error('Cannot establish page-top precondition before fixed navigation tap '+label+': scrollTop='+remaining);
   }
   await page.evaluate(({selector}) => {
@@ -481,7 +481,7 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
       return {exists:!!el,rect:r?{x:r.x,y:r.y,width:r.width,height:r.height,top:r.top,right:r.right,bottom:r.bottom,left:r.left}:null,
         className:String(el?.className||''),hidden:el?.hidden??null,display:cs?.display||null,visibility:cs?.visibility||null,
         position:cs?.position||null,zIndex:cs?.zIndex||null,pointerEvents:cs?.pointerEvents||null,
-        scroll:{document:document.scrollingElement?.scrollTop||0,body:document.body?.scrollTop||0,html:document.documentElement?.scrollTop||0},
+        scroll:{document:window.document.scrollingElement?.scrollTop||0,body:window.document.body?.scrollTop||0,html:window.document.documentElement?.scrollTop||0},
         sidebarOpen:document.getElementById('sidebar')?.classList.contains('open')||false,
         backdropOpen:document.getElementById('sidebar-backdrop')?.classList.contains('open')||false};
     },selector);
@@ -1136,7 +1136,7 @@ try {
     await waitTab('home');
     await tap('#home-items-grid button[onclick*="v22ConfigureItem("]', 'open first product customizer');
     await page.waitForFunction(() => {
-      const modal = document.getElementById('v22-item-modal');
+      const modal = window.document.getElementById('v22-item-modal');
       return !!modal && !modal.classList.contains('hidden');
     }, null, { timeout: 6000 });
     const freeOptions = await page.locator('#v41-item-station-options button, #v41-item-station-options label, #v41-item-station-options input[type="checkbox"], #v41-item-station-options [role="checkbox"], #v41-item-station-options [role="button"]').count();
@@ -1145,16 +1145,16 @@ try {
       throw new Error('Current free add-on UI has no selectable controls: '+JSON.stringify(liveOptions));
     }
     const modalState=await page.evaluate(()=>{
-      const el=document.getElementById('v22-item-modal'),r=el?.getBoundingClientRect(),cs=el?getComputedStyle(el):null;
+      const el=window.document.getElementById('v22-item-modal'),r=el?.getBoundingClientRect(),cs=el?getComputedStyle(el):null;
       return {exists:!!el,hidden:el?.classList.contains('hidden')??true,display:cs?.display||'missing',
         rect:r?{x:r.x,y:r.y,width:r.width,height:r.height}:null,
-        viewport:{width:innerWidth,height:innerHeight}};
+        viewport:{width:window.innerWidth,height:window.innerHeight}};
     });
     if(!modalState.exists||modalState.hidden||modalState.display==='none'||!modalState.rect||modalState.rect.width<modalState.viewport.width*.8||modalState.rect.height<modalState.viewport.height*.8)
       throw new Error('Item customizer overlay is not covering the native WebView viewport: '+JSON.stringify(modalState));
     await screenshot(page, '05-item-customizer.png');
     await tap('#v22-item-modal .v56-customizer-heading button[onclick="v22CloseCustomizer()"]','close customizer before navigation and scroll tests');
-    await page.waitForFunction(()=>document.getElementById('v22-item-modal')?.classList.contains('hidden')===true,null,{timeout:4000});
+    await page.waitForFunction(()=>window.document.getElementById('v22-item-modal')?.classList.contains('hidden')===true,null,{timeout:4000});
     return 'free add-on options=' + freeOptions + '; customizer visible in WebView and closed cleanly';
   });
 
@@ -1162,26 +1162,26 @@ try {
     for (const tab of ['home','menu']) {
       const current=await page.evaluate(name=>document.getElementById('tab-'+name)?.classList.contains('active')===true,tab);
       if(!current){await tapTabFromDifferentState(tab,'open '+tab+' for scroll chrome test');await waitTab(tab);}
-      const before=await page.evaluate(()=>({scrollY:document.scrollingElement?.scrollTop||0}));
+      const before=await page.evaluate(()=>({scrollY:window.document.scrollingElement?.scrollTop||0}));
       await swipeViewport('up',tab+' scroll upward to hide chrome');
-      await page.waitForFunction(()=>document.documentElement.classList.contains('aseel-chrome-hidden'),null,{timeout:4000});
-      const hidden=await page.evaluate(()=>({hidden:document.documentElement.classList.contains('aseel-chrome-hidden'),scrollY:document.scrollingElement?.scrollTop||0}));
+      await page.waitForFunction(()=>window.document.documentElement.classList.contains('aseel-chrome-hidden'),null,{timeout:4000});
+      const hidden=await page.evaluate(()=>({hidden:window.document.documentElement.classList.contains('aseel-chrome-hidden'),scrollY:window.document.scrollingElement?.scrollTop||0}));
       if(!hidden.hidden||hidden.scrollY<=before.scrollY)throw new Error('Upward page scroll did not hide both bars on '+tab+': '+JSON.stringify({before,hidden}));
       await swipeViewport('down',tab+' scroll downward to restore chrome');
-      await page.waitForFunction(()=>!document.documentElement.classList.contains('aseel-chrome-hidden'),null,{timeout:4000});
-      const restored=await page.evaluate(()=>document.documentElement.classList.contains('aseel-chrome-hidden'));
+      await page.waitForFunction(()=>!window.document.documentElement.classList.contains('aseel-chrome-hidden'),null,{timeout:4000});
+      const restored=await page.evaluate(()=>window.document.documentElement.classList.contains('aseel-chrome-hidden'));
       if(restored)throw new Error('Downward page scroll did not restore both bars on '+tab);
       // Restore the real page scroller to its top using physical gestures; do not
       // assume documentElement is the active scroller on every WebView version.
       for(let n=0;n<10;n++){
-        const top=await page.evaluate(()=>Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0));
+        const top=await page.evaluate(()=>Math.max(window.document.scrollingElement?.scrollTop||0,window.document.body?.scrollTop||0,window.document.documentElement?.scrollTop||0));
         if(top<=8)break;
         await swipeViewport('down',tab+' return physically to page top '+(n+1));
         await page.waitForTimeout(120);
       }
-      const atTop=await page.evaluate(()=>Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0)<=8);
+      const atTop=await page.evaluate(()=>Math.max(window.document.scrollingElement?.scrollTop||0,window.document.body?.scrollTop||0,window.document.documentElement?.scrollTop||0)<=8);
       if(!atTop)throw new Error('Physical downward swipes did not return '+tab+' to the top of the page');
-      const chromeStillHidden=await page.evaluate(()=>document.documentElement.classList.contains('aseel-chrome-hidden'));
+      const chromeStillHidden=await page.evaluate(()=>window.document.documentElement.classList.contains('aseel-chrome-hidden'));
       if(chromeStillHidden)throw new Error('Chrome bars remained hidden at the top of '+tab);
     }
     return 'home and menu both hide on upward scroll and restore on downward scroll';
@@ -1192,7 +1192,7 @@ try {
     await waitTab('home');
     await tap('#home-items-grid button[onclick*="v22ConfigureItem("]','open customizer for approved free add-ons');
     await page.waitForFunction(()=>{
-      const el=document.getElementById('v22-item-modal'),r=el?.getBoundingClientRect(),cs=el?getComputedStyle(el):null;
+      const el=window.document.getElementById('v22-item-modal'),r=el?.getBoundingClientRect(),cs=el?getComputedStyle(el):null;
       return !!el&&!el.classList.contains('hidden')&&cs?.display!=='none'&&!!r&&r.width>innerWidth*.8&&r.height>innerHeight*.8;
     },null,{timeout:6000});
     const optionSelector='#v41-item-station-options button, #v41-item-station-options label, #v41-item-station-options input[type="checkbox"], #v41-item-station-options [role="checkbox"], #v41-item-station-options [role="button"]';
@@ -1201,14 +1201,14 @@ try {
     if(optionCount<2)throw new Error('Approved multi-select free addon list has fewer than two options: '+optionCount);
     await tap('#v41-item-station-options button[data-v55-free-option]:nth-child(1)','select first approved free add-on');
     await tap('#v41-item-station-options button[data-v55-free-option]:nth-child(2)','select second approved free add-on');
-    const selectedTwo=await page.evaluate(()=>[...document.querySelectorAll('#v41-item-station-options button[data-v55-free-option][aria-pressed="true"]')].map(x=>x.dataset.v55FreeOption));
+    const selectedTwo=await page.evaluate(()=>[...window.document.querySelectorAll('#v41-item-station-options button[data-v55-free-option][aria-pressed="true"]')].map(x=>x.dataset.v55FreeOption));
     if(selectedTwo.length!==2)throw new Error('Multiple free add-ons were not retained together: '+JSON.stringify(selectedTwo));
     await tap('#v41-station-none','clear free add-ons and continue without extras');
-    const selectedNone=await page.evaluate(()=>document.querySelectorAll('#v41-item-station-options button[data-v55-free-option][aria-pressed="true"]').length);
+    const selectedNone=await page.evaluate(()=>window.document.querySelectorAll('#v41-item-station-options button[data-v55-free-option][aria-pressed="true"]').length);
     if(selectedNone!==0)throw new Error('No-addons choice did not clear all selections: '+selectedNone);
     await tap('#v41-item-station-options button[data-v55-free-option]:nth-child(1)','select one free add-on after clear');
     await tap('#v41-item-station-options button[data-v55-free-option]:nth-child(2)','select another free add-on after clear');
-    const selectedFinal=await page.evaluate(()=>document.querySelectorAll('#v41-item-station-options button[data-v55-free-option][aria-pressed="true"]').length);
+    const selectedFinal=await page.evaluate(()=>window.document.querySelectorAll('#v41-item-station-options button[data-v55-free-option][aria-pressed="true"]').length);
     if(selectedFinal!==2)throw new Error('Multi-select state was lost before commit: '+selectedFinal);
     await tap('#v22-item-modal button[onclick*="v22CommitItem"]', 'commit item to cart');
     await page.waitForFunction(() => document.getElementById('cart-badge')?.textContent.trim() === '1', null, { timeout: 6000 });
