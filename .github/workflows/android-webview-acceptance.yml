@@ -29,10 +29,17 @@ jobs:
             source_ref: 058378bbab959ceb69708835223a55ab3b42bd69
             version_code: 96
             expect_safe_router: 'false'
+            expect_auto_hours: 'false'
           - label: reported-v115
             source_ref: c879baa16f5a2efa603822bdb6944d59364833a1
             version_code: 115
             expect_safe_router: 'true'
+            expect_auto_hours: 'false'
+          - label: repaired-candidate
+            source_ref: daca2cbacd8fb7a2b2616f38c7e92a7dc691d468
+            version_code: 121
+            expect_safe_router: 'true'
+            expect_auto_hours: 'true'
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -173,6 +180,7 @@ jobs:
           ASEEL_TEST_APK: dist/Almotamayez-Alaseel-diagnostic.apk
           ASEEL_TEST_LABEL: ${{ matrix.label }}
           ASEEL_EXPECT_SAFE_ROUTER: ${{ matrix.expect_safe_router }}
+          ASEEL_EXPECT_AUTO_HOURS: ${{ matrix.expect_auto_hours }}
 
       - name: Upload real Android WebView logs and screenshots
         if: always()
