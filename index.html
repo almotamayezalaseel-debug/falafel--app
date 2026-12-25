@@ -9167,7 +9167,9 @@ async function recordV45MenuImageMetadata(cloudId,imageUrl){
 }
 window.v45RecordMenuImageMetadata=recordV45MenuImageMetadata;
 async function syncMenuChanges(targetLocalId=null){
- const q=readJson(QUEUE_KEY,{});if(!q['almutamayiz_items_v16'])return true;
+ const q=readJson(QUEUE_KEY,{});
+ if(!q['almutamayiz_items_v16']&&window.AseelSharedCloudSyncV57?.getState?.().ownerMenuPending===true){q['almutamayiz_items_v16']=true;writeJson(QUEUE_KEY,q);}
+ if(!q['almutamayiz_items_v16'])return true;
  if(!client||!navigator.onLine||!cloudUser||!cloudSession)return false;
  const sdk=await v45EnsureSdkOwnerSession(cloudSession,cloudUser);if(!sdk.ok){console.warn('V45 menu sync waiting for SDK session:',sdk.error);return false;}
  const baseline=readJson(BASELINE_KEY,{});let unresolved=false;
@@ -9180,7 +9182,7 @@ async function syncMenuChanges(targetLocalId=null){
   const replacingLocalImage=!!(item.img&&String(item.img).startsWith('data:image/'));
   let imageUrl=null;
   if(item.img&&String(item.img).startsWith('data:image/')){
-   try{const blob=await (await fetch(item.img)).blob();const f=await compressImage(new File([blob],item.imageFileName||'menu.webp',{type:blob.type||'image/webp'}));if(Number(f.size)>8*1024*1024)throw new Error('الصورة بعد الضغط أكبر من 8 ميجابايت. اختر صورة أصغر.');const path='v45/'+String(item.id)+'-'+Date.now()+'.webp';const up=await supabase.storage.from('product-images').upload(path,f,{contentType:f.type||'image/webp',upsert:true});if(up.error)throw up.error;imageUrl=supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl;}catch(e){unresolved=true;console.warn('V45 image sync pending:',e.message);continue;}
+   try{const blob=await (await fetch(item.img)).blob();const f=await compressImage(new File([blob],item.imageFileName||'menu.webp',{type:blob.type||'image/webp'}));if(Number(f.size)>8*1024*1024)throw new Error('الصورة بعد الضغط أكبر من 8 ميجابايت. اختر صورة أصغر.');const path='v45/'+String(item.id)+'-'+Date.now()+'.webp';const up=await supabase.storage.from('product-images').upload(path,f,{contentType:f.type||'image/webp',upsert:true});if(up.error)throw up.error;imageUrl=supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl;}catch(e){unresolved=true;console.warn('V45 image sync pending:',e.message);window.v546SyncProgressItem?.('menu',String(item.id));continue;}
   }
   const payload={name:String(item.name||''),price:Number(item.price)||0,category:String(item.category||'عام'),description:String(item.description||''),available:!item.isUnavailable};if(removeRemoteImage&&item.cloudId)payload.image=null;else if(replacingLocalImage&&imageUrl)payload.image=imageUrl;
   try{
@@ -9189,7 +9191,8 @@ async function syncMenuChanges(targetLocalId=null){
    if(removeRemoteImage&&item.cloudId){const check=await supabase.from('menu_items').select('id,image').eq('id',Number(item.cloudId)).maybeSingle();if(check.error)throw check.error;if(!check.data||(check.data.image!==null&&check.data.image!==''))throw new Error('لم يؤكد الخادم حذف صورة الصنف.');item.img='';await cleanupV45RemovedMenuImage(item.cloudId);item.v45ImageRemoved=false;item.v45ImageDirty=false;}
    else if(replacingLocalImage&&imageUrl){const check=await supabase.from('menu_items').select('id,image').eq('id',Number(item.cloudId)).maybeSingle();if(check.error)throw check.error;if(!check.data||String(check.data.image||'')!==String(imageUrl))throw new Error('لم يؤكد الخادم حفظ صورة الصنف.');item.img=imageUrl;item.cloudImageAuthoritative=true;if(replacingLocalImage&&item.cloudId){await cleanupV45RemovedMenuImage(item.cloudId);await recordV45MenuImageMetadata(item.cloudId,imageUrl);}item.v45ImageDirty=false;item.v45ImageRemoved=false;}
    baseline[String(item.id)]={cloudId:item.cloudId||null,name:item.name,price:item.price,category:item.category,description:item.description,isUnavailable:!!item.isUnavailable,img:imageUrl||String(item.img||'')};
-  }catch(e){unresolved=true;console.warn('V45 menu sync pending:',item.id,e.message);}
+   window.v546SyncProgressItem?.('menu',String(item.id));
+  }catch(e){unresolved=true;console.warn('V45 menu sync pending:',item.id,e.message);window.v546SyncProgressItem?.('menu',String(item.id));}
  }
  writeJson(BASELINE_KEY,baseline);localStorage.setItem('almutamayiz_items_v16',JSON.stringify(appItems));
  const hasOtherPending=(Array.isArray(appItems)?appItems:[]).some(item=>{
@@ -9213,7 +9216,7 @@ window.v45FlushOrderQueues=flushOrderQueues;
 async function flushOfflineChanges(scope='all'){
  if(window.v47SyncPaused?.())return {skipped:true,failures:['المزامنة متوقفة من إعدادات التشغيل.']};
  if(!navigator.onLine||!cloudUser||!cloudSession||offlineOwnerMode||window.v45OfflineOwnerMode===true||v45OfflineIntentActive()||currentUser?.offline===true||!window.v45IsCloudOwner?.())return {skipped:true,failures:['لا توجد جلسة مالك سحابية نشطة.']};
- const results=[];const run=async(name,task)=>{try{const value=await task();if(value===false)throw new Error('لم يؤكد جزء المزامنة اكتماله.');results.push({name,ok:true});}catch(error){results.push({name,ok:false,message:String(error?.message||error||'failed')});console.warn('V45 sync subsystem pending:',name,error?.message||error);}};
+ const results=[];const run=async(name,task)=>{try{const value=await task();if(value===false)throw new Error('لم يؤكد جزء المزامنة اكتماله.');results.push({name,ok:true});window.v546SyncProgressStage?.(name);}catch(error){results.push({name,ok:false,message:String(error?.message||error||'failed')});console.warn('V45 sync subsystem pending:',name,error?.message||error);}};
  const s=String(scope||'all');
  const itemMatch=s.match(/^item:(\d+)$/);
  if(itemMatch)await run('الصنف المحدد',()=>syncMenuChanges(itemMatch[1]));
@@ -11740,7 +11743,7 @@ function preparedSyncMatches(details=pendingDetails()){const saved=readPreparedS
 function pendingSharedTables(){const q=(()=>{try{return JSON.parse(localStorage.getItem('alaseel_offline_sync_queue_v45')||'{}')||{};}catch(_){return {};}})();const keys=Object.keys(q),tables=new Set();for(const k of keys){if(/items_v16/.test(k))tables.add('menu_items');if(/branches/.test(k))tables.add('branches');if(/flavors/.test(k))tables.add('flavors');if(/addons/.test(k)){tables.add('menu_addons');tables.add('menu_addons_paid');}if(/training/.test(k))tables.add('robot_training');if(/wallets/.test(k))tables.add('wallets');if(/settings/.test(k))tables.add('settings');}if(window.AseelSharedCloudSyncV57?.getState?.().ownerMenuPending===true)tables.add('menu_items');try{if(JSON.parse(localStorage.getItem('alaseel_v47_hours_pending')||'false')===true)tables.add('app_settings');}catch(_){}return [...tables].filter(t=>TABLES.includes(t));}
 function hasPendingContent(){for(const k of ['alaseel_v46_content_pending','alaseel_v54_shared_settings_pending','alaseel_v54_shared_datasets_pending']){try{const x=JSON.parse(localStorage.getItem(k)||'null');if(Array.isArray(x)?x.length>0:!!(x&&typeof x==='object'&&Object.keys(x).length))return true;}catch(_){}}return false;}
 function prettyDate(v){if(!v)return 'لم تتم المزامنة بعد';try{return new Intl.DateTimeFormat('ar-YE',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Aden'}).format(new Date(v));}catch(_){return String(v);}}
-async function readTable(table){let rows=[],start=0,step=500;for(let guard=0;guard<100;guard++){const data=await req('/rest/v1/'+table+'?select=*',{method:'GET',headers:{Range:`${start}-${start+step-1}`,'Range-Unit':'items'}});const chunk=Array.isArray(data)?data:[];rows.push(...chunk);if(chunk.length<step)break;start+=step;}return rows;}
+async function readTable(table){let rows=[],start=0,step=500;for(let guard=0;guard<100;guard++){const data=await req('/rest/v1/'+table+'?select=*',{method:'GET',headers:{Range:`${start}-${start+step-1}`,'Range-Unit':'items'}});const chunk=Array.isArray(data)?data:[];rows.push(...chunk);window.v546SyncProgressPhase?.('نسخة الأمان: '+table+' — تمت قراءة '+rows.length+' سجلات');if(chunk.length<step)break;start+=step;}return rows;}
 async function createSnapshot(reason='قبل المزامنة',selectedTables=TABLES,includeContent=true){
  if(backupFlight)return backupFlight;
  const chosen=[...new Set((selectedTables||[]).filter(t=>TABLES.includes(t)))];
@@ -11840,7 +11843,7 @@ function renderSyncProgress(){
 function beginSyncProgress(title,details,phase='backup'){
  const stats=readLocalValue(SYNC_STATS_KEY,{})||{},avg=Math.max(350,Math.min(8000,Number(stats.avgMsPerItem)||1300));
  const list=Array.isArray(details)?details:[];
- syncProgressState={title,phase,total:list.length,done:0,startedAt:Date.now(),estimatedMs:Math.max(2500,list.length*avg+Math.max(1,pendingSharedTables().length)*1500),doneIds:new Set()};
+ syncProgressState={title,phase,total:list.length,done:0,startedAt:Date.now(),estimatedMs:Math.max(2500,list.length*avg+Math.max(1,pendingSharedTables().length)*1500),doneIds:new Set(),_details:list.slice()};
  if(syncProgressTimer)clearInterval(syncProgressTimer);
  renderSyncProgress();syncProgressTimer=setInterval(renderSyncProgress,1000);
 }
@@ -11850,6 +11853,8 @@ function markSyncItemDone(category,id){
  const found=matches.find(x=>x.category===category&&String(x.id)===String(id));
  if(found&&!syncProgressState.doneIds.has(category+'|'+id)){syncProgressState.doneIds.add(category+'|'+id);syncProgressState.done=Math.min(syncProgressState.total,syncProgressState.done+1);renderSyncProgress();}
 }
+function updateSyncProgressPhase(label){if(syncProgressState){syncProgressState.phase=String(label||'جارٍ العمل');renderSyncProgress();}}
+
 function finishSyncProgress(message,success){
  if(!syncProgressState)return;
  if(syncProgressTimer){clearInterval(syncProgressTimer);syncProgressTimer=null;}
@@ -11858,13 +11863,13 @@ function finishSyncProgress(message,success){
  if(message)syncProgressState.title=message;
  renderSyncProgress();
 }
-window.v546SyncProgressItem=(category,id)=>markSyncItemDone(category,String(id));
+window.v546SyncProgressItem=(category,id)=>markSyncItemDone(category,String(id));window.v546SyncProgressPhase=updateSyncProgressPhase;
 window.v546SyncProgressStage=(name)=>{
  if(!syncProgressState)return;
  const mappings={
   'الفروع':['branch'],'أوقات المتميز الأصيل وحالة الفتح':['hours','settings'],
   'أسماء العملاء':['customer'],'ملف المالك':['profile'],'طلبات العملاء المعلقة':['order'],
-  'محتوى الصفحات والإعدادات المشتركة':['content','settings']
+  'محتوى الصفحات والإعدادات المشتركة':['content','settings'],'الأصناف والصور':['menu']
  };
  const categories=mappings[String(name)]||[];
  if(!categories.length)return;
@@ -11925,7 +11930,7 @@ if(typeof originalSync==='function'&&!originalSync.__v546Backed){const wrapped=a
 };wrapped.__v546Backed=true;window.v54SyncAllNow=wrapped;}
 function onReady(){installPanel();renderMeta();renderPendingDetailsUI(pendingDetails());}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',onReady,{once:true});else onReady();
-window.addEventListener('load',onReady);document.addEventListener('v46-owner-ready',()=>setTimeout(onReady,100));
+window.addEventListener('load',onReady);document.addEventListener('v46-owner-ready',()=>setTimeout(onReady,100));window.addEventListener('v45-owner-ready',()=>setTimeout(()=>{renderMeta();renderPendingDetailsUI(pendingDetails());},180));
 window.addEventListener('v45-owner-logout',()=>{const el=$('v546-cloud-sync-center');if(el)el.querySelectorAll('button').forEach(b=>b.disabled=true);});
 window.v546BackupBeforeOfflineFlush=async()=>{
  if(window.__v546BackupPrepared)return true;
