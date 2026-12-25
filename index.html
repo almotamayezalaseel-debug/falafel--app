@@ -10752,7 +10752,8 @@ function paint(){
  return open;
 }
 async function cloudRead(){
- if(dirty||read(LS.pending,false)===true||window.v45ShouldPauseBackgroundCloud?.())return;
+ if(read(LS.pending,false)===true||window.v45ShouldPauseBackgroundCloud?.())return;
+ dirty=false;
  try{
   const url=SB+'/rest/v1/app_settings?key=in.('+Object.values(KEYS).join(',')+')&select=key,value';
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),9000);
