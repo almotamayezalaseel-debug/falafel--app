@@ -1,4 +1,3 @@
-import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -38,6 +37,204 @@ function record(name, ok, detail = '') {
   report.tests.push({ name, passed: !!ok, detail: String(detail || '') });
   process.stdout.write((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '') + '\n');
 }
+
+class AndroidCdpConnection {
+  constructor(socket) {
+    this.socket = socket;
+    this.nextId = 0;
+    this.pending = new Map();
+    this.listeners = new Map();
+    this.closed = false;
+    socket.addEventListener('message', event => {
+      Promise.resolve().then(async () => {
+        let raw = event.data;
+        if (raw && typeof raw !== 'string' && typeof raw.text === 'function') raw = await raw.text();
+        if (typeof raw !== 'string') raw = String(raw);
+        const message = JSON.parse(raw);
+        if (message.id && this.pending.has(message.id)) {
+          const pending = this.pending.get(message.id);
+          this.pending.delete(message.id);
+          clearTimeout(pending.timer);
+          if (message.error) pending.reject(new Error(message.error.message || JSON.stringify(message.error)));
+          else pending.resolve(message.result || {});
+          return;
+        }
+        if (message.method) {
+          for (const listener of this.listeners.get(message.method) || []) {
+            try { listener(message.params || {}); } catch (_) {}
+          }
+        }
+      }).catch(error => {
+        report.cdpMessageError = String(error);
+      });
+    });
+    socket.addEventListener('close', () => {
+      this.closed = true;
+      for (const pending of this.pending.values()) {
+        clearTimeout(pending.timer);
+        pending.reject(new Error('Android WebView CDP socket closed.'));
+      }
+      this.pending.clear();
+    });
+    socket.addEventListener('error', () => {
+      report.cdpSocketError = 'Android WebView CDP socket error.';
+    });
+  }
+  static async connect(url) {
+    if (typeof WebSocket !== 'function') throw new Error('Node.js WebSocket API is unavailable; Node 24 is required.');
+    const socket = new WebSocket(url);
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('Timed out opening direct Android WebView CDP socket.')), 15000);
+      socket.addEventListener('open', () => { clearTimeout(timeout); resolve(); }, { once:true });
+      socket.addEventListener('error', () => { clearTimeout(timeout); reject(new Error('Could not open direct Android WebView CDP socket.')); }, { once:true });
+    });
+    const connection = new AndroidCdpConnection(socket);
+    await connection.send('Runtime.enable');
+    await connection.send('Page.enable');
+    return connection;
+  }
+  on(method, listener) {
+    const values = this.listeners.get(method) || [];
+    values.push(listener);
+    this.listeners.set(method, values);
+  }
+  send(method, params = {}) {
+    if (this.closed) return Promise.reject(new Error('Android WebView CDP socket is closed.'));
+    const id = ++this.nextId;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error('CDP command timed out: ' + method));
+      }, 15000);
+      this.pending.set(id, { resolve, reject, timer });
+      this.socket.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  close() {
+    try { this.socket.close(); } catch (_) {}
+  }
+}
+
+class AndroidWebViewLocator {
+  constructor(page, selector, firstOnly = false) {
+    this.page = page;
+    this.selector = selector;
+    this.firstOnly = firstOnly;
+  }
+  first() { return new AndroidWebViewLocator(this.page, this.selector, true); }
+  async count() {
+    return this.page.evaluate(({selector,firstOnly}) => {
+      const count = document.querySelectorAll(selector).length;
+      return firstOnly ? Math.min(count, 1) : count;
+    }, {selector:this.selector, firstOnly:this.firstOnly});
+  }
+  async boundingBox() {
+    return this.page.evaluate(({selector,firstOnly}) => {
+      const nodes = document.querySelectorAll(selector);
+      const node = nodes[firstOnly ? 0 : 0];
+      if (!node) return null;
+      const rect = node.getBoundingClientRect();
+      return { x:rect.x, y:rect.y, width:rect.width, height:rect.height };
+    }, {selector:this.selector, firstOnly:this.firstOnly});
+  }
+  async fill(value) {
+    return this.page.evaluate(({selector,value,firstOnly}) => {
+      const nodes = document.querySelectorAll(selector);
+      const node = nodes[firstOnly ? 0 : 0];
+      if (!node) throw new Error('Missing control: '+selector);
+      node.focus();
+      node.value = String(value);
+      node.dispatchEvent(new Event('input',{bubbles:true}));
+      node.dispatchEvent(new Event('change',{bubbles:true}));
+      return true;
+    }, {selector:this.selector, value, firstOnly:this.firstOnly});
+  }
+  async innerText() {
+    return this.page.evaluate(({selector,firstOnly}) => {
+      const nodes = document.querySelectorAll(selector);
+      return nodes[firstOnly ? 0 : 0]?.innerText || '';
+    }, {selector:this.selector, firstOnly:this.firstOnly});
+  }
+}
+
+class AndroidWebViewPage {
+  constructor(connection) {
+    this.connection = connection;
+    this.defaultTimeout = 6000;
+    this.closed = false;
+    connection.on('Runtime.exceptionThrown', params => {
+      const error = params.exceptionDetails?.exception?.description ||
+        params.exceptionDetails?.text || 'Android WebView JavaScript exception';
+      report.jsErrors.push(String(error));
+    });
+    connection.on('Runtime.consoleAPICalled', params => {
+      const type = params.type || 'log';
+      const message = (params.args || []).map(arg =>
+        arg.value !== undefined ? String(arg.value) : (arg.description || '')
+      ).join(' ');
+      const entry = { type:()=>type, text:()=>message };
+      for (const listener of this.listeners.get('console') || []) {
+        try { listener(entry); } catch (_) {}
+      }
+    });
+  }
+  listeners = new Map();
+  on(type, listener) {
+    const values = this.listeners.get(type) || [];
+    values.push(listener);
+    this.listeners.set(type, values);
+  }
+  setDefaultTimeout(ms) { this.defaultTimeout = ms; }
+  locator(selector) { return new AndroidWebViewLocator(this, selector); }
+  async evaluate(fn, arg) {
+    const functionSource = typeof fn === 'function' ? fn.toString() : String(fn);
+    const argument = arguments.length > 1 ? JSON.stringify(arg) : '';
+    const expression = typeof fn === 'function'
+      ? '(' + functionSource + ')(' + argument + ')'
+      : functionSource;
+    const response = await this.connection.send('Runtime.evaluate', {
+      expression,
+      awaitPromise:true,
+      returnByValue:true,
+      userGesture:true
+    });
+    if (response.exceptionDetails) {
+      throw new Error(response.exceptionDetails.exception?.description ||
+        response.exceptionDetails.text || 'Android WebView Runtime.evaluate failed.');
+    }
+    const result = response.result || {};
+    if (result.subtype === 'error') throw new Error(result.description || 'Android WebView evaluation error.');
+    return result.value;
+  }
+  async waitForFunction(fn, arg, options = {}) {
+    const timeout = Number(options.timeout || this.defaultTimeout);
+    const end = Date.now() + timeout;
+    let lastError = '';
+    while (Date.now() < end) {
+      try {
+        const value = await this.evaluate(fn, arg);
+        if (value) return value;
+      } catch (error) {
+        lastError = String(error);
+      }
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    throw new Error('Timed out waiting for Android WebView condition.' + (lastError ? ' ' + lastError : ''));
+  }
+  async waitForTimeout(ms) { await new Promise(resolve => setTimeout(resolve, ms)); }
+  async screenshot(options = {}) {
+    const capture = await this.connection.send('Page.captureScreenshot', {
+      format:'png',
+      fromSurface:true,
+      captureBeyondViewport:!!options.fullPage
+    });
+    if (options.path) await fs.writeFile(options.path, Buffer.from(capture.data,'base64'));
+    return capture.data;
+  }
+  async url() { return this.evaluate(() => location.href); }
+  isClosed() { return this.closed || this.connection.closed; }
+}
+
 async function test(name, action) {
   try {
     const detail = await action();
@@ -168,20 +365,21 @@ try {
   adb(['forward', 'tcp:9222', 'localabstract:' + socketName]);
   devtoolsPortForwarded = true;
 
-  await waitUntil(async () => {
+  const pageTarget = await waitUntil(async () => {
     const response = await fetch('http://127.0.0.1:9222/json/list');
     if (!response.ok) return null;
     const targets = await response.json();
-    return targets.find(target => target.type === 'page' && target.webSocketDebuggerUrl) || null;
-  }, 30000, 'Android WebView DevTools target');
+    return targets.find(target => target.type === 'page' && target.webSocketDebuggerUrl &&
+      /localhost/i.test(target.url || '')) ||
+      targets.find(target => target.type === 'page' && target.webSocketDebuggerUrl) || null;
+  }, 30000, 'Android WebView DevTools page target');
 
-  browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
-  page = await waitUntil(() => {
-    const pages = browser.contexts().flatMap(context => context.pages());
-    return pages.find(candidate => /^https:\/\/localhost(?:\/|$)/i.test(candidate.url())) ||
-      pages.find(candidate => /localhost/i.test(candidate.url())) || null;
-  }, 15000, 'Capacitor WebView page');
+  // Android System WebView exposes page-level CDP but not Browser.setDownloadBehavior.
+  // Connect straight to the page target to avoid unsupported Browser-domain commands.
+  browser = await AndroidCdpConnection.connect(pageTarget.webSocketDebuggerUrl);
+  page = new AndroidWebViewPage(browser);
   page.setDefaultTimeout(6000);
+  report.androidDevice.webViewUrl = pageTarget.url || '';
   page.on('pageerror', error => report.jsErrors.push(String(error && error.stack || error)));
   page.on('console', message => {
     if (message.type() === 'error' && /Uncaught|ReferenceError|TypeError|SyntaxError|is not a function|Cannot read properties/i.test(message.text())) {
