@@ -59,8 +59,12 @@ def main() -> None:
         safe_runtime = archive.read("assets/public/APP_ANDROID_SAFE_INTERACTIONS.js").decode("utf-8", "replace")
         if "root.switchTab = safeSwitchTab" not in safe_runtime or "aseel:android-back" not in safe_runtime:
             fail("Android tap-safe navigation/back recovery is missing")
-        if "doc.body.appendChild(nav)" not in safe_runtime or "2000" not in safe_runtime:
-            fail("Android bottom navigation touch-layer repair is missing")
+        if ("doc.body.appendChild(nav)" not in safe_runtime
+                or "nav.style.setProperty('z-index', '2000', 'important')" not in safe_runtime
+                or "2147483647" in safe_runtime):
+            fail("Android bottom navigation must stay below modal overlays at z-index 2000")
+        if "#privacy-policy-modal { z-index:13000; }" not in index and "#privacy-policy-modal { z-index:13000;" not in index:
+            fail("Privacy modal stacking style is missing from the packaged app")
         if "cdn.tailwindcss.com" in index or "cdn.jsdelivr.net/npm/@supabase" in index:
             fail("the native app still uses a remote blocking framework/SDK CDN")
         if "CATEGORIES.filter(cat=>cat.id!=='ramadan-day'||ramadanIsOpen())" not in index:
