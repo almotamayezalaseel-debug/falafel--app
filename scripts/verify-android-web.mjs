@@ -58,6 +58,28 @@ if (!html.includes('#v40-restaurant-status{display:block!important;')) {
   fail('The customer service-availability banner is still hidden.');
 }
 
+const hoursStart = html.indexOf('/* V47: editable Asia/Aden store schedule');
+const hoursEnd = html.indexOf('</script>', hoursStart);
+if (hoursStart < 0 || hoursEnd < 0) fail('Shared store-hours controller is missing.');
+const hoursRuntime = html.slice(hoursStart, hoursEnd);
+for (const required of [
+  "storeStatus=String(read(LS.status,'auto')||'auto')",
+  "trialMode=false",
+  'id="v47-enable-auto-hours"',
+  "window.v47IsServiceAvailable=()=>calcOpen()",
+  "storeStatus==='auto'?'auto':'manual'"
+]) {
+  if (!hoursRuntime.includes(required)) fail('Automatic store-hours default is incomplete: ' + required);
+}
+if (hoursRuntime.includes("storeStatus='always_open'") ||
+    hoursRuntime.includes("value=\"always_open\"") ||
+    hoursRuntime.includes('الوضع الافتراضي: الخدمة متاحة دائماً')) {
+  fail('Always-open trial mode is still a customer-facing default.');
+}
+if (!hoursRuntime.includes("storeStatus=['closed','maintenance','paused_additions'].includes(raw)?raw:'auto'")) {
+  fail('Legacy always-open cloud values are not normalized to the schedule.');
+}
+
 const backNavigation = await fs.readFile(path.join(WEB, 'APP_BACK_NAVIGATION_V1.js'), 'utf8');
 if (!backNavigation.includes("if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed) return;")) {
   fail('Legacy back handlers are not guarded against duplicate Android routing.');
