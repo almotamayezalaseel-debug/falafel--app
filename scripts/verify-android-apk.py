@@ -45,13 +45,13 @@ def main() -> None:
             fail("required APK entries missing: " + ", ".join(missing))
 
         index = archive.read("assets/public/index.html").decode("utf-8", "replace")
-        if "55.14.0" not in index:
-            fail("embedded app version is not 55.14.0")
+        if "55.15.0" not in index:
+            fail("embedded app version is not 55.15.0")
         if "APP_ANDROID_LAYOUT_RUNTIME.js" not in index:
             fail("Android layout runtime is not referenced by the packaged index")
-        if "APP_STARTUP_GATE_V55_11.js?v=55.14.0" not in index:
-            fail("startup gate is not ordered/tagged as 55.14.0")
-        if "APP_ANDROID_SAFE_INTERACTIONS.js?v=55.14.0" not in index:
+        if "APP_STARTUP_GATE_V55_11.js?v=55.15.0" not in index:
+            fail("startup gate is not ordered/tagged as 55.15.0")
+        if "APP_ANDROID_SAFE_INTERACTIONS.js?v=55.15.0" not in index:
             fail("Android safe-interactions runtime is not included")
         back_runtime = archive.read("assets/public/APP_BACK_NAVIGATION_V1.js").decode("utf-8", "replace")
         if "if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed) return;" not in back_runtime:
