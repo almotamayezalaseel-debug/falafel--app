@@ -5,6 +5,10 @@ on:
     branches:
       - main
       - android-native-secure-apk
+    paths-ignore:
+      - 'ci/**'
+      - '.github/workflows/android-apk.yml'
+      - '.github/workflows/android-webview-acceptance.yml'
   workflow_dispatch:
 
 concurrency:
