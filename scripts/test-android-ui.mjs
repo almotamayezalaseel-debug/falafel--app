@@ -112,11 +112,13 @@ try {
   const initial = await page.evaluate(()=>({
     title:document.title,
     policyVisible:getComputedStyle(document.getElementById('privacy-policy-modal')).display!=='none',
+    policyZ:Number.parseInt(getComputedStyle(document.getElementById('privacy-policy-modal')).zIndex||'0',10)||0,
+    navZ:Number.parseInt(getComputedStyle(document.querySelector('.bottom-nav')).zIndex||'0',10)||0,
     consentEnabled:document.getElementById('policy-consent-check-v21')?.disabled===false,
     itemCount:window.appItems.length,
     supabaseReady:!!window.supabaseClientV45
   }));
-  check('first-launch consent and local runtime',initial.policyVisible && initial.consentEnabled && initial.itemCount>=10 && initial.supabaseReady,JSON.stringify(initial));
+  check('first-launch consent and local runtime',initial.policyVisible && initial.policyZ>initial.navZ && initial.consentEnabled && initial.itemCount>=10 && initial.supabaseReady,JSON.stringify(initial));
 
   const consentButton = await page.evaluate(()=>{
     const checkbox=document.getElementById('policy-consent-check-v21');
@@ -146,7 +148,8 @@ try {
   check('home header, service banner, bottom nav and local images',
     home.cards>0 && home.statusVisible && home.statusText.includes('الخدمة') &&
     home.navItems>=4 && home.navHeight>=60 && Math.abs(home.navBottom-home.viewportHeight)<=2 &&
-    home.headerLogoWidth>0 && home.brokenVisibleImages===0,JSON.stringify(home));
+    home.headerLogoWidth>0 && home.brokenVisibleImages===0 &&
+    !/(مفتوح|مفتوحة|مغلق|مغلقة|دائماً)/.test(home.statusText),JSON.stringify(home));
 
   const safeRuntime = await page.evaluate(()=>({
     installed:window.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed===true,
