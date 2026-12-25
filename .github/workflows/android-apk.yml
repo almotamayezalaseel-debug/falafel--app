@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main
-      - android-native-secure-apk
-      - android-native-qa
     paths:
       - 'index.html'
       - 'manifest.webmanifest'
@@ -33,6 +31,7 @@ permissions:
 
 jobs:
   android-apk:
+    if: github.ref_name == 'main'
     name: Build native Android package
     runs-on: ubuntu-24.04
     timeout-minutes: 25

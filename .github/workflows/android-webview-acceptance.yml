@@ -8,6 +8,16 @@ on:
     paths:
       - .github/workflows/android-webview-acceptance.yml
       - ci/android-webview-acceptance.mjs
+      - index.html
+      - manifest.webmanifest
+      - app-shell-sw.js
+      - '*.js'
+      - assets/**
+      - scripts/**
+      - native/**
+      - package.json
+      - package-lock.json
+      - capacitor.config.*
 
 permissions:
   contents: read
@@ -26,16 +36,14 @@ jobs:
       max-parallel: 1
       matrix:
         include:
-          - label: repaired-api26
+          - label: android-8-api26
             api_level: 26
-            source_ref: 81a666bcf542dfc8741d26200580cd8b8d45a0a4
-            version_code: 140
+            version_code: 160
             expect_safe_router: 'true'
             expect_auto_hours: 'true'
-          - label: repaired-api34
+          - label: android-14-api34
             api_level: 34
-            source_ref: 81a666bcf542dfc8741d26200580cd8b8d45a0a4
-            version_code: 141
+            version_code: 161
             expect_safe_router: 'true'
             expect_auto_hours: 'true'
     env:
@@ -53,7 +61,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: almotamayezalaseel-debug/falafel--app
-          ref: ${{ matrix.source_ref }}
+          ref: ${{ github.sha }}
           path: source
 
       - name: Set up Node.js 24
@@ -160,14 +168,14 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Install and test inside Android 14 System WebView
+      - name: Install and test inside Android ${{ matrix.api_level }} System WebView
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api_level }}
           system-image-api-level: ${{ matrix.api_level }}
           target: google_apis
           arch: x86_64
-          profile: pixel_5
+          profile: pixel_2
           cores: 2
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
@@ -188,3 +196,132 @@ jobs:
           path: source/ci-artifacts/
           if-no-files-found: warn
           retention-days: 30
+
+  build-final-apk:
+    name: Build one signed QA APK after Android 8 and 14 both pass
+    needs: android-webview
+    if: success() && github.ref_name == 'android-native-qa'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Checkout the exact source accepted by both Android API levels
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android API 37 and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+          if [[ -d "$SDK_ROOT/platforms/android-37.0" && ! -e "$SDK_ROOT/platforms/android-37" ]]; then
+            ln -s "$SDK_ROOT/platforms/android-37.0" "$SDK_ROOT/platforms/android-37"
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Install Android app dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Stage and verify offline web bundle
+        run: |
+          set -euo pipefail
+          npm run android:prepare-web
+          npm run android:verify-web
+
+      - name: Run full mobile UI smoke test against the staged offline app
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium
+          timeout 120s npm run android:test-ui
+
+      - name: Verify live Supabase CORS for Capacitor origins
+        run: npm run android:test-cors
+
+      - name: Generate Android project and native plugins
+        run: |
+          set -euo pipefail
+          npx cap add android
+          npm run android:patch
+
+      - name: Set final QA candidate version
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -i -E "s/^([[:space:]]*versionCode)[[:space:]]+[0-9]+/\\1 162/" android/app/build.gradle
+          sed -i -E "s/^([[:space:]]*versionName)[[:space:]]+\"[^\"]+\"/\\1 \"1.0.162\"/" android/app/build.gradle
+          grep -E '^[[:space:]]*versionCode[[:space:]]+' android/app/build.gradle
+          grep -E '^[[:space:]]*versionName[[:space:]]+' android/app/build.gradle
+          npm run android:sync
+
+      - name: Build one signed release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          KEYSTORE_PATH="$RUNNER_TEMP/alaseel-final-qa.p12"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          export ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH"
+          (cd android && ./gradlew --no-daemon assembleRelease)
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Almotamayez-Alaseel-release.apk
+
+      - name: Verify final APK signature, ID, version, SDK compatibility and payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BUILD_TOOLS="$SDK_ROOT/build-tools/37.0.0"
+          APK="dist/Almotamayez-Alaseel-release.apk"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee dist/apk-signature-verification.txt
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | tee dist/apk-manifest-badging.txt
+          grep -q "package: name='com.almotamayezalaseel.falafel' versionCode='162' versionName='1.0.162'" dist/apk-manifest-badging.txt
+          grep -q "sdkVersion:'26'" dist/apk-manifest-badging.txt
+          grep -q "targetSdkVersion:'37'" dist/apk-manifest-badging.txt
+          python3 scripts/verify-android-apk.py "$APK" | tee dist/apk-integrity-verification.txt
+          sha256sum "$APK" | tee dist/apk-sha256.txt
+
+      - name: Upload the single signed QA APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Almotamayez-Alaseel-SIGNED-QA-APK-${{ github.run_number }}
+          path: dist/Almotamayez-Alaseel-release.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload final APK verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Almotamayez-Alaseel-QA-Verification-${{ github.run_number }}
+          path: |
+            dist/apk-signature-verification.txt
+            dist/apk-manifest-badging.txt
+            dist/apk-integrity-verification.txt
+            dist/apk-sha256.txt
+          if-no-files-found: error
+          retention-days: 90
