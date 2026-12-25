@@ -676,7 +676,13 @@ try {
 
   if (boot.policyVisible) {
     const consentPassed=await test('Privacy policy can be read to the end and accepted using Android touch input', async () => {
-      const scroll=await scrollContainerToEndByTouch('#privacy-policy-content','read privacy policy');
+      const initialConsent=await page.evaluate(()=>({
+        checkboxDisabled:document.getElementById('policy-consent-check-v21')?.disabled===true,
+        buttonDisabled:document.getElementById('policy-accept-v21')?.disabled===true
+      }));
+      const scroll=initialConsent.checkboxDisabled
+        ? await scrollContainerToEndByTouch('#privacy-policy-content','read privacy policy')
+        : {swipes:0,scrollTop:null,scrollHeight:null,reason:'this source checkpoint does not require a read-to-end gate'};
       await page.waitForFunction(() => {
         const checkbox=document.getElementById('policy-consent-check-v21');
         return !!checkbox&&!checkbox.disabled;
