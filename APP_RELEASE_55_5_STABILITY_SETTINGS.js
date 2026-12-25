@@ -284,9 +284,9 @@
     const style = doc.createElement('style');
     style.id = 'aseel-v555-settings-style';
     style.textContent = `
-      #v555-settings-overlay{position:fixed;inset:0;z-index:60000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(2,15,12,.78);backdrop-filter:blur(7px);direction:rtl}
+      #v555-settings-overlay{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:60000;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(2,15,12,.78);backdrop-filter:blur(7px);direction:rtl}
       #v555-settings-overlay.open{display:flex}
-      #v555-settings-overlay .v555-sheet{width:min(100%,580px);max-height:94dvh;overflow:auto;background:#f8faf7;color:#18251e;border:2px solid #d5b44a;border-radius:23px;box-shadow:0 24px 80px #0009;padding:14px;direction:rtl}
+      #v555-settings-overlay .v555-sheet{width:min(100%,580px);max-height:94vh;max-height:94dvh;overflow:auto;background:#f8faf7;color:#18251e;border:2px solid #d5b44a;border-radius:23px;box-shadow:0 24px 80px #0009;padding:14px;direction:rtl}
       #v555-settings-overlay .v555-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 2px 12px;border-bottom:1px solid #dce5dc}
       #v555-settings-overlay .v555-brand{font-size:18px;font-weight:1000;color:#064e3b}
       #v555-settings-overlay .v555-close{width:40px;height:40px;border:0;border-radius:12px;background:#7f1d1d;color:#fff;font-size:23px;font-weight:900}
