@@ -619,6 +619,50 @@ try {
     JSON.stringify({ browserNetworkState: browserNetworkState, isolation: isolation }));
 
 
+  await test('A saved cloud prelaunch decision releases the default-open state on another device',async()=>{
+    const value=await page.evaluate(async()=>{
+      const keys=['alaseel_prelaunch_open_lock_v1','alaseel_prelaunch_open_released_v1',
+        'alaseel_v47_hours_mode','alaseel_restaurant_open_status_v40','alaseel_v47_hours_config',
+        'alaseel_v47_hours_pending'];
+      const saved=Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)]));
+      const oldFetch=window.fetch;
+      try{
+        localStorage.setItem('alaseel_prelaunch_open_lock_v1','true');
+        localStorage.removeItem('alaseel_prelaunch_open_released_v1');
+        localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('manual'));
+        localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('open'));
+        localStorage.setItem('alaseel_v47_hours_pending',JSON.stringify(false));
+        window.fetch=async(url,options)=>{
+          if(String(url).includes('/rest/v1/app_settings?key=in.('))return {
+            ok:true,status:200,json:async()=>[
+              {key:'restaurant_prelaunch_open_released_v1',value:'true'},
+              {key:'restaurant_hours_config',value:JSON.stringify({openTime:'09:00',closeTime:'22:00',days:['Sat','Sun','Mon','Tue','Wed','Thu','Fri'],dailyHours:{}})},
+              {key:'restaurant_hours_mode',value:'auto'},
+              {key:'restaurant_status',value:'closed'},
+              {key:'restaurant_sync_mode',value:'active'}
+            ]
+          };
+          return oldFetch.apply(window,arguments);
+        };
+        await window.v47RefreshCloudSettings?.();
+        return {
+          locked:window.v47PrelaunchOpenLocked?.()===true,
+          releaseFlag:localStorage.getItem('alaseel_prelaunch_open_released_v1'),
+          mode:JSON.parse(localStorage.getItem('alaseel_v47_hours_mode')||'null'),
+          status:JSON.parse(localStorage.getItem('alaseel_restaurant_open_status_v40')||'null'),
+          available:window.v47IsServiceAvailable?.()===true,
+          banner:document.getElementById('v40-restaurant-status')?.textContent||''
+        };
+      }finally{
+        window.fetch=oldFetch;
+        for(const key of keys){const value=saved[key];if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}
+        window.v47ApplySharedSettings?.();
+      }
+    });
+    if(value.locked||value.releaseFlag!=='true'||value.mode!=='auto'||value.status!=='closed'||value.available)
+      throw new Error(JSON.stringify(value));
+    return JSON.stringify(value);
+  });
   await test('Pre-sync preview detects an empty queue and reports that no repeat sync is needed',async()=>{
     const value=await page.evaluate(async()=>{
       const pending=window.v546GetPendingDetails?.()||[],preview=await window.v546PrepareSync?.();
