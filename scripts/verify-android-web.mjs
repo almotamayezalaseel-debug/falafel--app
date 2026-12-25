@@ -70,14 +70,27 @@ for (const required of [
   "trialMode=false",
   'id="v47-enable-auto-hours"',
   "window.v47IsServiceAvailable=()=>calcOpen()",
-  "storeStatus==='auto'?'auto':'manual'"
+  "storeStatus==='auto'?'auto':'manual'",
+  "const PRELAUNCH_OPEN_LOCK='alaseel_prelaunch_open_lock_v1'",
+  "function prelaunchOpenLocked()",
+  "storeStatus='open';mode='manual';manualOpen=true",
+  "window.v47PrelaunchOpenLocked=prelaunchOpenLocked",
+  "if(prelaunchOpenLocked())storeStatus='open'"
 ]) {
-  if (!hoursRuntime.includes(required)) fail('Automatic store-hours default is incomplete: ' + required);
+  if (!hoursRuntime.includes(required)) fail('Pre-launch availability and schedule controls are incomplete: ' + required);
 }
 if (hoursRuntime.includes("storeStatus='always_open'") ||
     hoursRuntime.includes("value=\"always_open\"") ||
     hoursRuntime.includes('الوضع الافتراضي: الخدمة متاحة دائماً')) {
   fail('Always-open trial mode is still a customer-facing default.');
+}
+if (!sourceHtml.includes('v546-prepare-sync') || !sourceHtml.includes('v546-pending-details') ||
+    !sourceHtml.includes('window.v546GetPendingDetails=pendingDetails') ||
+    !sourceHtml.includes('لا توجد تغييرات جديدة للمزامنة')) {
+  fail('Owner full-sync preflight, exact pending IDs or no-op messaging is missing.');
+}
+if (!sourceHtml.includes('window.v546SyncProgressItem') || !sourceHtml.includes('v546-progress-eta')) {
+  fail('Live sync item progress and remaining-time feedback are incomplete.');
 }
 const legacyHoursNormalized = hoursRuntime.includes("if(String(storeStatus).toLowerCase()==='always_open')") &&
   hoursRuntime.includes("storeStatus=['open','closed','maintenance','paused_additions'].includes(raw)?raw:'auto'") &&
@@ -102,7 +115,7 @@ const sharedSync = await fs.readFile(path.join(ROOT, 'APP_SHARED_CLOUD_SYNC_V57.
 if (!sharedSync.includes('POLL_INTERVAL=45000') || !sharedSync.includes('pollIntervalMs:POLL_INTERVAL') ||
     !sharedSync.includes('v45IsCloudOwner') || !sharedSync.includes('v21OwnerIsVerified') ||
     !sharedSync.includes('v54SyncAllNow') || !sharedSync.includes('v54RefreshSharedContent') ||
-    !sharedSync.includes('v47RefreshCloudSettings') ||
+    !sharedSync.includes('v47RefreshCloudSettings') || !sharedSync.includes('loadPublicCloudDataV21') ||
     !sharedSync.includes("reason:queued?'offline-menu-queue':'baseline-initialize'")) {
   fail('Verified-owner sync, safe first baseline initialization and 45-second foreground refresh are incomplete.');
 }
