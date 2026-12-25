@@ -98,10 +98,12 @@ if (!safeInteractions.includes('55.16.0') ||
 }
 
 const sharedSync = await fs.readFile(path.join(WEB, 'APP_SHARED_CLOUD_SYNC_V57.js'), 'utf8');
-if (!sharedSync.includes('pollIntervalMs:45000') || !sharedSync.includes('v45IsCloudOwner') ||
-    !sharedSync.includes('v21OwnerIsVerified') || !sharedSync.includes('v54RefreshSharedContent') ||
-    !sharedSync.includes('v47RefreshCloudSettings')) {
-  fail('Verified-owner sync and 45-second foreground refresh are incomplete.');
+if (!sharedSync.includes('POLL_INTERVAL=45000') || !sharedSync.includes('pollIntervalMs:POLL_INTERVAL') ||
+    !sharedSync.includes('v45IsCloudOwner') || !sharedSync.includes('v21OwnerIsVerified') ||
+    !sharedSync.includes('v54SyncAllNow') || !sharedSync.includes('v54RefreshSharedContent') ||
+    !sharedSync.includes('v47RefreshCloudSettings') ||
+    !sharedSync.includes("reason:queued?'offline-menu-queue':'baseline-initialize'")) {
+  fail('Verified-owner sync, safe first baseline initialization and 45-second foreground refresh are incomplete.');
 }
 const feePreview = await fs.readFile(path.join(WEB, 'APP_ORDER_FEE_PREVIEW_V57.js'), 'utf8');
 if (!feePreview.includes("addEventListener('input',update") || !feePreview.includes('r7-order-delivery-fee-preview-value')) {
