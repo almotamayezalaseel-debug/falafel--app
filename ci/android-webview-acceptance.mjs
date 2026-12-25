@@ -393,7 +393,7 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
 async function tapWithTopOffsetFallback(selector,label,expected){
   await page.evaluate(({selector})=>{
     const target=document.querySelector(selector),label=target&&target.closest('label');
-    (label||target)?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+    (label||target)?.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'});
   },{selector});
   await page.waitForTimeout(180);
   const geometry=await page.evaluate(({selector})=>{
