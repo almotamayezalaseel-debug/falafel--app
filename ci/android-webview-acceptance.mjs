@@ -398,6 +398,57 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   report.tapHistory ||= [];
   report.tapHistory.push(record);
 }
+async function tapWithTopOffsetFallback(selector,label,expected) {
+  const geometry=await page.evaluate(({selector})=>{
+    const target=document.querySelector(selector);
+    if(!target)return null;
+    const label=selector==='#policy-consent-check-v21'?(target.closest('label')||target):target;
+    const rect=label.getBoundingClientRect();
+    return {x:rect.x,y:rect.y,width:rect.width,height:rect.height,
+      targetId:target.id||target.tagName,labelTag:label.tagName};
+  },{selector});
+  if(!geometry||geometry.width<=0||geometry.height<=0)throw new Error('No visible touch geometry for '+selector);
+  const viewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
+  if(!webViewBounds)await discoverWebViewBounds();
+  const cssX=geometry.x+geometry.width/2;
+  const cssY=geometry.y+geometry.height/2;
+  const candidates=[webViewBounds.top,0].filter((value,index,array)=>array.indexOf(value)===index);
+  const attempts=[];
+  for(const top of candidates){
+    const point={
+      x:Math.round(webViewBounds.left+cssX*webViewBounds.width/viewport.width),
+      y:Math.round(top+cssY*webViewBounds.height/viewport.height)
+    };
+    adb(['shell','input','tap',String(point.x),String(point.y)]);
+    await page.waitForTimeout(350);
+    const state=await page.evaluate(({expected})=>{
+      const checkbox=document.getElementById('policy-consent-check-v21');
+      const modal=document.getElementById('privacy-policy-modal');
+      const modalHidden=!modal||getComputedStyle(modal).display==='none';
+      return {
+        checkboxChecked:checkbox?.checked===true,
+        checkboxDisabled:checkbox?.disabled===true,
+        continueDisabled:document.getElementById('policy-accept-v21')?.disabled===true,
+        modalHidden,
+        homeActive:document.getElementById('tab-home')?.classList.contains('active')===true,
+        reached:expected==='checked'?(checkbox?.checked===true):
+          (modalHidden&&document.getElementById('tab-home')?.classList.contains('active')===true)
+      };
+    },{expected});
+    attempts.push({topOffset:top,point,state});
+    report.lastTap={label,selector,cssX,cssY,androidX:point.x,androidY:point.y,topOffset:top,
+      attempts:attempts.slice(),webViewBounds};
+    if(state.reached){
+      webViewBounds.top=top;
+      if(report.touchMapping?.webViewBounds)report.touchMapping.webViewBounds.top=top;
+      report.touchMapping ||= {};
+      report.touchMapping.calibratedTopOffset=top;
+      report.physicalTapCalibration={label,topOffset:top,attempts};
+      return state;
+    }
+  }
+  throw new Error('Physical Android tap did not complete '+label+': '+JSON.stringify(attempts));
+}
 async function swipeWithin(selector, label, direction='up') {
   const locator=page.locator(selector).first();
   if(!(await locator.count()))throw new Error('Missing scroll container: '+selector);
@@ -657,11 +708,8 @@ try {
         const checkbox=document.getElementById('policy-consent-check-v21');
         return !!checkbox&&!checkbox.disabled;
       }, null, { timeout:4000 });
-      await tap('#policy-consent-check-v21', 'privacy checkbox');
-      await page.waitForFunction(() => document.getElementById('policy-consent-check-v21')?.checked === true, null, { timeout: 4000 });
-      await tap('#policy-accept-v21', 'privacy consent');
-      await page.waitForFunction(() => document.getElementById('tab-home')?.classList.contains('active') === true &&
-        getComputedStyle(document.getElementById('privacy-policy-modal')).display === 'none', null, { timeout: 8000 });
+      await tapWithTopOffsetFallback('#policy-consent-check-v21','privacy checkbox','checked');
+      await tapWithTopOffsetFallback('#policy-accept-v21','privacy consent','accepted');
       await screenshot(page, '02-home-after-consent.png');
       return 'home opened after '+scroll.swipes+' physical swipes';
     });
