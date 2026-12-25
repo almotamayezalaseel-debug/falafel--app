@@ -402,10 +402,9 @@ async function tapWithTopOffsetFallback(selector,label,expected) {
   const geometry=await page.evaluate(({selector})=>{
     const target=document.querySelector(selector);
     if(!target)return null;
-    const label=selector==='#policy-consent-check-v21'?(target.closest('label')||target):target;
-    const rect=label.getBoundingClientRect();
+    const rect=target.getBoundingClientRect();
     return {x:rect.x,y:rect.y,width:rect.width,height:rect.height,
-      targetId:target.id||target.tagName,labelTag:label.tagName};
+      targetId:target.id||target.tagName,parentLabel:target.closest('label')?.tagName||''};
   },{selector});
   if(!geometry||geometry.width<=0||geometry.height<=0)throw new Error('No visible touch geometry for '+selector);
   const viewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
