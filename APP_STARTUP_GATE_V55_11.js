@@ -148,10 +148,10 @@
         let reloadAttempted = false;
         try { reloadAttempted = sessionStorage.getItem('aseel_native_sw_retired_reload_v3') === '1'; } catch (_) {}
         if (legacy.length && navigator.serviceWorker.controller && !reloadAttempted) {
-          try { sessionStorage.setItem('aseel_native_sw_retired_reload_v1', '1'); } catch (_) {}
+          try { sessionStorage.setItem('aseel_native_sw_retired_reload_v3', '1'); } catch (_) {}
           setTimeout(() => window.location.reload(), 300);
         } else if (reloadAttempted) {
-          try { sessionStorage.removeItem('aseel_native_sw_retired_reload_v1'); } catch (_) {}
+          try { sessionStorage.removeItem('aseel_native_sw_retired_reload_v3'); } catch (_) {}
         }
       }).catch((error) => console.warn('[55.13] Legacy web-worker cleanup postponed:', error));
     } catch (error) {
