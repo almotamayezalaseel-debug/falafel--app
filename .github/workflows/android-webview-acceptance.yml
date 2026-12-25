@@ -23,11 +23,19 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
-          - label: repaired-candidate
-            source_ref: 0a44c0fa19820aae1c5d13fe8f2de8c1a627a22e
-            version_code: 125
+          - label: repaired-api26
+            api_level: 26
+            source_ref: 4783cadc67661913d50b05979da15658967b8d5c
+            version_code: 140
+            expect_safe_router: 'true'
+            expect_auto_hours: 'true'
+          - label: repaired-api34
+            api_level: 34
+            source_ref: 4783cadc67661913d50b05979da15658967b8d5c
+            version_code: 141
             expect_safe_router: 'true'
             expect_auto_hours: 'true'
     env:
@@ -155,8 +163,8 @@ jobs:
       - name: Install and test inside Android 14 System WebView
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          system-image-api-level: 34
+          api-level: ${{ matrix.api_level }}
+          system-image-api-level: ${{ matrix.api_level }}
           target: google_apis
           arch: x86_64
           profile: pixel_5
