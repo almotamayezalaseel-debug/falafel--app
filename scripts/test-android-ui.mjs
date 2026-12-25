@@ -301,6 +301,33 @@ try {
     const modal=document.getElementById('v22-item-modal');
     return !modal || modal.classList.contains('hidden') || getComputedStyle(modal).display==='none';
   },null,{timeout:5000});
+  // Closing the customizer does not necessarily restore the scroll-hidden
+  // navigation chrome. Return the page to its top using the real scroll path,
+  // then require the bottom bar's actual hit area to be inside the viewport.
+  await page.evaluate(()=>{
+    window.scrollTo(0,0);
+    if (document.scrollingElement) document.scrollingElement.scrollTop=0;
+    document.documentElement.scrollTop=0;
+    document.body.scrollTop=0;
+  });
+  await page.waitForFunction(()=>{
+    const nav=document.querySelector('.bottom-nav');
+    const button=document.getElementById('bnav-menu');
+    if (!nav || !button || document.documentElement.classList.contains('aseel-chrome-hidden')) return false;
+    const rect=button.getBoundingClientRect();
+    const style=getComputedStyle(button);
+    return style.display!=='none' && style.visibility!=='hidden' &&
+      rect.width>0 && rect.height>0 && rect.top>=0 && rect.bottom<=window.innerHeight;
+  },null,{timeout:5000});
+  const menuTapTarget=await page.evaluate(()=>{
+    const button=document.getElementById('bnav-menu');
+    const rect=button.getBoundingClientRect();
+    return {top:Math.round(rect.top),bottom:Math.round(rect.bottom),
+      viewportHeight:window.innerHeight,
+      chromeHidden:document.documentElement.classList.contains('aseel-chrome-hidden'),
+      scrollTop:document.scrollingElement?.scrollTop||0};
+  });
+  console.log('Bottom navigation restored to the real viewport before the next tap: '+JSON.stringify(menuTapTarget));
   await page.locator('#bnav-menu').click({timeout:5000});
   await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
   await page.locator('#bnav-cart').click({timeout:5000});

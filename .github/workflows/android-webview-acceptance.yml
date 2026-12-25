@@ -244,6 +244,38 @@ jobs:
           npm run android:prepare-web
           npm run android:verify-web
 
+      - name: Preflight persistent Android signing secrets and keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          require_secret() {
+            local name="$1"
+            local value="$2"
+            if [[ -z "$value" ]]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          }
+          require_secret ANDROID_KEYSTORE_BASE64 "$ANDROID_KEYSTORE_BASE64"
+          require_secret ANDROID_KEYSTORE_PASSWORD "$ANDROID_KEYSTORE_PASSWORD"
+          require_secret ANDROID_KEY_ALIAS "$ANDROID_KEY_ALIAS"
+          require_secret ANDROID_KEY_PASSWORD "$ANDROID_KEY_PASSWORD"
+          KEYSTORE_PATH="$RUNNER_TEMP/alaseel-signing-preflight.p12"
+          DECODED_KEYSTORE="$RUNNER_TEMP/alaseel-signing-preflight-roundtrip.p12"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH" || { echo "::error::ANDROID_KEYSTORE_BASE64 decoded to an empty keystore"; exit 1; }
+          keytool -list -storetype PKCS12 -keystore "$KEYSTORE_PATH" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          keytool -importkeystore -noprompt \
+            -srckeystore "$KEYSTORE_PATH" -srcstoretype PKCS12 \
+            -srcstorepass "$ANDROID_KEYSTORE_PASSWORD" -srcalias "$ANDROID_KEY_ALIAS" \
+            -srckeypass "$ANDROID_KEY_PASSWORD" \
+            -destkeystore "$DECODED_KEYSTORE" -deststoretype PKCS12 \
+            -deststorepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -destkeypass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null
+          test -s "$DECODED_KEYSTORE"
+          rm -f "$KEYSTORE_PATH" "$DECODED_KEYSTORE"
+          echo "All four signing secrets, PKCS12 keystore, alias, store password and private-key password passed preflight."
       - name: Run full mobile UI smoke test against the staged offline app
         run: |
           set -euo pipefail
