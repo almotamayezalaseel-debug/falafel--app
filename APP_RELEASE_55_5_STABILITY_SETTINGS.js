@@ -326,7 +326,7 @@
     catch (_) { return root.currentUser || null; }
   }
   function accountName() { const user = userSnapshot(); return user?.name || user?.full_name || 'زائر'; }
-  function accountRole() { const user = userSnapshot(); return user?.role === 'owner' ? 'المالك' : user?.role === 'customer' ? 'عميل' : user?.role === 'worker' ? 'عامل' : 'زائر'; }
+  function accountRole() { const user = userSnapshot(); return user?.role === 'owner' || user?.role === 'admin' ? 'الإدارة' : user?.role === 'customer' ? 'عميل' : user?.role === 'worker' ? 'عامل' : 'زائر'; }
   function accountPhone() { const user = userSnapshot(); return user?.phone || user?.email || 'لم يتم تسجيل الدخول'; }
 
   function settingsMarkup() {
@@ -347,7 +347,7 @@
       </nav>
       <div class="v555-page active" data-page-body="general">
         <section class="v555-card"><h3>بيانات الحساب</h3><div class="v555-row"><div><b>الاسم</b><small>${name}</small></div><span class="v555-status">${logged ? accountRole() : 'زائر'}</span></div><div class="v555-row"><div><b>رقم الهاتف / البريد</b><small>${esc(accountPhone())}</small></div></div><p class="v555-note">صورة الحساب تحفظ محلياً على هذا الجهاز في الوقت الحالي، وتظهر بعد تسجيل الدخول.</p><div class="v555-grid"><button id="v555-gallery" class="v555-btn primary" type="button">🖼️ اختيار صورة من المعرض</button><button id="v555-camera-photo" class="v555-btn" type="button">📷 التقاط صورة بالكاميرا</button></div><input id="v555-profile-file" type="file" accept="image/*" hidden><input id="v555-camera-file" type="file" accept="image/*" capture="environment" hidden><p id="v555-photo-status" class="v555-status" role="status">اختر صورة من هاتفك. لا يطلب التطبيق صلاحية المعرض إلا للصورة التي تختارها.</p></section>
-        <section class="v555-card"><h3>اختصارات الحساب</h3><div class="v555-grid"><button id="v555-recovery" class="v555-btn" type="button">🔑 نسيت كلمة المرور</button><button id="v555-policy" class="v555-btn" type="button">📄 سياسة الخصوصية</button></div><p class="v555-note">استعادة كلمة المرور متاحة من شاشة الدخول فقط؛ سينقلك الزر إليها إذا لم تكن خدمة الاستعادة متاحة في هذه اللحظة.</p></section>
+        <section class="v555-card"><h3>الخصوصية والمعلومات</h3><button id="v555-policy" class="v555-btn" type="button">📄 سياسة الخصوصية</button><p class="v555-note">تجد سياسة الخصوصية والشروط هنا. استعادة كلمة المرور تبقى في مكانها المخصص داخل صفحة تسجيل الدخول فقط.</p></section>
       </div>
       <div class="v555-page" data-page-body="permissions">
         <section class="v555-card"><h3>الإشعارات</h3><div class="v555-row"><div><b>إشعارات هذا الجهاز</b><small id="v555-notification-description">جارٍ فحص إذن المتصفح وتسجيل الجهاز…</small></div><button id="v555-notification-toggle" type="button" class="v555-switch" data-on="0">متوقفة</button></div><p id="v555-notification-status" class="v555-status" role="status">يعمل هذا المفتاح على تفعيل أو إيقاف تسجيل الجهاز في خدمة الإشعارات. إذن Android النهائي يمكن تغييره من إعدادات الهاتف.</p></section>
@@ -566,11 +566,6 @@
     $('v555-camera-permission')?.addEventListener('click', requestCamera);
     $('v555-location-check')?.addEventListener('click', requestLocation);
     $('v555-notification-toggle')?.addEventListener('click', toggleNotifications);
-    $('v555-recovery')?.addEventListener('click', () => {
-      closeSettings();
-      if (typeof root.v54OpenRecovery === 'function') root.v54OpenRecovery();
-      else { try { root.switchTab?.('auth'); } catch (_) {} alert('افتح صفحة الدخول ثم اختر «نسيت كلمة المرور».'); }
-    });
     const openPolicy = () => { closeSettings(); showPolicy(); };
     $('v555-policy')?.addEventListener('click', openPolicy);
     $('v555-open-policy')?.addEventListener('click', openPolicy);
