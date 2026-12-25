@@ -202,6 +202,45 @@ try {
   }
   await screenshot(page, '01-first-screen.png');
 
+  await test('Store hours default to automatic schedule, not always open', async () => {
+    const value = await page.evaluate(() => ({
+      mode: localStorage.getItem('alaseel_v47_hours_mode'),
+      status: localStorage.getItem('alaseel_restaurant_open_status_v40'),
+      checker: typeof window.v47IsServiceAvailable === 'function',
+      banner: document.getElementById('v40-restaurant-status')?.textContent || ''
+    }));
+    if (value.mode !== 'auto' || value.status !== 'auto' || !value.checker ||
+        /متاحة دائماً/.test(value.banner)) throw new Error(JSON.stringify(value));
+    return JSON.stringify(value);
+  });
+
+  await test('Automatic hours and manual closure work locally while offline', async () => {
+    const value = await page.evaluate(() => {
+      const config = {
+        openTime:'00:00', closeTime:'23:59',
+        days:['Sat','Sun','Mon','Tue','Wed','Thu','Fri'], dailyHours:{}
+      };
+      localStorage.setItem('alaseel_v47_hours_config', JSON.stringify(config));
+      localStorage.setItem('alaseel_v47_hours_mode','auto');
+      localStorage.setItem('alaseel_restaurant_open_status_v40','auto');
+      window.v47ApplySharedSettings?.();
+      const automaticOpen = window.v47IsServiceAvailable?.() === true;
+      localStorage.setItem('alaseel_v47_hours_mode','manual');
+      localStorage.setItem('alaseel_restaurant_open_status_v40','closed');
+      window.v47ApplySharedSettings?.();
+      const manuallyClosed = window.v47IsServiceAvailable?.() === false;
+      const closedBanner = document.getElementById('v40-restaurant-status')?.textContent || '';
+      localStorage.setItem('alaseel_v47_hours_mode','auto');
+      localStorage.setItem('alaseel_restaurant_open_status_v40','auto');
+      window.v47ApplySharedSettings?.();
+      return {automaticOpen,manuallyClosed,closedBanner};
+    });
+    if (!value.automaticOpen || !value.manuallyClosed || !/مغلقة/.test(value.closedBanner)) {
+      throw new Error(JSON.stringify(value));
+    }
+    return JSON.stringify(value);
+  });
+
   await page.evaluate(() => {
     window.__ASEEL_ANDROID_ACCEPTANCE_LONG_TASKS__ = [];
     try {
