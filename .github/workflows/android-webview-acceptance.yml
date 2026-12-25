@@ -28,13 +28,13 @@ jobs:
         include:
           - label: repaired-api26
             api_level: 26
-            source_ref: 4783cadc67661913d50b05979da15658967b8d5c
+            source_ref: 81a666bcf542dfc8741d26200580cd8b8d45a0a4
             version_code: 140
             expect_safe_router: 'true'
             expect_auto_hours: 'true'
           - label: repaired-api34
             api_level: 34
-            source_ref: 4783cadc67661913d50b05979da15658967b8d5c
+            source_ref: 81a666bcf542dfc8741d26200580cd8b8d45a0a4
             version_code: 141
             expect_safe_router: 'true'
             expect_auto_hours: 'true'
