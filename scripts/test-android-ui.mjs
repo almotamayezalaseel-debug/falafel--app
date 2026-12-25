@@ -159,7 +159,7 @@ try {
     bottomNavZIndex:window.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.bottomNavZIndex||''
   }));
   check('Android tap-safe navigation runtime installed',
-    safeRuntime.installed && safeRuntime.version==='55.14.0' && safeRuntime.router &&
+    safeRuntime.installed && safeRuntime.version==='55.15.0' && safeRuntime.router &&
     safeRuntime.bottomNavOnBody && safeRuntime.bottomNavZIndex==='2000',
     JSON.stringify(safeRuntime));
 
