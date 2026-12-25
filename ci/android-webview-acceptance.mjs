@@ -427,11 +427,27 @@ async function tapWithTopOffsetFallback(selector,label,expected){
         hit:hit?.id||hit?.tagName||'none',
         reached:expected==='checked'?(checkbox?.checked===true):(modalHidden&&document.getElementById('tab-home')?.classList.contains('active')===true)};
     },{expected,cssX:css.x,cssY:css.y});
-    attempts.push({css,point,state,webViewBounds});
+    attempts.push({method:'adb-input-tap',css,point,state,webViewBounds});
     report.lastTap={label,selector,geometry,attempts:attempts.slice(),webViewBounds};
     if(state.reached)return state;
+    // Retry through Android WebView's touch input domain when emulator display
+    // insets differ from the calculated ADB screen coordinates.
+    await page.connection.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:css.x,y:css.y}]});
+    await page.connection.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await page.waitForTimeout(300);
+    const touchState=await page.evaluate(({expected})=>{
+      const checkbox=document.getElementById('policy-consent-check-v21'),modal=document.getElementById('privacy-policy-modal');
+      const modalHidden=!modal||getComputedStyle(modal).display==='none';
+      return {checkboxChecked:checkbox?.checked===true,checkboxDisabled:checkbox?.disabled===true,
+        continueDisabled:document.getElementById('policy-accept-v21')?.disabled===true,modalHidden,
+        homeActive:document.getElementById('tab-home')?.classList.contains('active')===true,
+        reached:expected==='checked'?(checkbox?.checked===true):(modalHidden&&document.getElementById('tab-home')?.classList.contains('active')===true)};
+    },{expected});
+    attempts.push({method:'android-webview-cdp-touch',css,state:touchState});
+    report.lastTap={label,selector,geometry,attempts:attempts.slice(),webViewBounds};
+    if(touchState.reached)return touchState;
   }
-  throw new Error('Physical Android tap did not complete '+label+': '+JSON.stringify(attempts));
+  throw new Error('Android WebView touch did not complete '+label+': '+JSON.stringify(attempts));
 }
 async function swipeWithin(selector, label, direction='up') {
   const locator=page.locator(selector).first();
@@ -706,6 +722,7 @@ try {
         window.v47ApplySharedSettings?.();
         const manuallyClosed = window.v47IsServiceAvailable?.() === false;
         const closedBanner = document.getElementById('v40-restaurant-status')?.textContent || '';
+        const closedBannerCapturedWhileClosed = /الخدمة غير متاحة/.test(closedBanner);
         localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('manual'));
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('open'));
         window.v47ApplySharedSettings?.();
@@ -713,10 +730,10 @@ try {
         localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('auto'));
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('auto'));
         window.v47ApplySharedSettings?.();
-        return {automaticOpen,manuallyClosed,manuallyOpened,closedBanner};
+        return {automaticOpen,manuallyClosed,manuallyOpened,closedBanner,closedBannerCapturedWhileClosed};
       });
-      if (!value.automaticOpen || !value.manuallyClosed || !value.manuallyOpened || !/غير متاحة/.test(value.closedBanner) ||
-          /مفتوح|مغلق/.test(value.closedBanner)) throw new Error(JSON.stringify(value));
+      if (!value.automaticOpen || !value.manuallyClosed || !value.manuallyOpened || !value.closedBannerCapturedWhileClosed ||
+          /مفتوح|مغلق|المطعم/.test(value.closedBanner)) throw new Error(JSON.stringify(value));
       return JSON.stringify(value);
     });
   } else {
