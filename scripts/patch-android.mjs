@@ -190,3 +190,36 @@ console.log(JSON.stringify({
   screenSecurityDefault: 'OFF',
   stableSigningSupport: true
 }, null, 2));
+
+// Keep the complete Arabic/English brand logo inside Android's adaptive-icon safe zone.
+const adaptiveResDir = path.join(ROOT, 'android', 'app', 'src', 'main', 'res');
+const adaptiveDir = path.join(adaptiveResDir, 'mipmap-anydpi-v26');
+const drawableDir = path.join(adaptiveResDir, 'drawable');
+await fs.mkdir(adaptiveDir, { recursive: true });
+await fs.mkdir(drawableDir, { recursive: true });
+const insetDrawable = `<?xml version="1.0" encoding="utf-8"?>
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@mipmap/ic_launcher_foreground"
+    android:inset="10%" />`;
+await fs.writeFile(path.join(drawableDir, 'aseel_launcher_foreground_inset.xml'), insetDrawable, 'utf8');
+let adaptiveIconCount = 0;
+for (const iconName of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
+  const iconPath = path.join(adaptiveDir, iconName);
+  let xml = await fs.readFile(iconPath, 'utf8').catch(() => '');
+  if (!xml) {
+    xml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@drawable/aseel_launcher_foreground_inset" />
+</adaptive-icon>`;
+  } else if (!xml.includes('@drawable/aseel_launcher_foreground_inset')) {
+    const replaced = xml.replace(/(<foreground\\b[^>]*android:drawable=")[^"]+(")/,
+      '$1@drawable/aseel_launcher_foreground_inset$2');
+    if (replaced === xml) throw new Error('Could not set the safe inset on ' + iconName);
+    xml = replaced;
+  }
+  await fs.writeFile(iconPath, xml, 'utf8');
+  adaptiveIconCount += 1;
+}
+if (adaptiveIconCount !== 2) throw new Error('Both adaptive launcher icons must be padded.');
+console.log('Adaptive launcher icons include a 10% brand-safe inset for full Arabic/English text visibility.');
