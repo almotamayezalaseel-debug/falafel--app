@@ -34,7 +34,7 @@
   function showConsent() {
     const modal=$('privacy-policy-modal'), checkbox=$('policy-consent-check-v21'), button=$('policy-accept-v21');
     if (!modal || !checkbox || !button) {
-      console.error('[55.13] Privacy policy controls are missing; do not bypass consent.');
+      console.error('[55.16] Privacy policy controls are missing; do not bypass consent.');
       let fallback = $('aseel-startup-policy-error');
       if (!fallback) {
         fallback = document.createElement('section');
@@ -98,7 +98,7 @@
     setTimeout(()=>{
       try { if(typeof window.renderHomeItems==='function')window.renderHomeItems(); }
       catch(error){
-        console.error('[55.13] Deferred home render failed:',error);
+        console.error('[55.16] Deferred home render failed:',error);
         const host=$('home-items-grid');
         if(host&&!host.children.length){host.textContent='تعذر تحميل الأصناف الآن. أعد المحاولة من زر تحديث الصفحة.';host.style.cssText='color:#fcd34d;text-align:center;padding:18px;font-size:13px';}
       }
@@ -114,8 +114,8 @@
     let saved=false;
     try{localStorage.setItem(KEY,JSON.stringify(value));saved=true;}
     catch(error){
-      console.warn('[55.13] Persistent consent storage failed:',error);
-      try{sessionStorage.setItem(KEY,JSON.stringify(value));saved=true;}catch(sessionError){console.error('[55.13] Session consent storage failed:',sessionError);}
+      console.warn('[55.16] Persistent consent storage failed:',error);
+      try{sessionStorage.setItem(KEY,JSON.stringify(value));saved=true;}catch(sessionError){console.error('[55.16] Session consent storage failed:',sessionError);}
     }
     if(!saved){
       busy=false;refreshButton();
@@ -153,10 +153,40 @@
         } else if (reloadAttempted) {
           try { sessionStorage.removeItem('aseel_native_sw_retired_reload_v3'); } catch (_) {}
         }
-      }).catch((error) => console.warn('[55.13] Legacy web-worker cleanup postponed:', error));
+      }).catch((error) => console.warn('[55.16] Legacy web-worker cleanup postponed:', error));
     } catch (error) {
-      console.warn('[55.13] Legacy web-worker cleanup unavailable:', error);
+      console.warn('[55.16] Legacy web-worker cleanup unavailable:', error);
     }
+  }
+
+
+  function localBootSnapshot() {
+    let storageReady=true; try { localStorage.getItem('almutamayiz_items_v16'); } catch (_) { storageReady=false; }
+    const items=Array.isArray(window.appItems)?window.appItems:null;
+    return {storageReady,appItemsReady:!!items&&items.length>0,itemCount:items?items.length:0,
+      homeReady:!!$('tab-home')&&!!$('bnav-home')&&!!document.querySelector('.bottom-nav'),
+      supabaseSdkReady:!!(window.supabase&&typeof window.supabase.createClient==='function'),
+      supabaseClientReady:!!window.supabaseClientV45};
+  }
+  function waitForLocalStartup(onReady) {
+    const started=Date.now(),minimum=started+220,deadline=started+2500;let done=false,overlay=null;
+    try {
+      overlay=document.createElement('section');overlay.id='aseel-local-startup-overlay';overlay.dir='rtl';
+      overlay.setAttribute('role','status');overlay.setAttribute('aria-live','polite');
+      overlay.style.cssText='position:fixed;inset:0;z-index:2147482000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#090e17;color:#fff;text-align:center;font:800 15px/1.9 system-ui;pointer-events:auto';
+      overlay.innerHTML='<img src="assets/originals/brand-flame-original.png" alt="المتميز الأصيل" style="width:106px;height:106px;object-fit:contain"><span aria-hidden="true" style="width:32px;height:32px;border:3px solid #334155;border-top-color:#d4af37;border-radius:50%;animation:aseel-local-boot-spin .8s linear infinite"></span><b>جاري فتح التطبيق... انتظر قليلاً</b><small style="color:#cbd5e1;font-weight:500">يتم تجهيز البيانات المحفوظة على الجهاز</small>';
+      const style=document.createElement('style');style.id='aseel-local-startup-style';style.textContent='@keyframes aseel-local-boot-spin{to{transform:rotate(360deg)}}';
+      document.head?.appendChild(style);document.body?.appendChild(overlay);
+    } catch (_) {}
+    function finish(reason,snapshot){
+      if(done)return;done=true;
+      const state={...snapshot,completed:true,localReady:!!(snapshot.appItemsReady&&snapshot.homeReady),reason,elapsedMs:Date.now()-started};
+      window.__ASEEL_LOCAL_BOOT_READY__=state;
+      if(!state.localReady)console.warn('[55.16] Local startup deadline reached; continuing with available on-device fallback.',state);
+      setTimeout(()=>{try{overlay?.remove();document.getElementById('aseel-local-startup-style')?.remove();}catch(_){}try{onReady?.(state);}catch(error){console.error('[55.16] Local startup continuation failed:',error);}},Math.max(0,minimum-Date.now()));
+    }
+    function poll(){const state=localBootSnapshot();if(state.appItemsReady&&state.homeReady){finish('local-ready',state);return;}if(Date.now()>=deadline){finish('local-fallback',state);return;}setTimeout(poll,60);}
+    poll();
   }
 
   function bind() {
@@ -181,14 +211,14 @@
     window.checkPolicyReachedEndV21=()=>{};
     window.updatePolicyConsentButtonV21=refreshButton;
     window.acceptPolicyV21=accept;
-    window.AseelStartupGate=Object.freeze({hasConsent,open:showConsent,accept,nativeAndroid});
-    if(hasConsent())enterHome();else showConsent();
+    window.AseelStartupGate=Object.freeze({hasConsent,open:showConsent,accept,nativeAndroid,localBootState:()=>window.__ASEEL_LOCAL_BOOT_READY__||null});
+    waitForLocalStartup(()=>{if(hasConsent())enterHome();else showConsent();});
   }
   try{
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});
     else bind();
   }catch(error){
-    console.error('[55.13] Startup gate failed safely:',error);
+    console.error('[55.16] Startup gate failed safely:',error);
     enterHome();
   }
 })();
