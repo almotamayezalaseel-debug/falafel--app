@@ -11668,8 +11668,76 @@ function headers(token,more={}){return {apikey:KEY,Authorization:'Bearer '+token
 function url(path){return SB+path;}
 async function req(path,opts={}){const token=ownerToken(),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Number(opts.timeout)||20000);try{const r=await fetch(url(path),{...opts,signal:controller.signal,headers:headers(token,opts.headers||{}),cache:'no-store'});const raw=await r.text();let data=null;try{data=raw?JSON.parse(raw):null;}catch(_){data=raw;}if(!r.ok)throw new Error(data?.message||data?.error||String(raw||'HTTP '+r.status).slice(0,200));return data;}catch(e){if(e?.name==='AbortError')throw new Error('انتهت مهلة الاتصال بالسحابة. بقيت البيانات محفوظة.');throw e;}finally{clearTimeout(timer);}}
 function iso(){return new Date().toISOString();}
-function pendingCount(){let n=0;try{const q=JSON.parse(localStorage.getItem('alaseel_offline_sync_queue_v45')||'{}');n+=Object.keys(q||{}).length;}catch(_){}for(const k of ['alaseel_v46_content_pending','alaseel_v54_shared_settings_pending','alaseel_v54_shared_datasets_pending']){try{const x=JSON.parse(localStorage.getItem(k)||'null');n+=Array.isArray(x)?x.length:(x&&typeof x==='object'?Object.keys(x).length:0);}catch(_){}}try{if(JSON.parse(localStorage.getItem('alaseel_v47_hours_pending')||'false')===true)n++;}catch(_){}try{if(JSON.parse(localStorage.getItem('alaseel_v45_profile_name_pending')||'null')?.name)n++;}catch(_){}return n;}
-function pendingSharedTables(){const q=(()=>{try{return JSON.parse(localStorage.getItem('alaseel_offline_sync_queue_v45')||'{}')||{};}catch(_){return {};}})();const keys=Object.keys(q),tables=new Set();for(const k of keys){if(/items_v16/.test(k))tables.add('menu_items');if(/branches/.test(k))tables.add('branches');if(/flavors/.test(k))tables.add('flavors');if(/addons/.test(k)){tables.add('menu_addons');tables.add('menu_addons_paid');}if(/training/.test(k))tables.add('robot_training');if(/wallets/.test(k))tables.add('wallets');if(/settings/.test(k))tables.add('settings');}try{if(JSON.parse(localStorage.getItem('alaseel_v47_hours_pending')||'false')===true)tables.add('app_settings');}catch(_){}return [...tables].filter(t=>TABLES.includes(t));}
+const PREPARED_SYNC_KEY='alaseel_v546_sync_prepared_v1',SYNC_STATS_KEY='alaseel_v546_sync_stats_v1';
+function readLocalValue(key,fallback=null){try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}catch(_){return fallback;}}
+function pendingDetails(){
+ const result=[],seen=new Set();
+ const add=(category,id,label,detail='')=>{
+  const safeId=String(id===undefined||id===null||id===''?'غير محدد':id);
+  const key=String(category)+'|'+safeId;if(seen.has(key))return;seen.add(key);
+  result.push({category:String(category),id:safeId,label:String(label||category),detail:String(detail||'')});
+ };
+ const queue=readLocalValue('alaseel_offline_sync_queue_v45',{});
+ const menuQueue=!!(queue&&queue.almutamayiz_items_v16);
+ const sharedState=window.AseelSharedCloudSyncV57?.getState?.()||{};
+ const menuPending=menuQueue||sharedState.ownerMenuPending===true;
+ if(menuPending){
+  const baseline=readLocalValue('alaseel_offline_menu_baseline_v45',{});
+  const items=Array.isArray(window.appItems)?window.appItems:[];
+  let found=0;
+  for(const item of items){
+   const before=baseline&&baseline[String(item.id)];
+   const image=String(item.img||'').startsWith('data:image/')?'__local_image__':String(item.img||'');
+   const changed=!before||!!item.v45ImageDirty||before.name!==item.name||Number(before.price)!==Number(item.price)||
+    before.category!==item.category||before.description!==item.description||!!before.isUnavailable!==!!item.isUnavailable||(before.img||'')!==image;
+   if(changed){add('menu',item.id,item.name||'صنف',before?'تعديل محلي':'صنف محلي جديد');found++;}
+  }
+  const ids=new Set(items.map(item=>String(item.id)));
+  if(baseline&&typeof baseline==='object')for(const id of Object.keys(baseline))if(!ids.has(String(id))&&!baseline[id]?.deleted){add('menu-delete',id,'صنف محذوف محلياً','يحتاج مراجعة الإيقاف في السحابة');found++;}
+  if(!found)add('menu','almutamayiz_items_v16','قائمة المنيو','طابور المنيو ينتظر التحقق النهائي');
+ }
+ const categoryFor=key=>/branch/i.test(key)?'branch':/flavor/i.test(key)?'flavor':/addon/i.test(key)?'addon':/training|robot/i.test(key)?'training':/wallet/i.test(key)?'wallet':/customer/i.test(key)?'customer':/order|outbox/i.test(key)?'order':/setting|hours/i.test(key)?'settings':'other';
+ const labelFor=category=>({branch:'فرع',flavor:'نكهة',addon:'إضافة',training:'تدريب المساعد',wallet:'محفظة',customer:'تعديل عميل',order:'طلب',settings:'إعدادات مشتركة',other:'تغيير محفوظ'})[category]||'تغيير محفوظ';
+ const addRows=(key,value,category)=>{
+  let rows=Array.isArray(value)?value:value&&typeof value==='object'?Object.entries(value).map(([id,row])=>row&&typeof row==='object'?{...row,_localKey:id}:{id,_value:row}):[];
+  if(rows.length){
+   for(const row of rows){
+    const id=row?.id??row?.cloudId??row?.item_key??row?.key??row?._localKey??key;
+    const title=row?.name??row?.item_name??row?.section_key??labelFor(category);
+    add(category,id,title,row?.section_key&&row?.item_key?String(row.section_key)+': '+String(row.item_key):'تغيير محفوظ محلياً');
+   }
+  }else add(category,key,labelFor(category),'علامة انتظار محفوظة محلياً');
+ };
+ for(const key of Object.keys(queue||{})){
+  if(key==='almutamayiz_items_v16')continue;
+  const category=categoryFor(key),localValue=readLocalValue(key,null);
+  if(category==='customer'&&Array.isArray(localValue)){
+   const baseline=readLocalValue('alaseel_offline_customer_baseline_v45',{});
+   let changed=0;
+   for(const row of localValue){const id=String(row?.cloudId||row?.id||'');const before=baseline?.[id];if(!before||before.name!==row?.name){add('customer',id||key,'تعديل اسم عميل','بيانات تعريف محلية؛ لا نعرض رقم الهاتف هنا');changed++;}}
+   if(!changed)add('customer',key,'أسماء العملاء','طابور أسماء العملاء ينتظر التحقق');
+  }else addRows(key,localValue,category);
+ }
+ for(const key of ['alaseel_v46_content_pending','alaseel_v54_shared_settings_pending','alaseel_v54_shared_datasets_pending']){
+  const value=readLocalValue(key,null);if(!value)continue;
+  const category=key==='alaseel_v46_content_pending'?'content':'settings';
+  addRows(key,value,category);
+ }
+ if(readLocalValue('alaseel_v47_hours_pending',false)===true)add('hours','restaurant_hours_config','جدول الدوام وحالة الإتاحة','تغيير محفوظ ينتظر المزامنة');
+ const ownerName=readLocalValue('alaseel_v45_profile_name_pending',null);
+ if(ownerName?.name)add('profile',window.currentUser?.auth_user_id||window.currentUser?.id||'owner-profile','اسم حساب الإدارة','تعديل ملف المالك');
+ for(const key of ['almutamayiz_sync_queue_v21','almutamayiz_order_outbox_v41_1']){
+  const value=readLocalValue(key,[]);
+  if(Array.isArray(value))for(const row of value)add('order',row?.id||row?.order_id||row?.order_number||key,'طلب بانتظار المزامنة','بيانات الطلب تبقى في طابورها المحلي حتى تأكيد الخادم');
+ }
+ return result;
+}
+function pendingCount(){return pendingDetails().length;}
+function pendingSignature(details=pendingDetails()){return JSON.stringify(details.map(x=>[x.category,x.id,x.label]).sort((a,b)=>String(a[0]+'|'+a[1]).localeCompare(String(b[0]+'|'+b[1]))));}
+function readPreparedSync(){return readLocalValue(PREPARED_SYNC_KEY,null);}
+function preparedSyncMatches(details=pendingDetails()){const saved=readPreparedSync();return !!(saved&&saved.signature===pendingSignature(details)&&Date.now()-Number(saved.createdAt||0)<24*60*60*1000);}
+
+function pendingSharedTables(){const q=(()=>{try{return JSON.parse(localStorage.getItem('alaseel_offline_sync_queue_v45')||'{}')||{};}catch(_){return {};}})();const keys=Object.keys(q),tables=new Set();for(const k of keys){if(/items_v16/.test(k))tables.add('menu_items');if(/branches/.test(k))tables.add('branches');if(/flavors/.test(k))tables.add('flavors');if(/addons/.test(k)){tables.add('menu_addons');tables.add('menu_addons_paid');}if(/training/.test(k))tables.add('robot_training');if(/wallets/.test(k))tables.add('wallets');if(/settings/.test(k))tables.add('settings');}if(window.AseelSharedCloudSyncV57?.getState?.().ownerMenuPending===true)tables.add('menu_items');try{if(JSON.parse(localStorage.getItem('alaseel_v47_hours_pending')||'false')===true)tables.add('app_settings');}catch(_){}return [...tables].filter(t=>TABLES.includes(t));}
 function hasPendingContent(){for(const k of ['alaseel_v46_content_pending','alaseel_v54_shared_settings_pending','alaseel_v54_shared_datasets_pending']){try{const x=JSON.parse(localStorage.getItem(k)||'null');if(Array.isArray(x)?x.length>0:!!(x&&typeof x==='object'&&Object.keys(x).length))return true;}catch(_){}}return false;}
 function prettyDate(v){if(!v)return 'لم تتم المزامنة بعد';try{return new Intl.DateTimeFormat('ar-YE',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Aden'}).format(new Date(v));}catch(_){return String(v);}}
 async function readTable(table){let rows=[],start=0,step=500;for(let guard=0;guard<100;guard++){const data=await req('/rest/v1/'+table+'?select=*',{method:'GET',headers:{Range:`${start}-${start+step-1}`,'Range-Unit':'items'}});const chunk=Array.isArray(data)?data:[];rows.push(...chunk);if(chunk.length<step)break;start+=step;}return rows;}
@@ -11737,21 +11805,125 @@ async function restoreSnapshot(name){
 }
 async function updateCloudMeta(meta){const body=JSON.stringify(meta);await req('/storage/v1/object/'+BUCKET+'/meta/last-sync.json',{method:'POST',body,headers:{'Content-Type':'application/json','x-upsert':'true'}});localStorage.setItem(LAST_LOCAL,body);renderMeta();}
 async function fetchCloudMeta(){try{return await req('/storage/v1/object/authenticated/'+BUCKET+'/meta/last-sync.json',{method:'GET'});}catch(_){return null;}}
-async function renderMeta(){const last=JSON.parse(localStorage.getItem(LAST_LOCAL)||'null'),backup=JSON.parse(localStorage.getItem(LAST_BACKUP_LOCAL)||'null');const lastEl=$('v546-last-sync'),backupEl=$('v546-last-backup'),pendingEl=$('v546-pending-count');if(lastEl)lastEl.textContent=last?.time?prettyDate(last.time):'لم تتم المزامنة بعد';if(backupEl)backupEl.textContent=backup?.created_at?prettyDate(backup.created_at):'لم تُنشأ نسخة بعد';if(pendingEl)pendingEl.textContent=String(pendingCount());if(window.v45IsCloudOwner?.()&&navigator.onLine){const [cloud,cloudBackup]=await Promise.all([fetchCloudMeta(),downloadSnapshot('meta/latest.json').catch(()=>null)]);if(cloud?.time&&lastEl)lastEl.textContent=prettyDate(cloud.time)+' — آخر مزامنة سحابية';if(cloudBackup?.created_at&&backupEl)backupEl.textContent=prettyDate(cloudBackup.created_at)+' — آخر نسخة سحابية';}}
-function installPanel(){const root=$('tab-owner-dashboard');if(!root)return;let panel=$('v546-cloud-sync-center');if(!panel){panel=document.createElement('section');panel.id='v546-cloud-sync-center';panel.dir='rtl';panel.style.cssText='margin:14px 0;padding:14px;border:1px solid rgba(212,175,55,.55);border-radius:16px;background:linear-gradient(135deg,#101a2a,#17263d);color:white';panel.innerHTML=`<h3 style="font-size:17px;font-weight:1000;color:#f5d76e">☁️ إدارة السحابة والمزامنة الذكية</h3><p style="font-size:12px;line-height:1.9;color:#cbd5e1;margin:7px 0">يفحص التطبيق التغييرات المحلية فقط. الطلبات الجديدة تصل تلقائياً عبر السحابة والتحديث الفوري. النسخ الاحتياطية تحفظ إعدادات الإدارة المشتركة فقط ولا تتضمن بيانات العملاء والطلبات والنقاط.</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0"><div style="background:#0b1322;padding:10px;border-radius:10px"><small style="color:#94a3b8">آخر مزامنة</small><b id="v546-last-sync" style="display:block;font-size:11px;margin-top:4px">—</b></div><div style="background:#0b1322;padding:10px;border-radius:10px"><small style="color:#94a3b8">آخر نسخة احتياطية</small><b id="v546-last-backup" style="display:block;font-size:11px;margin-top:4px">—</b></div></div><p style="font-size:11px;color:#fcd34d">التغييرات المعلقة على هذا الجهاز: <b id="v546-pending-count">0</b></p><div style="display:grid;gap:8px;margin-top:10px"><button id="v546-sync-now" type="button" style="background:#047857;border-radius:10px;padding:11px;font-weight:1000">🔄 مزامنة التغييرات فقط</button><button id="v546-backup-now" type="button" style="background:#334155;border-radius:10px;padding:10px;font-weight:900">إنشاء نسخة إعدادات سحابية الآن</button><button id="v546-refresh-backups" type="button" style="background:#1e40af;border-radius:10px;padding:10px;font-weight:900">عرض النسخ السابقة</button><select id="v546-backup-list" style="background:#0b1322;color:#fff;border:1px solid #475569;border-radius:9px;padding:10px"><option value="">اختر نسخة لاستعادتها</option></select><button id="v546-restore-backup" type="button" style="background:#92400e;border-radius:10px;padding:10px;font-weight:900">استعادة النسخة المختارة</button><p id="v546-cloud-backup-status" aria-live="polite" style="font-size:11px;line-height:1.8;color:#e2e8f0"></p></div>`;const landing=$('v46-owner-landing');if(landing?.parentElement===root)landing.insertAdjacentElement('afterend',panel);else root.prepend(panel);}
- panel=$('v546-cloud-sync-center');if(!panel.dataset.bound){panel.dataset.bound='1';$('v546-sync-now').onclick=async()=>{if(!window.v45IsCloudOwner?.()){setStatus('افتح إدارة السحابة وسجّل دخول المالك أولاً.');return;}await window.v54SyncAllNow?.();renderMeta();};$('v546-backup-now').onclick=async()=>{try{lock(true);setStatus('جارٍ إنشاء نسخة احتياطية خاصة لبيانات الإدارة المشتركة…');const b=await createSnapshot('نسخة يدوية من لوحة المالك');setStatus('تم إنشاء نسخة احتياطية خاصة والتحقق من رفعها. الحجم '+Math.round(b.bytes/1024)+' كيلوبايت.');await refreshList();}catch(e){setStatus('تعذر إنشاء النسخة: '+e.message);}finally{lock(false);}};$('v546-refresh-backups').onclick=refreshList;$('v546-restore-backup').onclick=async()=>{const name=$('v546-backup-list')?.value;if(!name){setStatus('اختر نسخة من القائمة أولاً.');return;}try{lock(true);setStatus('جارٍ فحص النسخة وإنشاء نسخة أمان قبل الاستعادة…');const result=await restoreSnapshot(name);if(result)setStatus('تمت الاستعادة. الجداول: '+JSON.stringify(result.restored_tables||{}));}catch(e){setStatus('لم تكتمل الاستعادة: '+e.message);}finally{lock(false);}};}
+function renderPendingDetailsUI(details=pendingDetails()){
+ const host=$('v546-pending-details'),syncButton=$('v546-sync-now'),prepareButton=$('v546-prepare-sync'),countEl=$('v546-pending-count');
+ if(countEl)countEl.textContent=String(details.length);
+ if(host){
+  host.textContent='';
+  if(!details.length){const note=document.createElement('p');note.textContent='لا توجد تغييرات جديدة للمزامنة. لا حاجة لإعادة المزامنة الآن.';host.appendChild(note);}
+  else{
+   const summary=document.createElement('p');summary.textContent='العناصر التي تنتظر المزامنة ومعرّفاتها:';host.appendChild(summary);
+   details.slice(0,40).forEach(item=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;justify-content:space-between;align-items:flex-start;padding:5px 0;border-bottom:1px solid rgba(148,163,184,.18);font-size:11px';
+    const title=document.createElement('span');title.textContent=item.label+(item.detail?' — '+item.detail:'');
+    const id=document.createElement('b');id.dir='ltr';id.style.cssText='font-size:10px;color:#fcd34d;overflow-wrap:anywhere';id.textContent='ID: '+item.id;
+    row.appendChild(title);row.appendChild(id);host.appendChild(row);
+   });
+   if(details.length>40){const more=document.createElement('p');more.textContent='وتوجد '+(details.length-40)+' عناصر أخرى في قائمة الانتظار.';host.appendChild(more);}
+  }
+ }
+ const ready=details.length>0&&preparedSyncMatches(details);
+ if(syncButton){syncButton.disabled=!ready;syncButton.style.opacity=ready?'1':'.48';syncButton.title=ready?'نسخة الأمان جاهزة لهذه العناصر.':'احفظ التغييرات أولاً ثم ابدأ المزامنة.';}
+ if(prepareButton){prepareButton.disabled=!details.length;prepareButton.style.opacity=details.length?'1':'.48';}
+}
+let syncProgressState=null,syncProgressTimer=null;
+function timeLabel(ms){const seconds=Math.max(0,Math.ceil(Number(ms||0)/1000)),minutes=Math.floor(seconds/60),rest=seconds%60;return minutes?minutes+' د '+rest+' ث':rest+' ث';}
+function renderSyncProgress(){
+ const box=$('v546-sync-progress'),title=$('v546-progress-title'),count=$('v546-progress-count'),bar=$('v546-progress-bar'),eta=$('v546-progress-eta');
+ if(!box||!syncProgressState)return;
+ const state=syncProgressState,elapsed=Date.now()-state.startedAt,remaining=Math.max(0,state.estimatedMs-elapsed);
+ const percent=state.total>0?Math.min(100,Math.round(state.done/state.total*100)):0;
+ box.hidden=false;if(title)title.textContent=state.title;
+ if(count)count.textContent='تمت معالجة '+state.done+' من '+state.total+' عناصر — المتبقي '+Math.max(0,state.total-state.done);
+ if(bar)bar.style.width=percent+'%';
+ if(eta)eta.textContent='الوقت المتبقي تقديري: '+timeLabel(remaining)+' · '+(state.phase||'جارٍ العمل');
+}
+function beginSyncProgress(title,details,phase='backup'){
+ const stats=readLocalValue(SYNC_STATS_KEY,{})||{},avg=Math.max(350,Math.min(8000,Number(stats.avgMsPerItem)||1300));
+ const list=Array.isArray(details)?details:[];
+ syncProgressState={title,phase,total:list.length,done:0,startedAt:Date.now(),estimatedMs:Math.max(2500,list.length*avg+Math.max(1,pendingSharedTables().length)*1500),doneIds:new Set()};
+ if(syncProgressTimer)clearInterval(syncProgressTimer);
+ renderSyncProgress();syncProgressTimer=setInterval(renderSyncProgress,1000);
+}
+function markSyncItemDone(category,id){
+ if(!syncProgressState)return;
+ const matches=syncProgressState._details||[];
+ const found=matches.find(x=>x.category===category&&String(x.id)===String(id));
+ if(found&&!syncProgressState.doneIds.has(category+'|'+id)){syncProgressState.doneIds.add(category+'|'+id);syncProgressState.done=Math.min(syncProgressState.total,syncProgressState.done+1);renderSyncProgress();}
+}
+function finishSyncProgress(message,success){
+ if(!syncProgressState)return;
+ if(syncProgressTimer){clearInterval(syncProgressTimer);syncProgressTimer=null;}
+ if(success){syncProgressState.done=syncProgressState.total;syncProgressState.phase='اكتملت';}
+ else syncProgressState.phase='توقفت بأمان — لم تُحذف العناصر غير المرسلة';
+ if(message)syncProgressState.title=message;
+ renderSyncProgress();
+}
+window.v546SyncProgressItem=(category,id)=>markSyncItemDone(category,String(id));
+window.v546SyncProgressStage=(name)=>{
+ if(!syncProgressState)return;
+ const mappings={
+  'الفروع':['branch'],'أوقات المتميز الأصيل وحالة الفتح':['hours','settings'],
+  'أسماء العملاء':['customer'],'ملف المالك':['profile'],'طلبات العملاء المعلقة':['order'],
+  'محتوى الصفحات والإعدادات المشتركة':['content','settings']
+ };
+ const categories=mappings[String(name)]||[];
+ if(!categories.length)return;
+ const details=syncProgressState._details||[];
+ for(const item of details)if(categories.includes(item.category))markSyncItemDone(item.category,item.id);
+};
+async function renderMeta(){const last=JSON.parse(localStorage.getItem(LAST_LOCAL)||'null'),backup=JSON.parse(localStorage.getItem(LAST_BACKUP_LOCAL)||'null');const lastEl=$('v546-last-sync'),backupEl=$('v546-last-backup'),pendingEl=$('v546-pending-count');if(lastEl)lastEl.textContent=last?.time?prettyDate(last.time):'لم تتم المزامنة بعد';if(backupEl)backupEl.textContent=backup?.created_at?prettyDate(backup.created_at):'لم تُنشأ نسخة بعد';renderPendingDetailsUI(pendingDetails());if(window.v45IsCloudOwner?.()&&navigator.onLine){const [cloud,cloudBackup]=await Promise.all([fetchCloudMeta(),downloadSnapshot('meta/latest.json').catch(()=>null)]);if(cloud?.time&&lastEl)lastEl.textContent=prettyDate(cloud.time)+' — آخر مزامنة سحابية';if(cloudBackup?.created_at&&backupEl)backupEl.textContent=prettyDate(cloudBackup.created_at)+' — آخر نسخة سحابية';}}
+function installPanel(){const root=$('tab-owner-dashboard');if(!root)return;let panel=$('v546-cloud-sync-center');if(!panel){panel=document.createElement('section');panel.id='v546-cloud-sync-center';panel.dir='rtl';panel.style.cssText='margin:14px 0;padding:14px;border:1px solid rgba(212,175,55,.55);border-radius:16px;background:linear-gradient(135deg,#101a2a,#17263d);color:white';panel.innerHTML=`<h3 style="font-size:17px;font-weight:1000;color:#f5d76e">☁️ إدارة السحابة والمزامنة الذكية</h3><p style="font-size:12px;line-height:1.9;color:#cbd5e1;margin:7px 0">يفحص التطبيق التغييرات المحلية فقط. الطلبات الجديدة تصل تلقائياً عبر السحابة والتحديث الفوري. النسخ الاحتياطية تحفظ إعدادات الإدارة المشتركة فقط ولا تتضمن بيانات العملاء والطلبات والنقاط.</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0"><div style="background:#0b1322;padding:10px;border-radius:10px"><small style="color:#94a3b8">آخر مزامنة</small><b id="v546-last-sync" style="display:block;font-size:11px;margin-top:4px">—</b></div><div style="background:#0b1322;padding:10px;border-radius:10px"><small style="color:#94a3b8">آخر نسخة احتياطية</small><b id="v546-last-backup" style="display:block;font-size:11px;margin-top:4px">—</b></div></div><p style="font-size:11px;color:#fcd34d">التغييرات المعلقة على هذا الجهاز: <b id="v546-pending-count">0</b></p><div id="v546-pending-details" style="max-height:220px;overflow:auto;padding:8px 10px;background:#0b1322;border-radius:10px;font-size:11px;line-height:1.8;color:#e2e8f0"></div><div id="v546-sync-progress" hidden style="margin-top:10px;padding:10px;border:1px solid #64748b;border-radius:10px;background:#0b1322"><b id="v546-progress-title" style="font-size:12px;color:#fde68a">العملية</b><div id="v546-progress-count" style="font-size:11px;margin-top:5px">0 من 0</div><div style="height:8px;background:#334155;border-radius:10px;overflow:hidden;margin-top:8px"><div id="v546-progress-bar" style="height:100%;width:0%;background:#22c55e;transition:width .2s"></div></div><p id="v546-progress-eta" style="font-size:10px;color:#cbd5e1;margin-top:6px">الوقت المتبقي تقديري.</p></div><div style="display:grid;gap:8px;margin-top:10px"><button id="v546-prepare-sync" type="button" style="background:#1d4ed8;border-radius:10px;padding:11px;font-weight:1000">💾 حفظ التغييرات قبل المزامنة الكاملة</button><button id="v546-sync-now" type="button" disabled style="background:#047857;border-radius:10px;padding:11px;font-weight:1000;opacity:.48">☁️ بدء المزامنة الكاملة</button><button id="v546-backup-now" type="button" style="background:#334155;border-radius:10px;padding:10px;font-weight:900">إنشاء نسخة إعدادات سحابية الآن</button><button id="v546-refresh-backups" type="button" style="background:#1e40af;border-radius:10px;padding:10px;font-weight:900">عرض النسخ السابقة</button><select id="v546-backup-list" style="background:#0b1322;color:#fff;border:1px solid #475569;border-radius:9px;padding:10px"><option value="">اختر نسخة لاستعادتها</option></select><button id="v546-restore-backup" type="button" style="background:#92400e;border-radius:10px;padding:10px;font-weight:900">استعادة النسخة المختارة</button><p id="v546-cloud-backup-status" aria-live="polite" style="font-size:11px;line-height:1.8;color:#e2e8f0"></p></div>`;const landing=$('v46-owner-landing');if(landing?.parentElement===root)landing.insertAdjacentElement('afterend',panel);else root.prepend(panel);}
+ panel=$('v546-cloud-sync-center');if(!panel.dataset.bound){panel.dataset.bound='1';$('v546-prepare-sync').onclick=async()=>{
+ if(!window.v45IsCloudOwner?.()){setStatus('افتح دخول المالك السحابي أولاً. لم تُحذف أي تغييرات محلية.');return;}
+ if(!navigator.onLine){setStatus('لا يوجد اتصال بالإنترنت. التغييرات محفوظة محلياً؛ أعد المحاولة عند عودة الاتصال.');return;}
+ const details=pendingDetails();if(!details.length){localStorage.removeItem(PREPARED_SYNC_KEY);setStatus('لا توجد تغييرات جديدة للمزامنة. سبق حفظ كل العناصر الحالية أو لم يحدث تعديل.');renderPendingDetailsUI(details);return;}
+ const signature=pendingSignature(details),tables=pendingSharedTables(),includeContent=hasPendingContent()||readLocalValue('alaseel_v47_hours_pending',false)===true;
+ try{
+  lock(true);beginSyncProgress('حفظ نسخة الأمان قبل المزامنة',details,'حفظ نسخة الأمان');
+  const started=Date.now();let backup={skipped:true,reason:'لا توجد جداول إعدادات مشتركة ضمن التغييرات الحالية.'};
+  if(tables.length||includeContent)backup=await createSnapshot('نسخة أمان قبل المزامنة الكاملة',tables,includeContent);
+  localStorage.setItem(PREPARED_SYNC_KEY,JSON.stringify({version:1,createdAt:Date.now(),signature,count:details.length,details:details.map(x=>({category:x.category,id:x.id,label:x.label})),backupFile:backup?.file||null,backupSkipped:!!backup?.skipped}));
+  const elapsed=Date.now()-started;
+  const message=backup?.file?'تم حفظ نسخة الأمان والتحقق من قراءتها قبل المزامنة. عدد التغييرات: '+details.length+'. نسخة الرجوع: '+backup.file:'تم حفظ قائمة التغييرات ومعرّفاتها على الجهاز. لا توجد جداول مشتركة تحتاج نسخة سحابية قبل هذه المزامنة؛ بقيت التغييرات المحلية محفوظة.';
+  setStatus(message);finishSyncProgress('اكتمل الحفظ المسبق — بانتظار بدء المزامنة',true);renderPendingDetailsUI(pendingDetails());
+ }catch(error){finishSyncProgress('تعذر إكمال الحفظ المسبق: '+(error?.message||error),false);setStatus('تعذر حفظ نسخة الأمان: '+(error?.message||error)+'. لم تُحذف التغييرات المحلية.',true);}
+ finally{lock(false);renderMeta();}
+ };$('v546-sync-now').onclick=async()=>{
+  if(!window.v45IsCloudOwner?.()){setStatus('يلزم دخول المالك السحابي أولاً.');return;}
+  const details=pendingDetails();if(!details.length){localStorage.removeItem(PREPARED_SYNC_KEY);setStatus('لا توجد تغييرات جديدة للمزامنة. لا حاجة لإعادة المزامنة.');renderPendingDetailsUI(details);return;}
+  if(!preparedSyncMatches(details)){setStatus('التغييرات تغيرت منذ آخر حفظ أمان. اضغط «حفظ التغييرات قبل المزامنة الكاملة» أولاً.');renderPendingDetailsUI(details);return;}
+  await window.v54SyncAllNow?.();renderMeta();
+ };$('v546-backup-now').onclick=async()=>{try{lock(true);setStatus('جارٍ إنشاء نسخة احتياطية خاصة لبيانات الإدارة المشتركة…');const b=await createSnapshot('نسخة يدوية من لوحة المالك');setStatus('تم إنشاء نسخة احتياطية خاصة والتحقق من رفعها. الحجم '+Math.round(b.bytes/1024)+' كيلوبايت.');await refreshList();}catch(e){setStatus('تعذر إنشاء النسخة: '+e.message);}finally{lock(false);}};$('v546-refresh-backups').onclick=refreshList;$('v546-restore-backup').onclick=async()=>{const name=$('v546-backup-list')?.value;if(!name){setStatus('اختر نسخة من القائمة أولاً.');return;}try{lock(true);setStatus('جارٍ فحص النسخة وإنشاء نسخة أمان قبل الاستعادة…');const result=await restoreSnapshot(name);if(result)setStatus('تمت الاستعادة. الجداول: '+JSON.stringify(result.restored_tables||{}));}catch(e){setStatus('لم تكتمل الاستعادة: '+e.message);}finally{lock(false);}};}
  renderMeta();}
-function lock(b){['v546-sync-now','v546-backup-now','v546-refresh-backups','v546-restore-backup'].forEach(id=>{const x=$(id);if(x)x.disabled=!!b;});}
+function lock(b){['v546-prepare-sync','v546-sync-now','v546-backup-now','v546-refresh-backups','v546-restore-backup'].forEach(id=>{const x=$(id);if(x)x.disabled=!!b;});}
 function setStatus(s){const x=$('v546-cloud-backup-status');if(x)x.textContent=String(s||'');}
 async function refreshList(){try{if(!window.v45IsCloudOwner?.())throw new Error('يلزم دخول المالك السحابي.');const list=await listSnapshots();const sel=$('v546-backup-list');if(!sel)return;sel.innerHTML='<option value="">اختر نسخة لاستعادتها</option>'+list.map(x=>{const path='snapshots/'+x.name;return `<option value="${esc(path)}">${esc(prettyDate(x.created_at||x.updated_at||x.name))} — ${esc(x.name)}</option>`;}).join('');setStatus('تم العثور على '+list.length+' نسخة خاصة.');}catch(e){setStatus('تعذر تحميل النسخ السابقة: '+e.message);}}
 const originalSync=window.v54SyncAllNow;
 let syncFlight=null;
-if(typeof originalSync==='function'&&!originalSync.__v546Backed){const wrapped=async function(){if(syncFlight)return syncFlight;if(!window.v45IsCloudOwner?.()){setStatus('تسجيل دخول المالك السحابي مطلوب للمزامنة.');return false;}const count=pendingCount();syncFlight=(async()=>{
-  try{lock(true);let backup=null;if(count){const changedTables=pendingSharedTables();const changedContent=hasPendingContent()||JSON.parse(localStorage.getItem('alaseel_v47_hours_pending')||'false')===true;setStatus('الخطوة 1/3: نحفظ نسخة أمان للتغييرات المشتركة المتأثرة فقط…');backup=await createSnapshot('قبل مزامنة التغييرات المعلقة',changedTables,changedContent);}
-   window.__v546BackupPrepared=true;setStatus('الخطوة 2/3: نرسل التغييرات المتغيرة فقط…');const core=await originalSync.apply(this,arguments);if(core!==true)throw new Error('لم تؤكد كل طوابير المزامنة اكتمالها؛ بقيت التعديلات في الجهاز.');const hours=await window.v47FlushPendingHours?.();if(hours===false)throw new Error('لم تؤكد مزامنة ساعات التشغيل.');const remain=pendingCount();if(remain>0)throw new Error('بقي '+remain+' تغييراً معلقاً. لم نعلن اكتمال المزامنة.');const meta={time:iso(),changed:count,backup:backup?.file||null,device:'owner-device',version:window.ASEEL_RELEASE.webVersion};await updateCloudMeta(meta);setStatus('اكتملت المزامنة التفاضلية. عولجت '+count+' تغييرات معلقة فقط، ولم نعد رفع بقية السجلات دون داعٍ.'+(backup?.file?' نسخة الرجوع: محفوظة.':''));renderMeta();return true;
-  }catch(e){setStatus('لم تكتمل المزامنة: '+e.message+'. لم تُحذف التعديلات المعلقة.');return false;}finally{window.__v546BackupPrepared=false;lock(false);syncFlight=null;}
- })();return syncFlight;};wrapped.__v546Backed=true;window.v54SyncAllNow=wrapped;}
-function onReady(){installPanel();renderMeta();}
+if(typeof originalSync==='function'&&!originalSync.__v546Backed){const wrapped=async function(){
+ if(syncFlight)return syncFlight;if(!window.v45IsCloudOwner?.()){setStatus('تسجيل دخول المالك السحابي مطلوب للمزامنة.');return false;}
+ const details=pendingDetails(),count=details.length;if(!count){setStatus('لا توجد تغييرات جديدة للمزامنة. لا حاجة لإعادة المزامنة.');renderPendingDetailsUI(details);return true;}
+ syncFlight=(async()=>{const started=Date.now();let backup=null;
+  try{
+   lock(true);beginSyncProgress('المزامنة الكاملة',details,'إرسال التغييرات');const prepared=readPreparedSync();
+   if(prepared&&prepared.signature===pendingSignature(details)&&Date.now()-Number(prepared.createdAt||0)<24*60*60*1000){backup={file:prepared.backupFile||null,skipped:prepared.backupSkipped===true};setStatus('استُخدمت نسخة الأمان التي حفظتها قبل المزامنة. جارٍ إرسال '+count+' تغييرات…');}
+   else{const changedTables=pendingSharedTables(),changedContent=hasPendingContent()||readLocalValue('alaseel_v47_hours_pending',false)===true;setStatus('الخطوة 1/2: نحفظ نسخة أمان للتغييرات المشتركة المتأثرة فقط…');if(changedTables.length||changedContent)backup=await createSnapshot('نسخة أمان تلقائية قبل المزامنة الكاملة',changedTables,changedContent);else backup={skipped:true};}
+   window.__v546BackupPrepared=true;setStatus('الخطوة 2/2: إرسال التغييرات المعلقة والتحقق منها…');const core=await originalSync.apply(this,arguments);
+   if(core!==true)throw new Error('لم تؤكد كل طوابير المزامنة اكتمالها؛ بقيت التعديلات في الجهاز.');
+   const hours=await window.v47FlushPendingHours?.();if(hours===false)throw new Error('لم تؤكد مزامنة ساعات التشغيل.');
+   const remainDetails=pendingDetails(),remain=remainDetails.length;if(remain>0)throw new Error('بقي '+remain+' تغييراً معلقاً. المعرفات: '+remainDetails.slice(0,12).map(x=>x.id).join('، ')+'. لم نعلن اكتمال المزامنة.');
+   const meta={time:iso(),changed:count,backup:backup?.file||null,device:'owner-device',version:window.ASEEL_RELEASE.webVersion};
+   await updateCloudMeta(meta);localStorage.removeItem(PREPARED_SYNC_KEY);
+   const duration=Date.now()-started,oldStats=readLocalValue(SYNC_STATS_KEY,{})||{},prior=Number(oldStats.avgMsPerItem)||1300;
+   localStorage.setItem(SYNC_STATS_KEY,JSON.stringify({avgMsPerItem:Math.max(350,Math.min(8000,Math.round(prior*.6+(duration/Math.max(1,count))*.4))),lastDurationMs:duration,lastItemCount:count}));
+   finishSyncProgress('اكتملت المزامنة الكاملة بنجاح',true);
+   setStatus('اكتملت المزامنة. تمت معالجة '+count+' تغييرات، ولم تبق عناصر معلقة.'+(backup?.file?' نسخة الرجوع محفوظة قبل المزامنة.':''));
+   renderMeta();return true;
+  }catch(e){const remainDetails=pendingDetails();finishSyncProgress('توقفت المزامنة بأمان',false);setStatus('لم تكتمل المزامنة: '+e.message+'. المتبقي '+remainDetails.length+' عناصر. لم تُحذف التغييرات المحلية.');return false;}
+  finally{window.__v546BackupPrepared=false;lock(false);syncFlight=null;renderPendingDetailsUI(pendingDetails());}
+ })();return syncFlight;
+};wrapped.__v546Backed=true;window.v54SyncAllNow=wrapped;}
+function onReady(){installPanel();renderMeta();renderPendingDetailsUI(pendingDetails());}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',onReady,{once:true});else onReady();
 window.addEventListener('load',onReady);document.addEventListener('v46-owner-ready',()=>setTimeout(onReady,100));
 window.addEventListener('v45-owner-logout',()=>{const el=$('v546-cloud-sync-center');if(el)el.querySelectorAll('button').forEach(b=>b.disabled=true);});
@@ -11763,7 +11935,7 @@ window.v546BackupBeforeOfflineFlush=async()=>{
  await createSnapshot('نسخة قبل المزامنة التلقائية للتغييرات المتأثرة فقط',changedTables,changedContent);
  return true;
 };
-window.v546CreateOwnerSnapshot=createSnapshot;window.v546RestoreOwnerSnapshot=restoreSnapshot;window.v546RefreshSnapshotList=refreshList;
+window.v546CreateOwnerSnapshot=createSnapshot;window.v546RestoreOwnerSnapshot=restoreSnapshot;window.v546RefreshSnapshotList=refreshList;window.v546GetPendingDetails=pendingDetails;window.v546PrepareSync=async()=>{const details=pendingDetails();if(!details.length)return {noChanges:true,count:0};return {noChanges:false,count:details.length,signature:pendingSignature(details),details};};
 })();
 </script>
 
