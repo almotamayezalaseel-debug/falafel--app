@@ -65,6 +65,12 @@ const hoursStart = sourceHtml.indexOf('/* V47: editable Asia/Aden store schedule
 const hoursEnd = sourceHtml.indexOf('</script>', hoursStart);
 if (hoursStart < 0 || hoursEnd < 0) fail('Shared store-hours controller is missing.');
 const hoursRuntime = sourceHtml.slice(hoursStart, hoursEnd);
+if (/KEYS\.(?:sync|trial|override|ownerOverride|prelaunchReleased)/.test(hoursRuntime)) {
+  fail('Store-hours Data API calls must use only the three existing app_settings keys permitted by RLS.');
+}
+if (!hoursRuntime.includes("const KEYS={config:'restaurant_hours_config',mode:'restaurant_hours_mode',status:'restaurant_status'};")) {
+  fail('Store-hours cloud keys do not match the existing RLS allow-list.');
+}
 for (const required of [
   "storeStatus=String(read(LS.status,'auto')||'auto')",
   "trialMode=false",
