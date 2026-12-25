@@ -121,8 +121,8 @@ if (!orderPolish.includes('v55FreeMarkupKey') ||
 if (!sourceHtml.includes("const ASEEL_RELEASE_VERSION = '55.16.0';")) {
   fail('Android source version marker is not 55.16.0.');
 }
-if (!html.includes('name="aseel-android-js-target" content="chrome69"')) {
-  fail('Android web bundle was not transpiled to the Chrome 69 JavaScript baseline.');
+if (!html.includes('name="aseel-android-js-target" content="chrome69"') || !html.includes('id="aseel-chrome69-polyfills"')) {
+  fail('Android web bundle is missing Chrome 69 transpilation or the required API polyfills.');
 }
 if (!html.includes('APP_STARTUP_GATE_V55_11.js?v=55.16.0') ||
     !html.includes('APP_ANDROID_LAYOUT_RUNTIME.js?v=55.16.0') ||

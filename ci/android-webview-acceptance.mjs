@@ -555,9 +555,35 @@ async function waitForAndroidLocalStartup(timeoutMs=45000){
  while(Date.now()<end){
   try{
    if(!page||page.isClosed())await connectToCurrentWebView();
-   last=await page.evaluate(()=>({readyState:document.readyState,nativeAndroid:!!(window.Capacitor&&window.Capacitor.isNativePlatform?.()&&window.Capacitor.getPlatform?.()==='android'),appItemsReady:Array.isArray(window.appItems)&&window.appItems.length>0,itemCount:Array.isArray(window.appItems)?window.appItems.length:0,supabaseSdkReady:!!(window.supabase&&window.supabase.createClient),supabaseClientReady:!!window.supabaseClientV45,localBoot:window.__ASEEL_LOCAL_BOOT_READY__||null,startupGateReady:!!window.AseelStartupGate,policyControlsReady:!!document.getElementById('policy-consent-check-v21')&&!!document.getElementById('policy-accept-v21'),policyVisible:!!document.getElementById('privacy-policy-modal')&&getComputedStyle(document.getElementById('privacy-policy-modal')).display!=='none',startupOverlayVisible:!!document.getElementById('aseel-local-startup-overlay')}));
+   last=await page.evaluate(()=>{
+      const compatibility={
+        globalThis:typeof globalThis!=='undefined'&&globalThis===window,
+        fromEntries:typeof Object.fromEntries==='function',
+        allSettled:typeof Promise.allSettled==='function',
+        arrayFlat:typeof Array.prototype.flat==='function',
+        matchAll:typeof String.prototype.matchAll==='function',
+        abortSignalTimeout:!!(window.AbortSignal&&typeof window.AbortSignal.timeout==='function')
+      };
+      const androidJsTarget=(document.querySelector('meta[name="aseel-android-js-target"]')||{}).content||'';
+      return {
+        readyState:document.readyState,
+        nativeAndroid:!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android'),
+        appItemsReady:Array.isArray(window.appItems)&&window.appItems.length>0,
+        itemCount:Array.isArray(window.appItems)?window.appItems.length:0,
+        supabaseSdkReady:!!(window.supabase&&window.supabase.createClient),
+        supabaseClientReady:!!window.supabaseClientV45,
+        localBoot:window.__ASEEL_LOCAL_BOOT_READY__||null,
+        startupGateReady:!!window.AseelStartupGate,
+        policyControlsReady:!!document.getElementById('policy-consent-check-v21')&&!!document.getElementById('policy-accept-v21'),
+        policyVisible:!!document.getElementById('privacy-policy-modal')&&getComputedStyle(document.getElementById('privacy-policy-modal')).display!=='none',
+        startupOverlayVisible:!!document.getElementById('aseel-local-startup-overlay'),
+        androidJsTarget:androidJsTarget,
+        compatibility:compatibility,
+        chrome69CompatibilityReady:androidJsTarget==='chrome69'&&Object.keys(compatibility).every(function(key){return compatibility[key]===true;})
+      };
+    });
    report.bootDiagnostics=last;
-   if(last.readyState==='complete'&&last.appItemsReady&&last.startupGateReady&&last.policyControlsReady&&last.localBoot?.completed)return last;
+   if(last.readyState==='complete'&&last.appItemsReady&&last.startupGateReady&&last.policyControlsReady&&last.localBoot?.completed&&last.chrome69CompatibilityReady)return last;
   }catch(error){report.bootLastError=String(error);if(!page||page.isClosed()||/execution context|target closed|websocket|socket/i.test(String(error))){await new Promise(resolve=>setTimeout(resolve,350));try{await connectToCurrentWebView();}catch(reconnectError){report.bootReconnectError=String(reconnectError);}}}
   await new Promise(resolve=>setTimeout(resolve,250));
  }
@@ -618,8 +644,9 @@ try {
   const boot=await waitForAndroidLocalStartup(45000);report.androidDevice.startupDiagnostics=boot;
   record('Android WebView boots with cached local menu and privacy gate while offline',boot.nativeAndroid&&boot.itemCount>=10&&boot.localBoot?.localReady===true&&boot.policyVisible,JSON.stringify(boot));
   record('Bundled Supabase SDK and client initialize locally without a CDN',boot.supabaseSdkReady&&boot.supabaseClientReady,JSON.stringify({sdk:boot.supabaseSdkReady,client:boot.supabaseClientReady}));
+  record('Android 8 Chrome 69 JavaScript APIs are available',boot.chrome69CompatibilityReady,JSON.stringify({target:boot.androidJsTarget,compatibility:boot.compatibility}));
   record('Local startup splash is bounded and independent from cloud',boot.localBoot?.completed===true&&Number(boot.localBoot.elapsedMs)<=2500&&!boot.startupOverlayVisible,JSON.stringify(boot.localBoot));
-  if(!boot.nativeAndroid||boot.itemCount<10||!boot.localBoot?.localReady||!boot.policyControlsReady||!boot.supabaseClientReady)throw new Error('Android local startup prerequisites failed: '+JSON.stringify(boot));
+  if(!boot.nativeAndroid||boot.itemCount<10||!boot.localBoot?.localReady||!boot.policyControlsReady||!boot.supabaseClientReady||!boot.chrome69CompatibilityReady)throw new Error('Android local startup prerequisites failed: '+JSON.stringify(boot));
   await screenshot(page,'01-first-screen.png');
   const browserNetworkState = await page.evaluate(async () => {
     const hint = { online: navigator.onLine, type: navigator.connection && navigator.connection.type || null,
