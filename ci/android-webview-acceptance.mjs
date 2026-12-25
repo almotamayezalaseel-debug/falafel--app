@@ -176,13 +176,13 @@ class AndroidWebViewLocator {
   first() { return new AndroidWebViewLocator(this.page, this.selector, true); }
   async count() {
     return this.page.evaluate(({selector,firstOnly}) => {
-      const count = document.querySelectorAll(selector).length;
+      const count = window.document.querySelectorAll(selector).length;
       return firstOnly ? Math.min(count, 1) : count;
     }, {selector:this.selector, firstOnly:this.firstOnly});
   }
   async boundingBox() {
     return this.page.evaluate(({selector,firstOnly}) => {
-      const nodes = document.querySelectorAll(selector);
+      const nodes = window.document.querySelectorAll(selector);
       const node = nodes[firstOnly ? 0 : 0];
       if (!node) return null;
       const rect = node.getBoundingClientRect();
@@ -191,7 +191,7 @@ class AndroidWebViewLocator {
   }
   async fill(value) {
     return this.page.evaluate(({selector,value,firstOnly}) => {
-      const nodes = document.querySelectorAll(selector);
+      const nodes = window.document.querySelectorAll(selector);
       const node = nodes[firstOnly ? 0 : 0];
       if (!node) throw new Error('Missing control: '+selector);
       node.focus();
@@ -203,7 +203,7 @@ class AndroidWebViewLocator {
   }
   async innerText() {
     return this.page.evaluate(({selector,firstOnly}) => {
-      const nodes = document.querySelectorAll(selector);
+      const nodes = window.document.querySelectorAll(selector);
       return nodes[firstOnly ? 0 : 0]?.innerText || '';
     }, {selector:this.selector, firstOnly:this.firstOnly});
   }
@@ -370,7 +370,7 @@ async function discoverWebViewBounds(){
   try{wmSize=adb(['shell','wm','size'],{timeout:10000});}catch(error){debug.wmSizeError=String(error);}
   try{wmDensity=adb(['shell','wm','density'],{timeout:10000});}catch(error){debug.wmDensityError=String(error);}
   const viewport=await page.evaluate(()=>({
-    width:innerWidth,height:innerHeight,dpr:devicePixelRatio,
+    width:window.innerWidth,height:window.innerHeight,dpr:devicePixelRatio,
     screenWidth:screen.width,screenHeight:screen.height,screenX,screenY,
     visualViewport:window.visualViewport?{
       width:visualViewport.width,height:visualViewport.height,
@@ -417,7 +417,7 @@ async function touchCoordinates(cssX, cssY) {
   // edge-to-edge insets, and navigation; a cached mapping is never reused.
   const viewport = await discoverWebViewBounds();
   const live = await page.evaluate(() => ({
-    width:innerWidth,height:innerHeight,
+    width:window.innerWidth,height:window.innerHeight,
     visual:window.visualViewport?{
       width:visualViewport.width,height:visualViewport.height,
       offsetLeft:visualViewport.offsetLeft,offsetTop:visualViewport.offsetTop,
@@ -453,13 +453,13 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
     if (remaining>8) throw new Error('Cannot establish page-top precondition before fixed navigation tap '+label+': scrollTop='+remaining);
   }
   await page.evaluate(({selector}) => {
-    const element = document.querySelector(selector);
+    const element = window.document.querySelector(selector);
     if (!element) return;
     // Reveal the target through every genuinely scrollable ancestor first.
     // WebView 69 may not consistently choose the nested drawer as the
     // scrollIntoView container when the page itself has also been scrolled.
     let parent = element.parentElement;
-    while (parent && parent !== document.body && parent !== document.documentElement) {
+    while (parent && parent !== window.document.body && parent !== window.document.documentElement) {
       const style = getComputedStyle(parent);
       const canScroll = /(auto|scroll|overlay)/.test(style.overflowY) &&
         parent.scrollHeight > parent.clientHeight + 2;
@@ -477,49 +477,49 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   const box = await locator.boundingBox();
   if (!box || box.width <= 0 || box.height <= 0) {
     const geometry = await page.evaluate(selector => {
-      const el=document.querySelector(selector),r=el?.getBoundingClientRect(),cs=el?getComputedStyle(el):null;
+      const el=window.document.querySelector(selector),r=el?.getBoundingClientRect(),cs=el?getComputedStyle(el):null;
       return {exists:!!el,rect:r?{x:r.x,y:r.y,width:r.width,height:r.height,top:r.top,right:r.right,bottom:r.bottom,left:r.left}:null,
         className:String(el?.className||''),hidden:el?.hidden??null,display:cs?.display||null,visibility:cs?.visibility||null,
         position:cs?.position||null,zIndex:cs?.zIndex||null,pointerEvents:cs?.pointerEvents||null,
         scroll:{document:window.document.scrollingElement?.scrollTop||0,body:window.document.body?.scrollTop||0,html:window.document.documentElement?.scrollTop||0},
-        sidebarOpen:document.getElementById('sidebar')?.classList.contains('open')||false,
-        backdropOpen:document.getElementById('sidebar-backdrop')?.classList.contains('open')||false};
+        sidebarOpen:window.document.getElementById('sidebar')?.classList.contains('open')||false,
+        backdropOpen:window.document.getElementById('sidebar-backdrop')?.classList.contains('open')||false};
     },selector);
     throw new Error('Control has no visible touch bounds: '+selector+'; diagnostics='+JSON.stringify(geometry));
   }
   const cssX = box.x + box.width * (position.x ?? 0.5);
   const cssY = box.y + box.height * (position.y ?? 0.5);
   const snapshot = () => page.evaluate(() => {
-    const chat=document.getElementById('tab-chat');
+    const chat=window.document.getElementById('tab-chat');
     return {
       activeTabs:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(el=>el.id),
       navActive:[...document.querySelectorAll('.nav-item.active')].map(el=>el.id),
       chatOpen:!!chat?.classList.contains('extra20-chat-open'),
       chatDisplay:chat?getComputedStyle(chat).display:'missing',
-      bodyChatMode:document.body.classList.contains('extra20-chat-mode'),
-      activeElement:document.activeElement?.id||document.activeElement?.tagName||''
+      bodyChatMode:window.document.body.classList.contains('extra20-chat-mode'),
+      activeElement:window.document.activeElement?.id||window.document.activeElement?.tagName||''
     };
   });
   const before=await snapshot();
   const targetGeometryBefore=await page.evaluate(({x,y,selector})=>{
-    const target=document.querySelector(selector),rect=target?.getBoundingClientRect(),element=document.elementFromPoint(x,y);
+    const target=window.document.querySelector(selector),rect=target?.getBoundingClientRect(),element=window.document.elementFromPoint(x,y);
     const r=rect?{x:rect.x,y:rect.y,width:rect.width,height:rect.height,top:rect.top,right:rect.right,bottom:rect.bottom,left:rect.left}:null;
-    return {rect:r,center:{x,y},viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio,
+    return {rect:r,center:{x,y},viewport:{width:window.innerWidth,height:window.innerHeight,dpr:devicePixelRatio,
       screen:{width:screen.width,height:screen.height},visual:window.visualViewport?{
         width:visualViewport.width,height:visualViewport.height,offsetTop:visualViewport.offsetTop,
         offsetLeft:visualViewport.offsetLeft,scale:visualViewport.scale}:null},
-      hitStack:document.elementsFromPoint(x,y).slice(0,6).map(el=>({tag:el.tagName,id:el.id,cls:String(el.className||'').slice(0,120)})),
+      hitStack:window.document.elementsFromPoint(x,y).slice(0,6).map(el=>({tag:el.tagName,id:el.id,cls:String(el.className||'').slice(0,120)})),
       hit:element?.id||element?.getAttribute('aria-label')||element?.tagName||'none'};
   },{x:cssX,y:cssY,selector});
   const sidebarDebug = selector.includes('sidebar-backdrop') ? await page.evaluate(() => {
-    const el=document.querySelector('.sidebar-backdrop'),r=el?.getBoundingClientRect(),open=document.getElementById('sidebar')?.classList.contains('open')===true;
-    const point=r?{x:r.left+r.width/2,y:r.top+r.height/2}:null,hit=point?document.elementFromPoint(point.x,point.y):null;
+    const el=window.document.querySelector('.sidebar-backdrop'),r=el?.getBoundingClientRect(),open=window.document.getElementById('sidebar')?.classList.contains('open')===true;
+    const point=r?{x:r.left+r.width/2,y:r.top+r.height/2}:null,hit=point?window.document.elementFromPoint(point.x,point.y):null;
     return {open,backdropExists:!!el,rect:r?{x:r.x,y:r.y,width:r.width,height:r.height,top:r.top,right:r.right,bottom:r.bottom,left:r.left}:null,
       display:el?getComputedStyle(el).display:'missing',visibility:el?getComputedStyle(el).visibility:'missing',zIndex:el?getComputedStyle(el).zIndex:'missing',
       centerHit:hit?{tag:hit.tagName,id:hit.id,className:String(hit.className||'')}:null};
   }) : null;
   const hit = await page.evaluate(({x,y,selector}) => {
-    const target=document.querySelector(selector), element=document.elementFromPoint(x,y);
+    const target=window.document.querySelector(selector), element=window.document.elementFromPoint(x,y);
     return {
       target:target?.id||target?.getAttribute('aria-label')||target?.tagName||'missing',
       hit:element?.id||element?.getAttribute('aria-label')||element?.tagName||'none',
@@ -533,9 +533,9 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   const after=await snapshot();
   const nativeWebViewAfter=await captureNativeWebViewBounds();
   const targetGeometryAfter=await page.evaluate(({x,y,selector})=>{
-    const target=document.querySelector(selector),rect=target?.getBoundingClientRect(),element=document.elementFromPoint(x,y);
+    const target=window.document.querySelector(selector),rect=target?.getBoundingClientRect(),element=window.document.elementFromPoint(x,y);
     return {rect:rect?{x:rect.x,y:rect.y,width:rect.width,height:rect.height,top:rect.top,right:rect.right,bottom:rect.bottom,left:rect.left}:null,
-      viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio,visual:window.visualViewport?{
+      viewport:{width:window.innerWidth,height:window.innerHeight,dpr:devicePixelRatio,visual:window.visualViewport?{
         width:visualViewport.width,height:visualViewport.height,offsetTop:visualViewport.offsetTop,
         offsetLeft:visualViewport.offsetLeft,scale:visualViewport.scale}:null},
       hit:element?.id||element?.getAttribute('aria-label')||element?.tagName||'none'};
@@ -557,13 +557,13 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   if (expected?.assistant && !(after.chatOpen && after.bodyChatMode)) {
     throw new Error('Physical tap did not open the assistant: '+JSON.stringify({before,after,hit,point}));
   }
-  if (expected?.sidebar && !(await page.evaluate(()=>document.getElementById('sidebar')?.classList.contains('open')===true))) {
+  if (expected?.sidebar && !(await page.evaluate(()=>window.document.getElementById('sidebar')?.classList.contains('open')===true))) {
     throw new Error('Physical tap did not open the sidebar drawer.');
   }
-  if (expected?.sidebarClosed && (await page.evaluate(()=>document.getElementById('sidebar')?.classList.contains('open')===true))) {
+  if (expected?.sidebarClosed && (await page.evaluate(()=>window.document.getElementById('sidebar')?.classList.contains('open')===true))) {
     throw new Error('Physical tap did not close the sidebar drawer.');
   }
-  if (expected?.settings && !(await page.evaluate(()=>document.getElementById('v555-settings-overlay')?.classList.contains('open')===true))) {
+  if (expected?.settings && !(await page.evaluate(()=>window.document.getElementById('v555-settings-overlay')?.classList.contains('open')===true))) {
     throw new Error('Physical tap did not open settings.');
   }
   const record={label,selector,cssX,cssY,androidX:point.x,androidY:point.y,hit,before,after,expected,webViewBounds,
@@ -578,21 +578,21 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
 }
 async function tapWithTopOffsetFallback(selector,label,expected){
   await page.evaluate(({selector})=>{
-    const target=document.querySelector(selector),label=target&&target.closest('label');
+    const target=window.document.querySelector(selector),label=target&&target.closest('label');
     (label||target)?.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'});
   },{selector});
   await page.waitForTimeout(180);
   const geometry=await page.evaluate(({selector})=>{
-    const target=document.querySelector(selector);if(!target)return null;
+    const target=window.document.querySelector(selector);if(!target)return null;
     const label=target.closest('label'),rect=target.getBoundingClientRect(),labelRect=label?.getBoundingClientRect();
     return {x:rect.x,y:rect.y,width:rect.width,height:rect.height,
       labelX:labelRect?.x??null,labelY:labelRect?.y??null,labelWidth:labelRect?.width??null,labelHeight:labelRect?.height??null,
-      direction:label?getComputedStyle(label).direction:'ltr',disabled:!!target.disabled,viewportHeight:innerHeight};
+      direction:label?getComputedStyle(label).direction:'ltr',disabled:!!target.disabled,viewportHeight:window.innerHeight};
   },{selector});
   if(!geometry||geometry.width<=0||geometry.height<=0)throw new Error('No visible touch geometry for '+selector);
   if(geometry.disabled)throw new Error('Consent checkbox is still disabled: '+selector);
   if(!webViewBounds)await discoverWebViewBounds();
-  const viewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
+  const viewport=await page.evaluate(()=>({width:window.innerWidth,height:window.innerHeight}));
   const inputPoint={x:geometry.x+geometry.width/2,y:geometry.y+geometry.height/2};
   const labelPoint=geometry.labelWidth?{
     x:geometry.direction==='rtl'?geometry.labelX+geometry.labelWidth-12:geometry.labelX+12,
@@ -604,13 +604,13 @@ async function tapWithTopOffsetFallback(selector,label,expected){
     adb(['shell','input','tap',String(point.x),String(point.y)]);
     await page.waitForTimeout(450);
     const state=await page.evaluate(({expected,cssX,cssY})=>{
-      const checkbox=document.getElementById('policy-consent-check-v21'),modal=document.getElementById('privacy-policy-modal');
-      const modalHidden=!modal||getComputedStyle(modal).display==='none',hit=document.elementFromPoint(cssX,cssY);
+      const checkbox=window.document.getElementById('policy-consent-check-v21'),modal=window.document.getElementById('privacy-policy-modal');
+      const modalHidden=!modal||getComputedStyle(modal).display==='none',hit=window.document.elementFromPoint(cssX,cssY);
       return {checkboxChecked:checkbox?.checked===true,checkboxDisabled:checkbox?.disabled===true,
-        continueDisabled:document.getElementById('policy-accept-v21')?.disabled===true,
-        modalHidden,homeActive:document.getElementById('tab-home')?.classList.contains('active')===true,
+        continueDisabled:window.document.getElementById('policy-accept-v21')?.disabled===true,
+        modalHidden,homeActive:window.document.getElementById('tab-home')?.classList.contains('active')===true,
         hit:hit?.id||hit?.tagName||'none',
-        reached:expected==='checked'?(checkbox?.checked===true):(modalHidden&&document.getElementById('tab-home')?.classList.contains('active')===true)};
+        reached:expected==='checked'?(checkbox?.checked===true):(modalHidden&&window.document.getElementById('tab-home')?.classList.contains('active')===true)};
     },{expected,cssX:css.x,cssY:css.y});
     attempts.push({method:'adb-input-tap',css,point,state,webViewBounds});
     report.lastTap={label,selector,geometry,attempts:attempts.slice(),webViewBounds};
@@ -621,12 +621,12 @@ async function tapWithTopOffsetFallback(selector,label,expected){
     await page.connection.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await page.waitForTimeout(300);
     const touchState=await page.evaluate(({expected})=>{
-      const checkbox=document.getElementById('policy-consent-check-v21'),modal=document.getElementById('privacy-policy-modal');
+      const checkbox=window.document.getElementById('policy-consent-check-v21'),modal=window.document.getElementById('privacy-policy-modal');
       const modalHidden=!modal||getComputedStyle(modal).display==='none';
       return {checkboxChecked:checkbox?.checked===true,checkboxDisabled:checkbox?.disabled===true,
-        continueDisabled:document.getElementById('policy-accept-v21')?.disabled===true,modalHidden,
-        homeActive:document.getElementById('tab-home')?.classList.contains('active')===true,
-        reached:expected==='checked'?(checkbox?.checked===true):(modalHidden&&document.getElementById('tab-home')?.classList.contains('active')===true)};
+        continueDisabled:window.document.getElementById('policy-accept-v21')?.disabled===true,modalHidden,
+        homeActive:window.document.getElementById('tab-home')?.classList.contains('active')===true,
+        reached:expected==='checked'?(checkbox?.checked===true):(modalHidden&&window.document.getElementById('tab-home')?.classList.contains('active')===true)};
     },{expected});
     attempts.push({method:'android-webview-cdp-touch',css,state:touchState});
     report.lastTap={label,selector,geometry,attempts:attempts.slice(),webViewBounds};
@@ -652,7 +652,7 @@ async function scrollContainerToEndByTouch(selector,label) {
   let previous=-1,unchanged=0;
   for(let i=0;i<24;i++){
     const state=await page.evaluate(selector=>{
-      const el=document.querySelector(selector);
+      const el=window.document.querySelector(selector);
       return el?{top:el.scrollTop,client:el.clientHeight,height:el.scrollHeight}:null;
     },selector);
     if(!state)throw new Error('Scroll container disappeared: '+selector);
@@ -663,19 +663,19 @@ async function scrollContainerToEndByTouch(selector,label) {
     await swipeWithin(selector,label+' '+(i+1),'up');
   }
   const finalState=await page.evaluate(selector=>{
-    const el=document.querySelector(selector);
+    const el=window.document.querySelector(selector);
     return el?{top:el.scrollTop,client:el.clientHeight,height:el.scrollHeight}:null;
   },selector);
   if(!finalState||finalState.top+finalState.client<finalState.height-8)throw new Error('Policy text did not reach its end by physical swipes: '+JSON.stringify(finalState));
   return {swipes:24,scrollTop:finalState.top,scrollHeight:finalState.height};
 }
 async function tapTabFromDifferentState(tab,label){
-  const alreadyActive=await page.evaluate(name=>document.getElementById('tab-'+name)?.classList.contains('active')===true,tab);
+  const alreadyActive=await page.evaluate(name=>window.document.getElementById('tab-'+name)?.classList.contains('active')===true,tab);
   if(alreadyActive){const other=tab==='menu'?'home':'menu';await tap('#bnav-'+other,'establish different starting tab before '+label);await waitTab(other);}
   await tap('#bnav-'+tab,label);
 }
 async function swipeViewport(direction,label){
-  const viewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
+  const viewport=await page.evaluate(()=>({width:window.innerWidth,height:window.innerHeight}));
   const x=Math.round(viewport.width*.5),startY=Math.round(viewport.height*(direction==='up'?.82:.22)),endY=Math.round(viewport.height*(direction==='up'?.22:.82));
   const start=await touchCoordinates(x,startY),end=await touchCoordinates(x,endY);
   report.lastSwipe={label,direction,cssStart:{x,y:startY},cssEnd:{x,y:endY},physicalStart:start,physicalEnd:end,webViewBounds};
@@ -684,16 +684,16 @@ async function swipeViewport(direction,label){
 }
 async function waitTab(id) {
   try {
-    await page.waitForFunction(tab => document.getElementById('tab-' + tab)?.classList.contains('active') === true,
+    await page.waitForFunction(tab => window.document.getElementById('tab-' + tab)?.classList.contains('active') === true,
       id, { timeout: 7000 });
   } catch (_) {
     const state=await page.evaluate(() => ({
       activeTabs:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(el=>el.id),
       navActive:[...document.querySelectorAll('.nav-item.active')].map(el=>el.id),
-      chatOpen:document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,
-      chatDisplay:document.getElementById('tab-chat')?getComputedStyle(document.getElementById('tab-chat')).display:'missing',
-      bodyChatMode:document.body.classList.contains('extra20-chat-mode'),
-      focus:document.activeElement?.id||document.activeElement?.tagName||'',
+      chatOpen:window.document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,
+      chatDisplay:window.document.getElementById('tab-chat')?getComputedStyle(window.document.getElementById('tab-chat')).display:'missing',
+      bodyChatMode:window.document.body.classList.contains('extra20-chat-mode'),
+      focus:window.document.activeElement?.id||window.document.activeElement?.tagName||'',
       router:window.AseelAndroidSafeInteractions?.getState?.()||null
     }));
     throw new Error('Timed out waiting for tab '+id+': '+JSON.stringify(state));
@@ -725,9 +725,9 @@ async function waitForAndroidLocalStartup(timeoutMs=45000){
         matchAll:typeof String.prototype.matchAll==='function',
         abortSignalTimeout:!!(window.AbortSignal&&typeof window.AbortSignal.timeout==='function')
       };
-      const androidJsTarget=(document.querySelector('meta[name="aseel-android-js-target"]')||{}).content||'';
+      const androidJsTarget=(window.document.querySelector('meta[name="aseel-android-js-target"]')||{}).content||'';
       return {
-        readyState:document.readyState,
+        readyState:window.document.readyState,
         nativeAndroid:!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='android'),
         appItemsReady:Array.isArray(window.appItems)&&window.appItems.length>0,
         itemCount:Array.isArray(window.appItems)?window.appItems.length:0,
@@ -735,9 +735,9 @@ async function waitForAndroidLocalStartup(timeoutMs=45000){
         supabaseClientReady:!!window.supabaseClientV45,
         localBoot:window.__ASEEL_LOCAL_BOOT_READY__||null,
         startupGateReady:!!window.AseelStartupGate,
-        policyControlsReady:!!document.getElementById('policy-consent-check-v21')&&!!document.getElementById('policy-accept-v21'),
-        policyVisible:!!document.getElementById('privacy-policy-modal')&&getComputedStyle(document.getElementById('privacy-policy-modal')).display!=='none',
-        startupOverlayVisible:!!document.getElementById('aseel-local-startup-overlay'),
+        policyControlsReady:!!window.document.getElementById('policy-consent-check-v21')&&!!window.document.getElementById('policy-accept-v21'),
+        policyVisible:!!window.document.getElementById('privacy-policy-modal')&&getComputedStyle(window.document.getElementById('privacy-policy-modal')).display!=='none',
+        startupOverlayVisible:!!window.document.getElementById('aseel-local-startup-overlay'),
         androidJsTarget:androidJsTarget,
         compatibility:compatibility,
         chrome69CompatibilityReady:androidJsTarget==='chrome69'&&Object.keys(compatibility).every(function(key){return compatibility[key]===true;})
@@ -868,7 +868,7 @@ try {
           mode:JSON.parse(localStorage.getItem('alaseel_v47_hours_mode')||'null'),
           status:JSON.parse(localStorage.getItem('alaseel_restaurant_open_status_v40')||'null'),
           available:window.v47IsServiceAvailable?.()===true,
-          banner:document.getElementById('v40-restaurant-status')?.textContent||''
+          banner:window.document.getElementById('v40-restaurant-status')?.textContent||''
         };
       }finally{
         window.fetch=oldFetch;
@@ -955,7 +955,7 @@ try {
         const readStored=key=>{const raw=localStorage.getItem(key);if(raw===null)return null;try{return JSON.parse(raw);}catch(_){return raw;}};
         return {lock:window.v47PrelaunchOpenLocked?.()===true,mode:readStored('alaseel_v47_hours_mode'),
           status:readStored('alaseel_restaurant_open_status_v40'),checker:typeof window.v47IsServiceAvailable==='function',
-          available:window.v47IsServiceAvailable?.()===true,banner:document.getElementById('v40-restaurant-status')?.textContent||''};
+          available:window.v47IsServiceAvailable?.()===true,banner:window.document.getElementById('v40-restaurant-status')?.textContent||''};
       });
       if(!value.lock||value.mode!=='manual'||value.status!=='open'||!value.checker||!value.available||
         !/الخدمة متاحة بقرار الإدارة/.test(value.banner)||/المطعم|مفتوح|مغلق/.test(value.banner))throw new Error(JSON.stringify(value));
@@ -979,7 +979,7 @@ try {
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('closed'));
         window.v47ApplySharedSettings?.();
         const manuallyClosed = window.v47IsServiceAvailable?.() === false;
-        const closedBanner = document.getElementById('v40-restaurant-status')?.textContent || '';
+        const closedBanner = window.document.getElementById('v40-restaurant-status')?.textContent || '';
         const closedBannerCapturedWhileClosed = /الخدمة غير متاحة/.test(closedBanner);
         localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('manual'));
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('open'));
@@ -998,7 +998,7 @@ try {
     const legacyHours = await page.evaluate(() => ({
       mode:localStorage.getItem('alaseel_v47_hours_mode'),
       status:localStorage.getItem('alaseel_restaurant_open_status_v40'),
-      banner:document.getElementById('v40-restaurant-status')?.textContent||''
+      banner:window.document.getElementById('v40-restaurant-status')?.textContent||''
     }));
     record('Legacy schedule state captured for baseline comparison', true, JSON.stringify(legacyHours));
   }
@@ -1019,8 +1019,8 @@ try {
   });
 
   const router = await page.evaluate(() => {
-    const nav=document.querySelector('.bottom-nav');
-    const modal=document.getElementById('privacy-policy-modal');
+    const nav=window.document.querySelector('.bottom-nav');
+    const modal=window.document.getElementById('privacy-policy-modal');
     const navZ=Number.parseInt(getComputedStyle(nav).zIndex||'0',10)||0;
     const modalZ=Number.parseInt(getComputedStyle(modal).zIndex||'0',10)||0;
     return {
@@ -1047,14 +1047,14 @@ try {
   if (boot.policyVisible) {
     const consentPassed=await test('Privacy policy can be read to the end and accepted using Android touch input', async () => {
       const initialConsent=await page.evaluate(()=>({
-        checkboxDisabled:document.getElementById('policy-consent-check-v21')?.disabled===true,
-        buttonDisabled:document.getElementById('policy-accept-v21')?.disabled===true
+        checkboxDisabled:window.document.getElementById('policy-consent-check-v21')?.disabled===true,
+        buttonDisabled:window.document.getElementById('policy-accept-v21')?.disabled===true
       }));
       const scroll=initialConsent.checkboxDisabled
         ? await scrollContainerToEndByTouch('#privacy-policy-content','read privacy policy')
         : {swipes:0,scrollTop:null,scrollHeight:null,reason:'this source checkpoint does not require a read-to-end gate'};
       await page.waitForFunction(() => {
-        const checkbox=document.getElementById('policy-consent-check-v21');
+        const checkbox=window.document.getElementById('policy-consent-check-v21');
         return !!checkbox&&!checkbox.disabled;
       }, null, { timeout:4000 });
       await tapWithTopOffsetFallback('#policy-consent-check-v21','privacy checkbox','checked');
@@ -1084,8 +1084,8 @@ try {
     await tap('#header-login-btn', 'header login');
     await waitTab('auth');
     const controls = await page.evaluate(() => ({
-      phone: !!document.getElementById('auth-phone'),
-      password: !!document.getElementById('auth-pass')
+      phone: !!window.document.getElementById('auth-phone'),
+      password: !!window.document.getElementById('auth-pass')
     }));
     if (!controls.phone || !controls.password) throw new Error(JSON.stringify(controls));
     return JSON.stringify(controls);
@@ -1093,20 +1093,20 @@ try {
 
   await test('Sidebar button opens and backdrop closes the drawer from home', async () => {
     await tap('button[onclick="openSidebar()"]', 'open sidebar');
-    await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
     await tap('.sidebar-backdrop', 'close sidebar backdrop', {x:0.05,y:0.5});
-    await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') !== true, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.document.getElementById('sidebar')?.classList.contains('open') !== true, null, { timeout: 5000 });
     return 'drawer opened and closed through the visible backdrop';
   });
 
   await test('Assistant button opens and exits cleanly through home navigation', async () => {
     await tap('#header-robot-btn', 'assistant');
     await waitTab('chat');
-    const opened=await page.evaluate(()=>({chatOpen:document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,bodyChatMode:document.body.classList.contains('extra20-chat-mode')}));
+    const opened=await page.evaluate(()=>({chatOpen:window.document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,bodyChatMode:window.document.body.classList.contains('extra20-chat-mode')}));
     if(!opened.chatOpen||!opened.bodyChatMode)throw new Error('Assistant full-screen state did not open: '+JSON.stringify(opened));
     await tap('#bnav-home','leave assistant for home');
     await waitTab('home');
-    const closed=await page.evaluate(()=>({chatOpen:document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,chatDisplay:getComputedStyle(document.getElementById('tab-chat')).display,bodyChatMode:document.body.classList.contains('extra20-chat-mode')}));
+    const closed=await page.evaluate(()=>({chatOpen:window.document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,chatDisplay:getComputedStyle(window.document.getElementById('tab-chat')).display,bodyChatMode:window.document.body.classList.contains('extra20-chat-mode')}));
     if(closed.chatOpen||closed.bodyChatMode||closed.chatDisplay!=='none')throw new Error('Assistant overlay remained after navigation: '+JSON.stringify(closed));
     return 'assistant opened, then hid without intercepting home controls';
   });
@@ -1119,9 +1119,9 @@ try {
     await page.waitForTimeout(300);
     const count = await page.locator('#menu-items-grid > *').count();
     if (!count) throw new Error('No local falafel results were rendered');
-    await page.evaluate(()=>document.getElementById('menu-search-input')?.blur());
+    await page.evaluate(()=>window.document.getElementById('menu-search-input')?.blur());
     await page.waitForTimeout(300);
-    const focus=await page.evaluate(()=>document.activeElement?.id||document.activeElement?.tagName||'');
+    const focus=await page.evaluate(()=>window.document.activeElement?.id||window.document.activeElement?.tagName||'');
     if(focus==='menu-search-input')throw new Error('Search field kept keyboard focus');
     const inputMethod=adb(['shell','dumpsys','input_method']).slice(-12000);
     if(/mInputShown=true|mShowRequested=true|isInputViewShown=true/i.test(inputMethod)) {
@@ -1141,7 +1141,7 @@ try {
     }, null, { timeout: 6000 });
     const freeOptions = await page.locator('#v41-item-station-options button, #v41-item-station-options label, #v41-item-station-options input[type="checkbox"], #v41-item-station-options [role="checkbox"], #v41-item-station-options [role="button"]').count();
     if (freeOptions < 1) {
-      const liveOptions=await page.evaluate(()=>({html:document.getElementById('v41-item-station-options')?.innerHTML||'',text:document.getElementById('v41-item-station-options')?.innerText||''}));
+      const liveOptions=await page.evaluate(()=>({html:window.document.getElementById('v41-item-station-options')?.innerHTML||'',text:window.document.getElementById('v41-item-station-options')?.innerText||''}));
       throw new Error('Current free add-on UI has no selectable controls: '+JSON.stringify(liveOptions));
     }
     const modalState=await page.evaluate(()=>{
@@ -1160,7 +1160,7 @@ try {
 
   await test('Android home and menu scroll hide and restore both navigation bars', async () => {
     for (const tab of ['home','menu']) {
-      const current=await page.evaluate(name=>document.getElementById('tab-'+name)?.classList.contains('active')===true,tab);
+      const current=await page.evaluate(name=>window.document.getElementById('tab-'+name)?.classList.contains('active')===true,tab);
       if(!current){await tapTabFromDifferentState(tab,'open '+tab+' for scroll chrome test');await waitTab(tab);}
       const before=await page.evaluate(()=>({scrollY:window.document.scrollingElement?.scrollTop||0}));
       await swipeViewport('up',tab+' scroll upward to hide chrome');
@@ -1193,7 +1193,7 @@ try {
     await tap('#home-items-grid button[onclick*="v22ConfigureItem("]','open customizer for approved free add-ons');
     await page.waitForFunction(()=>{
       const el=window.document.getElementById('v22-item-modal'),r=el?.getBoundingClientRect(),cs=el?getComputedStyle(el):null;
-      return !!el&&!el.classList.contains('hidden')&&cs?.display!=='none'&&!!r&&r.width>innerWidth*.8&&r.height>innerHeight*.8;
+      return !!el&&!el.classList.contains('hidden')&&cs?.display!=='none'&&!!r&&r.width>window.innerWidth*.8&&r.height>window.innerHeight*.8;
     },null,{timeout:6000});
     const optionSelector='#v41-item-station-options button, #v41-item-station-options label, #v41-item-station-options input[type="checkbox"], #v41-item-station-options [role="checkbox"], #v41-item-station-options [role="button"]';
     const buttons=page.locator('#v41-item-station-options button[data-v55-free-option]');
@@ -1211,7 +1211,7 @@ try {
     const selectedFinal=await page.evaluate(()=>window.document.querySelectorAll('#v41-item-station-options button[data-v55-free-option][aria-pressed="true"]').length);
     if(selectedFinal!==2)throw new Error('Multi-select state was lost before commit: '+selectedFinal);
     await tap('#v22-item-modal button[onclick*="v22CommitItem"]', 'commit item to cart');
-    await page.waitForFunction(() => document.getElementById('cart-badge')?.textContent.trim() === '1', null, { timeout: 6000 });
+    await page.waitForFunction(() => window.document.getElementById('cart-badge')?.textContent.trim() === '1', null, { timeout: 6000 });
     return JSON.stringify({approvedOptions:optionCount,selectedTogether:selectedFinal,noneChoiceAvailable:selectedNone===0,cartBadge:'1'});
   });
 
@@ -1219,9 +1219,9 @@ try {
     await tap('#bnav-cart', 'open cart');
     await waitTab('cart');
     const data = await page.evaluate(() => ({
-      badge: document.getElementById('cart-badge')?.textContent.trim(),
-      priorityControls: document.querySelectorAll('#tab-cart [data-priority],#tab-cart .priority-btn').length,
-      fulfillmentControls: document.querySelectorAll('#tab-cart [data-fulfillment],#tab-cart .fulfillment-btn').length,
+      badge: window.document.getElementById('cart-badge')?.textContent.trim(),
+      priorityControls: window.document.querySelectorAll('#tab-cart [data-priority],#tab-cart .priority-btn').length,
+      fulfillmentControls: window.document.querySelectorAll('#tab-cart [data-fulfillment],#tab-cart .fulfillment-btn').length,
       cash: [...document.querySelectorAll('#tab-cart button')].some(button => /كاش|نقد/.test(button.textContent || ''))
     }));
     if (data.badge !== '1' || data.priorityControls < 3 || data.fulfillmentControls < 3 || !data.cash) {
@@ -1235,8 +1235,8 @@ try {
     await tap('#r7-order-fulfillment-buttons [data-fulfillment="local"]', 'choose local');
     await tap('#r7-order-priority-buttons [data-priority="urgent"]', 'choose urgent');
     const data = await page.evaluate(() => ({
-      local: document.querySelector('#r7-order-fulfillment-buttons [data-fulfillment="local"]')?.getAttribute('aria-pressed') === 'true',
-      urgent: document.querySelector('#r7-order-priority-buttons [data-priority="urgent"]')?.getAttribute('aria-pressed') === 'true'
+      local: window.document.querySelector('#r7-order-fulfillment-buttons [data-fulfillment="local"]')?.getAttribute('aria-pressed') === 'true',
+      urgent: window.document.querySelector('#r7-order-priority-buttons [data-priority="urgent"]')?.getAttribute('aria-pressed') === 'true'
     }));
     if (!data.local || !data.urgent) throw new Error(JSON.stringify(data));
     return JSON.stringify(data);
@@ -1246,8 +1246,8 @@ try {
     await tap('#r7-order-fulfillment-buttons [data-fulfillment="delivery"]','choose delivery for fee');
     await tap('#r7-order-delivery-fee','focus delivery fee');
     await page.locator('#r7-order-delivery-fee').fill('35');
-    await page.waitForFunction(()=>document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()==='35',null,{timeout:4000});
-    const value=await page.evaluate(()=>({input:document.getElementById('r7-order-delivery-fee')?.value||'',preview:document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()||'',visible:getComputedStyle(document.getElementById('r7-order-delivery-fee-preview')).display!=='none'}));
+    await page.waitForFunction(()=>window.document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()==='35',null,{timeout:4000});
+    const value=await page.evaluate(()=>({input:window.document.getElementById('r7-order-delivery-fee')?.value||'',preview:window.document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()||'',visible:getComputedStyle(window.document.getElementById('r7-order-delivery-fee-preview')).display!=='none'}));
     if(value.input!=='35'||value.preview!=='35'||!value.visible)throw new Error(JSON.stringify(value));await screenshot(page,'06-delivery-fee-preview.png');return JSON.stringify(value);
   });
   await test('Native Android Back returns from cart to previous tab', async () => {
@@ -1257,7 +1257,7 @@ try {
     await tap('#bnav-cart', 'return to cart before hardware back');
     await waitTab('cart');
     adb(['shell', 'input', 'keyevent', '4']);
-    await page.waitForFunction(() => document.getElementById('tab-menu')?.classList.contains('active') === true, null, { timeout: 7000 });
+    await page.waitForFunction(() => window.document.getElementById('tab-menu')?.classList.contains('active') === true, null, { timeout: 7000 });
     return 'returned to menu after physical Android Back key';
   });
 
@@ -1266,19 +1266,19 @@ try {
     await waitTab('home');
     adb(['shell', 'input', 'keyevent', '4']);
     await page.waitForFunction(() => {
-      const modal = document.getElementById('exit-app-modal');
+      const modal = window.document.getElementById('exit-app-modal');
       return !!modal && !modal.classList.contains('hidden') && getComputedStyle(modal).display !== 'none';
     }, null, { timeout: 7000 });
     await screenshot(page, '07-exit-confirmation.png');
     await tap('#exit-app-modal button[onclick="stayInApp()"]', 'stay in app');
-    await page.waitForFunction(() => document.getElementById('tab-home')?.classList.contains('active') === true, null, { timeout: 4000 });
+    await page.waitForFunction(() => window.document.getElementById('tab-home')?.classList.contains('active') === true, null, { timeout: 4000 });
     return 'exit prompt displayed and stay action kept the app open';
   });
 
   await test('Settings entry opens the current general settings and all sections', async () => {
     if (!(await page.locator('#sidebar').count())) throw new Error('Sidebar missing');
     await tap('button[onclick="openSidebar()"]', 'open sidebar for settings');
-    await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
     const trigger='#v5490-settings-sidebar-button';
     if (!(await page.locator(trigger).count())) {
       const controls=await page.evaluate(() => [...document.querySelectorAll('#sidebar button')].map(b=>({id:b.id,text:(b.innerText||'').trim(),onclick:b.getAttribute('onclick')})));
@@ -1286,7 +1286,7 @@ try {
     }
     await tap(trigger, 'open settings');
     await page.waitForFunction(() => {
-      const overlay=document.getElementById('v555-settings-overlay');
+      const overlay=window.document.getElementById('v555-settings-overlay');
       return !!overlay && overlay.classList.contains('open');
     }, null, { timeout: 8000 });
     const sections=['general','permissions','display','privacy','application','help'];
@@ -1295,16 +1295,16 @@ try {
       if (!(await page.locator(selector).count())) throw new Error('Missing settings section tab: '+section);
       await tap(selector, 'settings section '+section);
       await page.waitForFunction(pageName => {
-        const overlay=document.getElementById('v555-settings-overlay');
+        const overlay=window.document.getElementById('v555-settings-overlay');
         const active=overlay?.querySelector('.v555-page[data-page-body="'+pageName+'"]');
         return !!overlay?.classList.contains('open') && !!active?.classList.contains('active');
       }, section, { timeout: 5000 });
     }
     const overlayData=await page.evaluate(() => ({
-      title:document.getElementById('v555-settings-title')?.textContent||'',
+      title:window.document.getElementById('v555-settings-title')?.textContent||'',
       tabs:[...document.querySelectorAll('#v555-settings-overlay .v555-tab')].map(x=>x.dataset.page),
-      permissionButtons:document.querySelectorAll('#v555-settings-overlay [id^="v555-"][type="button"]').length,
-      switchButtons:document.querySelectorAll('#v555-settings-overlay .v555-switch').length,
+      permissionButtons:window.document.querySelectorAll('#v555-settings-overlay [id^="v555-"][type="button"]').length,
+      switchButtons:window.document.querySelectorAll('#v555-settings-overlay .v555-switch').length,
       sections:[...document.querySelectorAll('#v555-settings-overlay .v555-page')].map(x=>({id:x.dataset.pageBody,active:x.classList.contains('active')}))
     }));
     if (overlayData.title!=='إعدادات المتميز الأصيل' ||
@@ -1314,15 +1314,15 @@ try {
       throw new Error('The current settings surface is incomplete: '+JSON.stringify(overlayData));
     }
     await tap('#v555-close', 'close current settings');
-    await page.waitForFunction(() => document.getElementById('v555-settings-overlay')?.classList.contains('open') !== true,
+    await page.waitForFunction(() => window.document.getElementById('v555-settings-overlay')?.classList.contains('open') !== true,
       null, { timeout: 5000 });
     return JSON.stringify(overlayData);
   });
 
   const state = await page.evaluate(() => ({
-    activeTab: document.querySelector('.tab-section.active[id^="tab-"]')?.id || '',
+    activeTab: window.document.querySelector('.tab-section.active[id^="tab-"]')?.id || '',
     longTasks: window.__ASEEL_ANDROID_ACCEPTANCE_LONG_TASKS__ || [],
-    appProcessVisible: !!document.body,
+    appProcessVisible: !!window.document.body,
     localItems: Array.isArray(window.appItems) ? window.appItems.length : 0
   }));
   report.longTasks = state.longTasks;
@@ -1379,7 +1379,7 @@ try {
   const failedTests = report.tests.filter(test => !test.passed);
   const classifyFailure = test => {
     const detail = String(test.detail || '');
-    if (/ReferenceError: (?:innerWidth|document) is not defined|android-webview-acceptance\.mjs:\d+/.test(detail) && /ReferenceError/.test(detail))
+    if (/ReferenceError: (?:window.innerWidth|document) is not defined|android-webview-acceptance\.mjs:\d+/.test(detail) && /ReferenceError/.test(detail))
       return 'الفاحص';
     if (/hit.*v22-item-modal|v22-item-modal.*hit|lingering item customizer/i.test(detail))
       return 'تسلسل الاختبار/تنظيف الحالة';
