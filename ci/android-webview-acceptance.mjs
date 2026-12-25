@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { transformSync } from 'esbuild';
 
 const APP_ID = 'com.almotamayezalaseel.falafel';
 const APK = process.env.ASEEL_TEST_APK || path.resolve('dist/Almotamayez-Alaseel-release.apk');
@@ -219,7 +220,12 @@ class AndroidWebViewPage {
   setDefaultTimeout(ms) { this.defaultTimeout = ms; }
   locator(selector) { return new AndroidWebViewLocator(this, selector); }
   async evaluate(fn, arg) {
-    const functionSource = typeof fn === 'function' ? fn.toString() : String(fn);
+    const rawFunctionSource = typeof fn === 'function' ? fn.toString() : String(fn);
+    // Older Android 8 WebViews may predate optional chaining/nullish coalescing.
+    // Transpile injected CDP callbacks to Chrome 61 so the harness works on API 26.
+    const functionSource = typeof fn === 'function'
+      ? transformSync(rawFunctionSource, { loader: 'js', target: 'chrome61', legalComments: 'none' }).code
+      : rawFunctionSource;
     const argument = arguments.length > 1 ? JSON.stringify(arg) : '';
     const expression = typeof fn === 'function'
       ? '(' + functionSource + ')(' + argument + ')'
@@ -614,10 +620,28 @@ try {
   record('Local startup splash is bounded and independent from cloud',boot.localBoot?.completed===true&&Number(boot.localBoot.elapsedMs)<=2500&&!boot.startupOverlayVisible,JSON.stringify(boot.localBoot));
   if(!boot.nativeAndroid||boot.itemCount<10||!boot.localBoot?.localReady||!boot.policyControlsReady||!boot.supabaseClientReady)throw new Error('Android local startup prerequisites failed: '+JSON.stringify(boot));
   await screenshot(page,'01-first-screen.png');
-  const browserNetworkState = await page.evaluate(() => ({ online: navigator.onLine, type: navigator.connection?.type || null, effectiveType: navigator.connection?.effectiveType || null }));
+  const browserNetworkState = await page.evaluate(async () => {
+    const hint = { online: navigator.onLine, type: navigator.connection && navigator.connection.type || null,
+      effectiveType: navigator.connection && navigator.connection.effectiveType || null };
+    const probe = await new Promise(resolve => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', 'https://cvoicturjwrzqnqufjwu.supabase.co/rest/v1/app_settings?select=key&limit=1', true);
+      xhr.timeout = 5000;
+      xhr.onload = () => resolve({ reachable: true, status: xhr.status });
+      xhr.onerror = () => resolve({ reachable: false, kind: 'network-error' });
+      xhr.ontimeout = () => resolve({ reachable: false, kind: 'timeout' });
+      try { xhr.send(); } catch (error) { resolve({ reachable: false, kind: String(error && error.message || error) }); }
+    });
+    return { online: hint.online, type: hint.type, effectiveType: hint.effectiveType, probe: probe };
+  });
   report.androidDevice.browserNetworkState = browserNetworkState;
-  record('WebView confirms offline state before local interaction tests', browserNetworkState.online === false, JSON.stringify({ ...browserNetworkState, emulator: report.androidDevice.networkIsolation }));
-  if (browserNetworkState.online !== false) throw new Error('Emulator airplane mode is set but WebView still reports online; offline acceptance cannot be claimed.');
+  const isolation = report.androidDevice.networkIsolation || {};
+  const offlineConfirmed = isolation.airplaneMode === '1' && isolation.wifiSetting === '0' &&
+    browserNetworkState.probe && browserNetworkState.probe.reachable === false;
+  record('WebView is offline by real network probe before local interaction tests', offlineConfirmed,
+    JSON.stringify({ browserNetworkState: browserNetworkState, emulator: isolation }));
+  if (!offlineConfirmed) throw new Error('Could not confirm actual offline connectivity from WebView: ' +
+    JSON.stringify({ browserNetworkState: browserNetworkState, isolation: isolation }));
 
 
   await test('V57 sync runtime stays idle for an unauthenticated offline customer',async()=>{
