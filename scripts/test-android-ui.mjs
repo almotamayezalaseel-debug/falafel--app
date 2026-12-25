@@ -114,6 +114,10 @@ try {
   }
   if(!bootDiagnostic?.appItemsReady||!bootDiagnostic?.policyReady||!bootDiagnostic?.localBoot?.completed)throw new Error('Local startup did not become ready within 15 seconds. Components: '+JSON.stringify(bootDiagnostic));
   console.log('Local startup is ready. Components: '+JSON.stringify(bootDiagnostic));
+  // Local boot readiness is published before the intentional 220ms splash minimum expires.
+  // Wait for the real overlay cleanup; do not mistake its brief, expected animation for a stuck startup.
+  await page.waitForFunction(()=>!document.getElementById('aseel-local-startup-overlay') &&
+    !document.getElementById('aseel-local-startup-style'),null,{timeout:5000});
   const initial = await page.evaluate(()=>({
     title:document.title,
     policyVisible:getComputedStyle(document.getElementById('privacy-policy-modal')).display!=='none',
