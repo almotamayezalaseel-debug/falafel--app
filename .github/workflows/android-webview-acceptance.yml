@@ -52,11 +52,6 @@ jobs:
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
-      - name: Checkout current test harness
-        uses: actions/checkout@v5
-        with:
-          path: harness
-
       - name: Checkout exact Android source checkpoint
         uses: actions/checkout@v5
         with:
@@ -102,7 +97,6 @@ jobs:
           npm run android:prepare-web
           npm run android:verify-web
           mkdir -p ci
-          cp ../harness/ci/android-webview-acceptance.mjs ci/android-webview-acceptance.mjs
 
       - name: Generate Android project and native plugins
         working-directory: source
