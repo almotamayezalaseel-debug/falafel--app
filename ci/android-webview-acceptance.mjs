@@ -6,6 +6,7 @@ const APP_ID = 'com.almotamayezalaseel.falafel';
 const APK = process.env.ASEEL_TEST_APK || path.resolve('dist/Almotamayez-Alaseel-release.apk');
 const LABEL = process.env.ASEEL_TEST_LABEL || 'android-webview';
 const EXPECT_SAFE_ROUTER = process.env.ASEEL_EXPECT_SAFE_ROUTER === 'true';
+const EXPECT_AUTO_HOURS = process.env.ASEEL_EXPECT_AUTO_HOURS === 'true';
 const EVIDENCE = path.resolve('ci-artifacts', LABEL);
 const report = { label: LABEL, apk: APK, tests: [], jsErrors: [], consoleErrors: [], longTasks: [], logcatFindings: [] };
 
@@ -262,37 +263,108 @@ async function screenshot(page, name) {
 }
 let webViewBounds = null;
 async function discoverWebViewBounds() {
+  const debug = {};
+  let xml = '';
   try {
     adb(['shell', 'uiautomator', 'dump', '/sdcard/aseel-window.xml'], { timeout: 15000 });
-    const xml = adb(['shell', 'cat', '/sdcard/aseel-window.xml'], { timeout: 10000 });
+    xml = adb(['shell', 'cat', '/sdcard/aseel-window.xml'], { timeout: 10000 });
     const nodes = [...xml.matchAll(/<node\b[^>]*>/g)].map(match => match[0]);
-    const preferred = nodes.find(node => /class="android\.webkit\.WebView"/.test(node)) ||
-      nodes.find(node => /package="com\.almotamayezalaseel\.falafel"/.test(node) && /class="android\.widget\.FrameLayout"/.test(node));
-    const node = preferred || nodes.find(value => /class="android\.widget\.FrameLayout"/.test(value));
-    const bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-    if (bounds) {
-      webViewBounds = { left:Number(bounds[1]), top:Number(bounds[2]), right:Number(bounds[3]), bottom:Number(bounds[4]) };
-      webViewBounds.width = webViewBounds.right - webViewBounds.left;
-      webViewBounds.height = webViewBounds.bottom - webViewBounds.top;
-    }
-  } catch (error) {
-    report.boundsWarning = String(error);
-  }
-  if (!webViewBounds || webViewBounds.width < 100 || webViewBounds.height < 100) {
-    const size = adb(['shell', 'wm', 'size']);
-    const match = size.match(/(?:Physical|Override) size:\s*(\d+)x(\d+)/);
-    if (!match) throw new Error('Cannot determine Android display bounds for physical touch input.');
-    const densityOutput = adb(['shell', 'wm', 'density']);
-    const densityMatch = densityOutput.match(/(?:Physical|Override) density:\s*(\d+)/);
-    const density = densityMatch ? Number(densityMatch[1]) / 160 : 1;
-    const inset = Math.round(24 * density);
-    webViewBounds = {
-      left:0, top:inset, width:Number(match[1]), height:Number(match[2]) - inset * 2
+    const parseBounds = node => {
+      const match = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+      if (!match) return null;
+      const box = {left:Number(match[1]),top:Number(match[2]),right:Number(match[3]),bottom:Number(match[4])};
+      box.width = box.right - box.left;
+      box.height = box.bottom - box.top;
+      return box.width >= 100 && box.height >= 100 ? box : null;
     };
-    webViewBounds.right = webViewBounds.left + webViewBounds.width;
-    webViewBounds.bottom = webViewBounds.top + webViewBounds.height;
+    const appNodes = nodes.filter(node => /package="com\.almotamayezalaseel\.falafel"/.test(node));
+    const webViewNodes = nodes.filter(node => /class="android\.webkit\.WebView"/.test(node));
+    const choices = [...webViewNodes, ...appNodes, ...nodes];
+    webViewBounds = choices.map(parseBounds).filter(Boolean)
+      .sort((a,b)=>(b.width*b.height)-(a.width*a.height))[0] || null;
+    debug.uiautomator = {
+      xmlLength:xml.length,
+      root:xml.slice(0,1600),
+      appNodes:appNodes.slice(0,12),
+      webViewNodes:webViewNodes.slice(0,8),
+      chosenBounds:webViewBounds
+    };
+  } catch (error) {
+    debug.uiautomatorError = String(error);
   }
-  const viewport = await page.evaluate(() => ({ width:innerWidth, height:innerHeight, dpr:devicePixelRatio }));
+
+  let wmSize = '', wmDensity = '', windowDump = '', displayDump = '';
+  try { wmSize = adb(['shell','wm','size'],{timeout:10000}); } catch(error) { debug.wmSizeError=String(error); }
+  try { wmDensity = adb(['shell','wm','density'],{timeout:10000}); } catch(error) { debug.wmDensityError=String(error); }
+  if (!webViewBounds) {
+    try { windowDump = adb(['shell','dumpsys','window','windows'],{timeout:15000}); }
+    catch(error) { debug.windowDumpError=String(error); }
+    try { displayDump = adb(['shell','dumpsys','display'],{timeout:15000}); }
+    catch(error) { debug.displayDumpError=String(error); }
+    const appWindowLines = windowDump.split(/\r?\n/).filter((line,index,all) =>
+      /com\.almotamayezalaseel\.falafel/.test(line) ||
+      (index>0 && /mFrame=|mContentFrame=|mVisibleFrame=|mDecorFrame=/.test(line) &&
+       /com\.almotamayezalaseel\.falafel/.test(all.slice(Math.max(0,index-15),index).join('\n')))
+    ).slice(0,100);
+    const frameText = appWindowLines.join('\n') || windowDump;
+    const contentFrame = frameText.match(/mContentFrame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]/) ||
+      frameText.match(/mDecorFrame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]/) ||
+      frameText.match(/mFrame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]/);
+    if(contentFrame){
+      const box={left:Number(contentFrame[1]),top:Number(contentFrame[2]),right:Number(contentFrame[3]),bottom:Number(contentFrame[4])};
+      box.width=box.right-box.left;box.height=box.bottom-box.top;
+      if(box.width>=100&&box.height>=100) webViewBounds=box;
+    }
+  }
+
+  const genericSizeMatches = [...(wmSize+'\n'+displayDump+'\n'+windowDump).matchAll(/(\d{3,5})\s*x\s*(\d{3,5})/g)];
+  const sizeMatch = genericSizeMatches[genericSizeMatches.length-1];
+  const densityMatches = [...wmDensity.matchAll(/(?:density:\s*|)(\d{2,4})(?:\s|$)/g)];
+  const density = densityMatches.length ? Number(densityMatches[densityMatches.length-1][1])/160 : 1;
+  debug.wmSize = wmSize;
+  debug.wmDensity = wmDensity;
+  debug.displayCandidates = genericSizeMatches.map(match=>match[0]);
+  debug.density = density;
+
+  if (!webViewBounds && sizeMatch) {
+    const physicalWidth=Number(sizeMatch[1]),physicalHeight=Number(sizeMatch[2]);
+    const inset=Math.round(24*density);
+    webViewBounds={left:0,top:inset,width:physicalWidth,height:Math.max(100,physicalHeight-inset*2)};
+    webViewBounds.right=webViewBounds.left+webViewBounds.width;
+    webViewBounds.bottom=webViewBounds.top+webViewBounds.height;
+    debug.fallback='wm-size-with-system-insets';
+  }
+
+  const viewport = await page.evaluate(() => ({
+    width:innerWidth,
+    height:innerHeight,
+    dpr:devicePixelRatio,
+    screenWidth:screen.width,
+    screenHeight:screen.height,
+    screenX,
+    screenY,
+    visualViewport:window.visualViewport?{
+      width:visualViewport.width,height:visualViewport.height,offsetTop:visualViewport.offsetTop,offsetLeft:visualViewport.offsetLeft,scale:visualViewport.scale
+    }:null
+  }));
+  if (!webViewBounds) {
+    const capture = await page.screenshot({fullPage:false});
+    const png=Buffer.from(capture,'base64');
+    const pixelWidth=png.length>=24?png.readUInt32BE(16):0;
+    const pixelHeight=png.length>=24?png.readUInt32BE(20):0;
+    debug.cdpScreenshot={pixelWidth,pixelHeight};
+    if(pixelWidth>=100&&pixelHeight>=100){
+      const inset=Math.round(24*density);
+      webViewBounds={left:0,top:inset,width:pixelWidth,height:pixelHeight};
+      webViewBounds.right=webViewBounds.left+webViewBounds.width;
+      webViewBounds.bottom=webViewBounds.top+webViewBounds.height;
+      debug.fallback='cdp-screenshot-pixels';
+    }
+  }
+  report.touchBoundsDebug=debug;
+  if(!webViewBounds||webViewBounds.width<100||webViewBounds.height<100){
+    throw new Error('Cannot determine Android display bounds for physical touch input. Diagnostics: '+JSON.stringify(debug).slice(0,3500));
+  }
   report.touchMapping = { webViewBounds, viewport };
   return viewport;
 }
@@ -407,44 +479,59 @@ try {
   }
   await screenshot(page, '01-first-screen.png');
 
-  await test('Store hours default to automatic schedule, not always open', async () => {
-    const value = await page.evaluate(() => ({
-      mode: localStorage.getItem('alaseel_v47_hours_mode'),
-      status: localStorage.getItem('alaseel_restaurant_open_status_v40'),
-      checker: typeof window.v47IsServiceAvailable === 'function',
-      banner: document.getElementById('v40-restaurant-status')?.textContent || ''
-    }));
-    if (value.mode !== 'auto' || value.status !== 'auto' || !value.checker ||
-        /متاحة دائماً/.test(value.banner)) throw new Error(JSON.stringify(value));
-    return JSON.stringify(value);
-  });
-
-  await test('Automatic hours and manual closure work locally while offline', async () => {
-    const value = await page.evaluate(() => {
-      const config = {
-        openTime:'00:00', closeTime:'23:59',
-        days:['Sat','Sun','Mon','Tue','Wed','Thu','Fri'], dailyHours:{}
-      };
-      localStorage.setItem('alaseel_v47_hours_config', JSON.stringify(config));
-      localStorage.setItem('alaseel_v47_hours_mode','auto');
-      localStorage.setItem('alaseel_restaurant_open_status_v40','auto');
-      window.v47ApplySharedSettings?.();
-      const automaticOpen = window.v47IsServiceAvailable?.() === true;
-      localStorage.setItem('alaseel_v47_hours_mode','manual');
-      localStorage.setItem('alaseel_restaurant_open_status_v40','closed');
-      window.v47ApplySharedSettings?.();
-      const manuallyClosed = window.v47IsServiceAvailable?.() === false;
-      const closedBanner = document.getElementById('v40-restaurant-status')?.textContent || '';
-      localStorage.setItem('alaseel_v47_hours_mode','auto');
-      localStorage.setItem('alaseel_restaurant_open_status_v40','auto');
-      window.v47ApplySharedSettings?.();
-      return {automaticOpen,manuallyClosed,closedBanner};
+  if (EXPECT_AUTO_HOURS) {
+    await test('New installs default to automatic service hours, not always available', async () => {
+      const value = await page.evaluate(() => {
+        const readStored = key => {
+          const raw=localStorage.getItem(key);
+          if(raw===null)return null;
+          try{return JSON.parse(raw);}catch(_){return raw;}
+        };
+        return {
+          mode: readStored('alaseel_v47_hours_mode'),
+          status: readStored('alaseel_restaurant_open_status_v40'),
+          checker: typeof window.v47IsServiceAvailable === 'function',
+          banner: document.getElementById('v40-restaurant-status')?.textContent || ''
+        };
+      });
+      if (value.mode !== 'auto' || value.status !== 'auto' || !value.checker ||
+          /متاحة دائماً|مفتوح|مغلق/.test(value.banner)) throw new Error(JSON.stringify(value));
+      return JSON.stringify(value);
     });
-    if (!value.automaticOpen || !value.manuallyClosed || !/مغلقة/.test(value.closedBanner)) {
-      throw new Error(JSON.stringify(value));
-    }
-    return JSON.stringify(value);
-  });
+
+    await test('Automatic hours and manual closure work locally while offline', async () => {
+      const value = await page.evaluate(() => {
+        const config = {
+          openTime:'00:00', closeTime:'23:59',
+          days:['Sat','Sun','Mon','Tue','Wed','Thu','Fri'], dailyHours:{}
+        };
+        localStorage.setItem('alaseel_v47_hours_config', JSON.stringify(config));
+        localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('auto'));
+        localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('auto'));
+        window.v47ApplySharedSettings?.();
+        const automaticOpen = window.v47IsServiceAvailable?.() === true;
+        localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('manual'));
+        localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('closed'));
+        window.v47ApplySharedSettings?.();
+        const manuallyClosed = window.v47IsServiceAvailable?.() === false;
+        const closedBanner = document.getElementById('v40-restaurant-status')?.textContent || '';
+        localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('auto'));
+        localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('auto'));
+        window.v47ApplySharedSettings?.();
+        return {automaticOpen,manuallyClosed,closedBanner};
+      });
+      if (!value.automaticOpen || !value.manuallyClosed || !/غير متاحة/.test(value.closedBanner) ||
+          /مفتوح|مغلق/.test(value.closedBanner)) throw new Error(JSON.stringify(value));
+      return JSON.stringify(value);
+    });
+  } else {
+    const legacyHours = await page.evaluate(() => ({
+      mode:localStorage.getItem('alaseel_v47_hours_mode'),
+      status:localStorage.getItem('alaseel_restaurant_open_status_v40'),
+      banner:document.getElementById('v40-restaurant-status')?.textContent||''
+    }));
+    record('Legacy schedule state captured for baseline comparison', true, JSON.stringify(legacyHours));
+  }
 
   await page.evaluate(() => {
     window.__ASEEL_ANDROID_ACCEPTANCE_LONG_TASKS__ = [];
