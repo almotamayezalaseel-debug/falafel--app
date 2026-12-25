@@ -64,7 +64,18 @@ def main() -> None:
         if "APP_ORDER_FEE_PREVIEW_V57.js?v=55.16.0" not in index:
             fail("live delivery-fee preview runtime is not included")
         back_runtime = archive.read("assets/public/APP_BACK_NAVIGATION_V1.js").decode("utf-8", "replace")
-        if "if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed) return;" not in back_runtime:
+        # prepare-android-web.mjs transpiles optional chaining to Chrome 69 syntax.
+        # Match the exact guard in either source or downlevel output; do not accept
+        # unrelated references elsewhere in the legacy navigation module.
+        import re
+        legacy_back_guard = re.search(
+            r"if\s*\(\s*(?:root\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\?\.\s*installed"
+            r"|root\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\s*==\s*null\s*\?\s*void 0"
+            r"\s*:\s*root\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\.installed)"
+            r"\s*\)\s*return\s*;",
+            back_runtime,
+        ) is not None
+        if not legacy_back_guard:
             fail("Legacy back handler can still double-handle Android navigation")
         safe_runtime = archive.read("assets/public/APP_ANDROID_SAFE_INTERACTIONS.js").decode("utf-8", "replace")
         if "root.switchTab = safeSwitchTab" not in safe_runtime or "aseel:android-back" not in safe_runtime:
