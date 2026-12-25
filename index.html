@@ -588,7 +588,7 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
     <!-- البحث في صف مستقل تحت الأيقونات -->
     <div class="px-3 pb-3 max-w-2xl mx-auto">
       <div class="flex items-center bg-[#151f33] border border-amber-500/30 rounded-full px-4 py-2 gap-2 shadow-inner">
-        <button type="button" onclick="performMenuSearchV21()" aria-label="بحث" class="text-amber-400 text-xs"><i class="fa fa-search"></i></button>
+        <button id="menu-search-submit" type="button" onclick="performMenuSearchV21()" aria-label="بحث في الأصناف" class="inline-flex min-w-[76px] min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-xs font-black text-black shadow"><i class="fa fa-search" aria-hidden="true"></i><span>بحث</span></button>
         <input type="text" id="menu-search-input" oninput="searchMenuInputV21()" onkeydown="if(event.key==='Enter'){event.preventDefault();performMenuSearchV21();}" placeholder="ابحث عن وجبتك المفضلة (فلافل، بيض، بطاط، ماكس...)" class="bg-transparent text-xs text-white w-full focus:outline-none placeholder-gray-400 font-medium">
       </div>
     </div>
@@ -615,7 +615,7 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
 
   <!-- القائمة الجانبية الاحترافية -->
   <aside id="sidebar" class="sidebar">
-    <div id="sidebar-cover" class="w-full h-36 rounded-2xl bg-gray-900 border-2 border-amber-500/50 mt-1 mb-3 flex items-center justify-center text-xs text-gray-400 bg-cover bg-center shadow-lg" style="background-image: url(&quot;assets/menu-v53/falafel-plate-green.jpg&quot;);"></div>
+    <div id="sidebar-cover" class="w-full h-36 rounded-2xl bg-gray-900 border-2 border-amber-500/50 mt-1 mb-3 flex items-center justify-center text-xs text-gray-400 bg-cover bg-center shadow-lg" style="background-image: url(&quot;5e8a75377e913c03.png&quot;);"></div>
     
     <div class="relative w-24 h-24 mx-auto my-2">
       <div class="profile-circle" id="sidebar-avatar" style="width: 88px; height: 88px; margin: 0 auto;">👤</div>
@@ -1925,7 +1925,7 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
             <button type="button" data-fulfillment="delivery" aria-pressed="true" onclick="window.aseelChooseFulfillment55('delivery')">توصيل</button>
             <button type="button" data-fulfillment="takeaway" aria-pressed="false" onclick="window.aseelChooseFulfillment55('takeaway')">استلام من الفرع</button>
           </div>
-          <div id="r7-delivery-fee-wrap"><label for="r7-order-delivery-fee" style="font-size:12px;color:#bfdbfe;font-weight:900">رسوم التوصيل المقترحة (ريال)</label><input id="r7-order-delivery-fee" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="اكتب 0 إذا كان مجانياً" autocomplete="off"><p id="r7-delivery-fee-warning" style="font-size:10px;line-height:1.8;color:#bfdbfe;margin-top:6px">أدخل رسوم التوصيل بعناية وبما يناسب المسافة. ستراجع الإدارة الموقع والمبلغ قبل اعتماد الطلب؛ وإذا كان المبلغ غير مستحق أو غير مناسب للموقع فقد يُرفض الطلب أو يُلغى قبل اعتماده.</p></div>
+          <div id="r7-delivery-fee-wrap"><label for="r7-order-delivery-fee" style="font-size:12px;color:#bfdbfe;font-weight:900">رسوم التوصيل المقترحة (ريال)</label><input id="r7-order-delivery-fee" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="اكتب 0 إذا كان مجانياً" autocomplete="off"><div id="r7-order-delivery-fee-preview" role="status" aria-live="polite" style="margin-top:8px;padding:9px 12px;border:1px solid rgba(96,165,250,.6);border-radius:10px;background:#071827;color:#fff;text-align:center;font-size:15px;font-weight:900">المبلغ أثناء الكتابة: <b id="r7-order-delivery-fee-preview-value" style="color:#fbbf24;font-size:23px;font-variant-numeric:tabular-nums">0</b> ريال</div><p id="r7-delivery-fee-warning" style="font-size:10px;line-height:1.8;color:#bfdbfe;margin-top:6px">أدخل رسوم التوصيل بعناية وبما يناسب المسافة. ستراجع الإدارة الموقع والمبلغ قبل اعتماد الطلب؛ وإذا كان المبلغ غير مستحق أو غير مناسب للموقع فقد يُرفض الطلب أو يُلغى قبل اعتماده.</p></div>
           <div id="r7-order-priority-label" style="font-size:12px;color:#e2e8f0;font-weight:900">أولوية تجهيز الطلب</div>
           <select id="r7-order-priority" aria-hidden="true" tabindex="-1"><option value="normal">عادي</option><option value="fast">سريع</option><option value="urgent">عاجل</option></select>
           <div id="r7-order-priority-buttons" role="group" aria-label="أولوية الطلب">
@@ -2835,10 +2835,12 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
       localStorage.removeItem('almutamayiz_cover');
       const cov = document.getElementById('sidebar-cover');
       if (cov) {
-        cov.style.backgroundImage = '';
-        cov.innerText = 'صورة الغلاف';
+        cov.style.backgroundImage = 'url("5e8a75377e913c03.png")';
+        cov.style.backgroundSize = 'cover';
+        cov.style.backgroundPosition = 'center center';
+        cov.innerText = '';
       }
-      alert('✅ تم حذف صورة الغلاف والرجوع للخلفية الافتراضية.');
+      alert('✅ تم الرجوع إلى صورة هوية المتميز الأصيل الافتراضية.');
     }
 
     function ownerAddPoints(phone, amount) {
@@ -2942,9 +2944,12 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
         img.classList.remove('hidden');
         if (defBadge) defBadge.classList.add('hidden');
       }
-      if (cover) {
-        const cov = document.getElementById('sidebar-cover');
-        cov.style.backgroundImage = `url(${cover})`;
+      const cov = document.getElementById('sidebar-cover');
+      if (cov) {
+        cov.style.backgroundImage = cover ? `url(${cover})` : 'url("5e8a75377e913c03.png")';
+        cov.style.backgroundSize = 'cover';
+        cov.style.backgroundPosition = 'center center';
+        cov.style.backgroundRepeat = 'no-repeat';
         cov.innerText = '';
       }
     }
@@ -7505,7 +7510,7 @@ const owner=()=>!!(window.v21OwnerIsVerified?.()&&window.v21OwnerToken?.());
 const token=()=>{if(!owner())throw new Error('تحقق من دخول الإدارة أولاً.');return window.v21OwnerToken();};
 async function api(table,query){const r=await fetch(SB+'/rest/v1/'+table+'?'+query,{headers:{apikey:KEY,Authorization:'Bearer '+token()},cache:'no-store'});const t=await r.text();let d;try{d=t?JSON.parse(t):[]}catch{d=t}if(!r.ok)throw new Error(d?.message||d?.details||d?.hint||('HTTP '+r.status));return d;}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function ensure(){const host=document.getElementById('tab-owner-dashboard');if(!host||document.getElementById('v41-search'))return;const box=document.createElement('section');box.id='v41-search';box.className='v21-section';box.style.cssText='padding:14px;margin:10px 0;border-radius:16px;border:1px solid rgba(212,175,55,.5);';box.innerHTML=`<h3 style="font-weight:900;font-size:16px;color:#f3d26a;margin-bottom:8px">🔎 البحث الشامل في السحابة</h3><p style="font-size:11px;line-height:1.8;color:#cbd5e1;margin-bottom:8px">ابحث برقم الهاتف، رقم العميل، الاسم، رقم الطلب، رقم السحب أو رقم العملية.</p><div style="display:flex;gap:7px"><input id="v41-query" placeholder="اكتب ما تريد البحث عنه" style="min-width:0;flex:1;background:#111827;color:white;border:1px solid #64748b;border-radius:10px;padding:10px"><button id="v41-run" style="background:#d4af37;color:#111;font-weight:900;border-radius:10px;padding:10px">بحث</button></div><div id="v41-results" style="margin-top:10px;display:grid;gap:8px"></div>`;host.prepend(box);
+function ensure(){const host=document.getElementById('tab-owner-dashboard');if(!host||document.getElementById('v41-search'))return;const box=document.createElement('section');box.id='v41-search';box.className='v21-section';box.style.cssText='padding:14px;margin:10px 0;border-radius:16px;border:1px solid rgba(212,175,55,.5);';box.innerHTML=`<h3 style="font-weight:900;font-size:16px;color:#f3d26a;margin-bottom:8px">🔎 البحث الشامل في السحابة</h3><p style="font-size:11px;line-height:1.8;color:#cbd5e1;margin-bottom:8px">ابحث برقم الهاتف، رقم العميل، الاسم، رقم الطلب، رقم السحب أو رقم العملية.</p><div style="display:flex;gap:7px"><input id="v41-query" placeholder="اكتب ما تريد البحث عنه" style="min-width:0;flex:1;background:#111827;color:white;border:1px solid #64748b;border-radius:10px;padding:10px"><button id="v41-run" type="button" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:82px;min-height:44px;background:#d4af37;color:#111;font-weight:900;border-radius:10px;padding:10px"><i class="fas fa-search" aria-hidden="true"></i><span>بحث</span></button></div><div id="v41-results" style="margin-top:10px;display:grid;gap:8px"></div>`;host.prepend(box);
 box.querySelector('#v41-run').onclick=runSearch;box.querySelector('#v41-query').addEventListener('keydown',e=>{if(e.key==='Enter')runSearch()});
 }
 function normalizeSearchDigits(value){return String(value??'').replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-0x0660)).replace(/[۰-۹]/g,d=>String(d.charCodeAt(0)-0x06f0));}
@@ -10265,7 +10270,7 @@ async function v54UploadDataImage(dataUrl,scope){
  await v54UploadObject(path,blob,blob.type||'image/webp');return V54_SB_URL+'/storage/v1/object/public/'+V54_CONTENT_BUCKET+'/'+v54EncodedPath(path);
 }
 function v54MergeRows(base,updates){const rows=Array.isArray(base)?base.slice():[];for(const update of updates){const i=rows.findIndex(x=>x.section_key===update.section_key&&x.item_key===update.item_key);if(i>=0){const oldTime=Date.parse(rows[i].updated_at||0)||0,newTime=Date.parse(update.updated_at||0)||0;if(newTime>=oldTime)rows[i]={...rows[i],...update};}else rows.push(update);}return rows;}
-function v54ApplySharedSettings(settings){if(!settings||typeof settings!=='object')return;v54ApplyingRemoteSettings=true;try{for(const key of V54_SHARED_SETTING_KEYS){if(Object.prototype.hasOwnProperty.call(settings,key)){const value=settings[key];if(value===null)v54NativeStorageRemoveItem.call(localStorage,key);else if(typeof value==='string')v54NativeStorageSetItem.call(localStorage,key,value);}}}catch(e){console.warn('V54 shared settings local cache postponed:',e?.message||e);}finally{v54ApplyingRemoteSettings=false;}try{window.applySavedTheme?.();if(Object.prototype.hasOwnProperty.call(settings,'almutamayiz_logo')&&settings.almutamayiz_logo===null){const img=$('header-logo-img'),badge=$('default-logo-badge');if(img){img.src=window.ASEEL_RELEASE.headerLogo||'icon-192.png';img.classList.remove('hidden','rounded-full');img.style.borderRadius='0';img.style.objectFit='contain';}badge?.classList.add('hidden');}if(Object.prototype.hasOwnProperty.call(settings,'almutamayiz_cover')&&settings.almutamayiz_cover===null){const cover=$('sidebar-cover');if(cover){cover.style.backgroundImage='';cover.textContent='صورة الغلاف';}}const scale=Number(localStorage.getItem('alaseel_font_scale_v45')||1);if(Number.isFinite(scale))document.documentElement.style.fontSize=(Math.min(1.35,Math.max(.85,scale))*16)+'px';window.renderHomeItems?.();window.renderMenu?.();window.renderUpdatesTab?.();window.v47ApplySharedSettings?.();try{document.dispatchEvent(new CustomEvent('v54-shared-settings-applied'));}catch(_){} }catch(e){console.warn('V54 apply shared settings postponed:',e?.message||e);}}
+function v54ApplySharedSettings(settings){if(!settings||typeof settings!=='object')return;v54ApplyingRemoteSettings=true;try{for(const key of V54_SHARED_SETTING_KEYS){if(Object.prototype.hasOwnProperty.call(settings,key)){const value=settings[key];if(value===null)v54NativeStorageRemoveItem.call(localStorage,key);else if(typeof value==='string')v54NativeStorageSetItem.call(localStorage,key,value);}}}catch(e){console.warn('V54 shared settings local cache postponed:',e?.message||e);}finally{v54ApplyingRemoteSettings=false;}try{window.applySavedTheme?.();if(Object.prototype.hasOwnProperty.call(settings,'almutamayiz_logo')&&settings.almutamayiz_logo===null){const img=$('header-logo-img'),badge=$('default-logo-badge');if(img){img.src=window.ASEEL_RELEASE.headerLogo||'icon-192.png';img.classList.remove('hidden','rounded-full');img.style.borderRadius='0';img.style.objectFit='contain';}badge?.classList.add('hidden');}if(Object.prototype.hasOwnProperty.call(settings,'almutamayiz_cover')&&settings.almutamayiz_cover===null){const cover=$('sidebar-cover');if(cover){cover.style.backgroundImage='url("5e8a75377e913c03.png")';cover.style.backgroundSize='cover';cover.style.backgroundPosition='center center';cover.textContent='';}}const scale=Number(localStorage.getItem('alaseel_font_scale_v45')||1);if(Number.isFinite(scale))document.documentElement.style.fontSize=(Math.min(1.35,Math.max(.85,scale))*16)+'px';window.renderHomeItems?.();window.renderMenu?.();window.renderUpdatesTab?.();window.v47ApplySharedSettings?.();try{document.dispatchEvent(new CustomEvent('v54-shared-settings-applied'));}catch(_){} }catch(e){console.warn('V54 apply shared settings postponed:',e?.message||e);}}
 function v54CurrentSharedDatasets(){try{return window.v31V22API?.getSharedOwnerConfig?.()||{stationOptions:[],addons:[],training:[]};}catch(e){console.warn('V54 shared dataset snapshot unavailable:',e?.message||e);return {stationOptions:[],addons:[],training:[]};}}
 function v54StableJson(value){if(Array.isArray(value))return '['+value.map(v54StableJson).join(',')+']';if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+v54StableJson(value[k])).join(',')+'}';return JSON.stringify(value===undefined?null:value);}
 function v54ApplySharedDatasets(datasets,skipKeys=[]){if(!datasets||typeof datasets!=='object'||typeof window.v31V22API?.applySharedOwnerConfig!=='function')return false;const skip=new Set(skipKeys);const selected={};for(const key of ['stationOptions','addons','training'])if(Array.isArray(datasets[key])&&!skip.has(({stationOptions:'almutamayiz_station_catalog_v22',addons:'almutamayiz_addons_v22',training:'almutamayiz_bot_training_v22'})[key]))selected[key]=datasets[key];if(!Object.keys(selected).length)return false;v54ApplyingRemoteDatasets=true;try{window.v31V22API.applySharedOwnerConfig(selected);return true;}finally{v54ApplyingRemoteDatasets=false;}}
@@ -10671,13 +10676,13 @@ try{
  if(!localStorage.getItem(marker)){
   const explicitOwnerChoice=read('alaseel_v55_4_store_owner_override',false)===true;
   const previousStatus=String(read(LS.status,'')||'').toLowerCase();
-  if(!explicitOwnerChoice||previousStatus==='always_open'||previousStatus==='open'){
+  if(!explicitOwnerChoice||previousStatus==='always_open'){
    storeStatus='auto';mode='auto';manualOpen=false;trialMode=false;trialManualOverride=false;
    write(LS.status,'auto');write(LS.mode,'auto');write(LS.trial,false);write(LS.override,false);
   }
   write('alaseel_v55_4_store_owner_override',true);
   localStorage.setItem(marker,'1');
- }else if(['always_open','open'].includes(String(storeStatus).toLowerCase())){
+ }else if(String(storeStatus).toLowerCase()==='always_open'){
   storeStatus='auto';mode='auto';manualOpen=false;write(LS.status,'auto');write(LS.mode,'auto');
  }
 }catch(_){}
@@ -10690,7 +10695,8 @@ function fmtTimeParts(date=new Date()){
 function toMinutes(s){const m=/^(\d{2}):(\d{2})$/.exec(String(s||''));return m?Number(m[1])*60+Number(m[2]):-1;}
 function format12(s){const m=/^(\d{2}):(\d{2})$/.exec(String(s||''));if(!m)return 'غير محدد';const h=Number(m[1]),hour=(h%12)||12;return `${hour}:${m[2]} ${h<12?'صباحاً':'مساءً'}`;}
 function calcOpen(){
- if(['always_open','open'].includes(String(storeStatus).toLowerCase())){storeStatus='auto';mode='auto';manualOpen=false;write(LS.status,'auto');write(LS.mode,'auto');}
+ if(String(storeStatus).toLowerCase()==='always_open'){storeStatus='auto';mode='auto';manualOpen=false;write(LS.status,'auto');write(LS.mode,'auto');}
+ if(storeStatus==='open'){mode='manual';manualOpen=true;return true;}
  if(['closed','maintenance','paused_additions'].includes(storeStatus))return false;
  if(storeStatus!=='auto'&&mode==='manual')return false;
  if(!config||typeof config!=='object')return false;
@@ -10709,7 +10715,7 @@ window.v47YemenDate=yemenDate;
 window.v47IsServiceAvailable=()=>calcOpen();
 function paint(){
  const open=calcOpen();lastOpen=open;
- const labels={auto:open?'🟢 الخدمة متاحة حسب الجدول':'🔴 الخدمة غير متاحة حسب الجدول',closed:'🔴 الخدمة غير متاحة',maintenance:'🛠️ الخدمة متوقفة للصيانة',paused_additions:'⏸️ استقبال الطلبات متوقف حالياً'};
+ const labels={auto:open?'🟢 الخدمة متاحة حسب الجدول':'🔴 الخدمة غير متاحة حسب الجدول',open:'🟢 الخدمة متاحة بقرار الإدارة',closed:'🔴 الخدمة غير متاحة',maintenance:'🛠️ الخدمة متوقفة للصيانة',paused_additions:'⏸️ استقبال الطلبات متوقف حالياً'};
  const banner=document.getElementById('v40-restaurant-status');
  if(banner){banner.classList.toggle('is-open',open);banner.classList.toggle('is-closed',!open);banner.textContent=labels[storeStatus]|| (open?'🟢 الخدمة متاحة الآن':'🔴 الخدمة غير متاحة حالياً');banner.title=storeStatus==='auto'?'حالة الخدمة حسب الجدول بتوقيت اليمن':'حالة الخدمة حسب اختيار الإدارة';}
  const old=document.getElementById('v40-owner-toggle');if(old){old.classList.toggle('is-closed',!open);old.textContent=open?'الخدمة متاحة الآن':'الخدمة غير متاحة';old.style.display='none';}
@@ -10730,8 +10736,8 @@ async function cloudRead(){
    if(row.key===KEYS.mode){mode=String(row.value||'auto')==='manual'?'manual':'auto';write(LS.mode,mode);}
    if(row.key===KEYS.status){
     const raw=String(row.value||'auto').toLowerCase();
-    storeStatus=['closed','maintenance','paused_additions'].includes(raw)?raw:'auto';
-    manualOpen=false;write(LS.status,storeStatus);
+    storeStatus=['open','closed','maintenance','paused_additions'].includes(raw)?raw:'auto';
+    manualOpen=storeStatus==='open';write(LS.status,storeStatus);
    }
    if(row.key===KEYS.sync){syncMode='active';write('alaseel_v56_sync_mode','active');}
   }
@@ -10770,7 +10776,7 @@ function makePanel(){
  panel.innerHTML=`<h3 style="margin:0 0 7px;color:#f5d76e;font-size:16px;font-weight:1000">🕒 حالة التشغيل والجدول</h3><p style="color:#fde68a;font-size:11px;line-height:1.8">الوضع الافتراضي: يعمل حسب جدول الدوام 09:00–22:00 بتوقيت صنعاء. عند انتهاء الوقت يتوقف استقبال الطلبات تلقائياً، ويمكن للمالك إغلاق الخدمة يدوياً.</p>
  <p id="v47-hours-status" style="font-size:12px;line-height:1.9;color:#cbd5e1;margin:0 0 10px">حالة التشغيل تحت تحكم المالك.</p>
  <label style="display:block;font-size:12px;color:#f5d76e;font-weight:900;margin:8px 0 5px">حالة التشغيل</label>
- <select id="v56-store-status" style="width:100%;padding:12px;border:1px solid #475569;border-radius:10px;background:#080e18;color:#fff;font-weight:800"><option value="auto">تلقائي حسب جدول الدوام</option><option value="closed">إيقاف يدوي</option><option value="maintenance">صيانة</option><option value="paused_additions">إيقاف استقبال الإضافات والطلبات</option></select>
+ <select id="v56-store-status" style="width:100%;padding:12px;border:1px solid #475569;border-radius:10px;background:#080e18;color:#fff;font-weight:800"><option value="auto">تلقائي حسب جدول الدوام</option><option value="open">تشغيل يدوي</option><option value="closed">إيقاف يدوي</option><option value="maintenance">صيانة</option><option value="paused_additions">إيقاف استقبال الإضافات والطلبات</option></select>
  <button type="button" id="v47-enable-auto-hours" style="width:100%;margin-top:8px;background:#166534;color:#fff;border:1px solid #4ade80;border-radius:10px;padding:11px;font-weight:1000">تفعيل الدوام التلقائي حسب الجدول</button>
  <div id="v56-hours-config" style="display:grid;gap:10px;margin-top:12px">
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label style="font-size:11px;color:#cbd5e1">وقت الفتح<input id="v47-open-time" type="time" value="09:00" style="display:block;width:100%;margin-top:5px;padding:10px;border-radius:9px;background:#050b15;border:1px solid #475569;color:white"></label><label style="font-size:11px;color:#cbd5e1">وقت الإغلاق<input id="v47-close-time" type="time" value="22:00" style="display:block;width:100%;margin-top:5px;padding:10px;border-radius:9px;background:#050b15;border:1px solid #475569;color:white"></label></div>
@@ -10799,8 +10805,8 @@ function renderOwnerPanel(){
  const p=makePanel();if(!p)return;
  const allowed=isOwner();p.style.display=allowed?'block':'none';if(!allowed)return;
  const statusSelect=p.querySelector('#v56-store-status'),wrap=p.querySelector('#v56-hours-config');
- if(['always_open','open'].includes(storeStatus)){storeStatus='auto';mode='auto';manualOpen=false;}
- if(statusSelect)statusSelect.value=['auto','closed','maintenance','paused_additions'].includes(storeStatus)?storeStatus:'auto';
+ if(storeStatus==='always_open'){storeStatus='auto';mode='auto';manualOpen=false;}
+ if(statusSelect)statusSelect.value=['auto','open','closed','maintenance','paused_additions'].includes(storeStatus)?storeStatus:'auto';
  
  if(wrap)wrap.style.display=storeStatus==='auto'?'grid':'none';
  const op=p.querySelector('#v47-open-time'),cl=p.querySelector('#v47-close-time');if(op)op.value=config?.openTime||DEFAULT.openTime;if(cl)cl.value=config?.closeTime||DEFAULT.closeTime;
@@ -10815,12 +10821,12 @@ function renderOwnerPanel(){
  if(rmode)rmode.value=ramadan.mode==='schedule'?'schedule':'closed';if(rs)rs.value=ramadan.startDate||'';if(re)re.value=ramadan.endDate||'';if(rt1)rt1.value=ramadan.startTime||'14:00';if(rt2)rt2.value=ramadan.endTime||'';if(ri)ri.value=ramadan.iftarTime||'19:00';
  const rlab=(id,value)=>{const el=p.querySelector(id);if(el)el.textContent=format12(value);};rlab('#v47-ramadan-start-label',rt1?.value||'');rlab('#v47-ramadan-end-label',rt2?.value||'');
  const rstatus=p.querySelector('#v47-ramadan-status');if(rstatus){const isOpen=window.v37GetRamadanDayOpen?.()===true;rstatus.textContent=isOpen?'القسم متاح الآن.':'القسم غير متاح الآن.'+(ramadan.mode==='schedule'?' يعمل فقط داخل التاريخ والوقت المحددين.':' اختر موعداً أو افتحه يدوياً.');}
- const status=p.querySelector('#v47-hours-status');if(status){const open=paint();const names={always_open:'متاحة دائماً',auto:'حسب الجدول',closed:'غير متاحة',maintenance:'متوقفة للصيانة',paused_additions:'إيقاف استقبال الإضافات والطلبات'};const today=fmtTimeParts().day,dh=daily[today]||{};const hoursText=dh.enabled!==false&&Array.isArray(config?.days)&&config.days.includes(today)?(format12(dh.openTime||config.openTime)+' إلى '+format12(dh.closeTime||config.closeTime)):'لا يوجد دوام اليوم';const next='الحالة: '+(names[storeStatus]||names.maintenance)+' · '+hoursText+' · '+(open?'يمكن استقبال الطلبات':'الطلبات متوقفة')+(cloudReady?' · إعدادات السحابة مقروءة':' · عرض محلي حتى مزامنة الإعدادات');if(status.textContent!==next)status.textContent=next;}
+ const status=p.querySelector('#v47-hours-status');if(status){const open=paint();const names={open:'تشغيل يدوي',auto:'حسب الجدول',closed:'إيقاف يدوي',maintenance:'متوقفة للصيانة',paused_additions:'إيقاف استقبال الإضافات والطلبات'};const today=fmtTimeParts().day,dh=daily[today]||{};const hoursText=dh.enabled!==false&&Array.isArray(config?.days)&&config.days.includes(today)?(format12(dh.openTime||config.openTime)+' إلى '+format12(dh.closeTime||config.closeTime)):'لا يوجد دوام اليوم';const next='الحالة: '+(names[storeStatus]||names.maintenance)+' · '+hoursText+' · '+(open?'يمكن استقبال الطلبات':'الطلبات متوقفة')+(cloudReady?' · إعدادات السحابة مقروءة':' · عرض محلي حتى مزامنة الإعدادات');if(status.textContent!==next)status.textContent=next;}
 
 }
 function setResult(s){const el=document.getElementById('v47-hours-result');if(el)el.textContent=s;}
 async function handlePanelChange(e){
- if(e.target?.id==='v56-store-status'){const next=String(e.target.value||'auto');if(!['auto','closed','maintenance','paused_additions'].includes(next))e.target.value='auto';setResult(next==='auto'?'سيُحدد فتح وإغلاق الطلبات آلياً من جدول الدوام.':'اختر الحالة ثم اضغط «حفظ حالة التشغيل ومزامنتها».');}
+ if(e.target?.id==='v56-store-status'){const next=String(e.target.value||'auto');if(!['auto','open','closed','maintenance','paused_additions'].includes(next))e.target.value='auto';setResult(next==='auto'?'سيُحدد فتح وإغلاق الطلبات آلياً من جدول الدوام.':'اختر الحالة ثم اضغط «حفظ حالة التشغيل ومزامنتها».');}
  if(e.target?.id==='v47-ramadan-start-time'){const el=document.getElementById('v47-ramadan-start-label');if(el)el.textContent=format12(e.target.value);}
  if(e.target?.id==='v47-ramadan-end-time'){const el=document.getElementById('v47-ramadan-end-label');if(el)el.textContent=e.target.value?format12(e.target.value):'حدده أنت';}
  if(e.target?.id==='v47-ramadan-iftar-time'){setResult('سيبدأ عرض منيو ما بعد المغرب عند '+format12(e.target.value)+'.');}
@@ -10845,8 +10851,8 @@ async function handlePanelClick(e){
   catch(err){setResult('حُفظ الجدول على هذا الجهاز، لكن لم تتأكد المزامنة: '+err.message);}
  }
  if(id==='v56-save-store-status'){
-  const next=String($('v56-store-status')?.value||'maintenance');if(!['auto','closed','maintenance','paused_additions'].includes(next)){setResult('حالة التشغيل غير صالحة.');return;}
-  storeStatus=next;mode=next==='auto'?'auto':'manual';trialMode=false;trialManualOverride=false;manualOpen=false;write(LS.mode,mode);write(LS.status,storeStatus);write(LS.trial,trialMode);write(LS.override,trialManualOverride);write('alaseel_v55_4_store_owner_override',true);markHoursDirty();paint();renderOwnerPanel();
+  const next=String($('v56-store-status')?.value||'maintenance');if(!['auto','open','closed','maintenance','paused_additions'].includes(next)){setResult('حالة التشغيل غير صالحة.');return;}
+  storeStatus=next;mode=next==='auto'?'auto':'manual';trialMode=false;trialManualOverride=false;manualOpen=next==='open';write(LS.mode,mode);write(LS.status,storeStatus);write(LS.trial,trialMode);write(LS.override,trialManualOverride);write('alaseel_v55_4_store_owner_override',true);markHoursDirty();paint();renderOwnerPanel();
   try{await cloudUpsert([{key:KEYS.mode,value:mode},{key:KEYS.status,value:storeStatus},{key:KEYS.trial,value:String(trialMode)},{key:KEYS.override,value:String(trialManualOverride)},{key:KEYS.ownerOverride,value:'true'}]);cloudReady=true;dirty=false;write(LS.pending,false);setResult('تم حفظ حالة التشغيل ومزامنتها مع الأجهزة.');}
   catch(err){setResult('تم حفظ الحالة على هذا الجهاز فقط. تعذر تأكيد المزامنة: '+err.message);}
  }
@@ -10884,7 +10890,7 @@ async function flushPendingHours(){
  dirty=false;write(LS.pending,false);cloudReady=true;paint();renderOwnerPanel();setResult('تمت مزامنة ساعات التشغيل وحالتها مع السحابة والتأكد من قراءة القيم المحفوظة.');return true;
 }
 window.v47FlushPendingHours=flushPendingHours;
-window.v47ApplySharedSettings=()=>{config=read(LS.config,DEFAULT);storeStatus=String(read(LS.status,'auto')||'auto');if(['always_open','open'].includes(storeStatus))storeStatus='auto';if(!['auto','closed','maintenance','paused_additions'].includes(storeStatus))storeStatus='auto';mode=storeStatus==='auto'?'auto':'manual';syncMode='active';write('alaseel_v56_sync_mode','active');trialMode=false;trialManualOverride=false;manualOpen=false;write(LS.status,storeStatus);write(LS.mode,mode);write(LS.trial,false);write(LS.override,false);write('alaseel_v55_4_store_owner_override',true);paint();renderOwnerPanel();return true;};
+window.v47ApplySharedSettings=()=>{config=read(LS.config,DEFAULT);storeStatus=String(read(LS.status,'auto')||'auto');if(storeStatus==='always_open')storeStatus='auto';if(!['auto','open','closed','maintenance','paused_additions'].includes(storeStatus))storeStatus='auto';mode=storeStatus==='auto'?'auto':'manual';syncMode='active';write('alaseel_v56_sync_mode','active');trialMode=false;trialManualOverride=false;manualOpen=storeStatus==='open';write(LS.status,storeStatus);write(LS.mode,mode);write(LS.trial,false);write(LS.override,false);write('alaseel_v55_4_store_owner_override',true);paint();renderOwnerPanel();return true;};
 // A content-sync pause must never disable order delivery or status notifications.
 window.v47SyncPaused=()=>false;
 function blockClosedCheckout(){
@@ -11925,5 +11931,15 @@ window.addEventListener('v27-releases-updated',()=>{if(standalone()||nativeVersi
 #menu-search-submit,#v41-run{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-width:78px!important;min-height:44px!important;padding:9px 12px!important;border-radius:11px!important;font-size:12px!important;font-weight:900!important;white-space:nowrap!important;line-height:1.3!important}
 #menu-search-submit .fa-search,#v41-run .fa-search{font-size:15px!important;line-height:1!important}
 #menu-search-submit span,#v41-run span{display:inline!important}
+</style>
+<style id="aseel-delivery-fee-readable-v57">
+#r7-delivery-fee-wrap{width:100%!important;min-width:0!important}
+#r7-order-delivery-fee{box-sizing:border-box!important;display:block!important;width:100%!important;min-width:0!important;min-height:62px!important;height:62px!important;padding:14px 18px!important;border:2px solid #60a5fa!important;border-radius:14px!important;background:#071827!important;color:#fff!important;-webkit-text-fill-color:#fff!important;caret-color:#fff!important;font-size:26px!important;line-height:1.2!important;font-weight:900!important;text-align:center!important;opacity:1!important;appearance:textfield!important;-webkit-appearance:none!important;letter-spacing:.04em!important}
+#r7-order-delivery-fee:focus{border-color:#fbbf24!important;outline:3px solid rgba(251,191,36,.22)!important;outline-offset:1px!important}
+#r7-order-delivery-fee::-webkit-inner-spin-button,#r7-order-delivery-fee::-webkit-outer-spin-button{-webkit-appearance:none!important;margin:0!important}
+#r7-order-delivery-fee-preview{display:block!important;min-height:48px!important;font-size:15px!important;line-height:1.6!important;color:#fff!important}
+#r7-order-delivery-fee-preview-value{font-size:23px!important;color:#fbbf24!important;font-variant-numeric:tabular-nums!important}
+#sidebar-cover{width:100%!important;min-height:144px!important;background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important}
+#menu-search-submit,#v41-run{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-width:78px!important;min-height:44px!important;padding:9px 12px!important;border-radius:11px!important;font-size:12px!important;font-weight:900!important;white-space:nowrap!important;line-height:1.3!important}
 </style>
 </body></html>
