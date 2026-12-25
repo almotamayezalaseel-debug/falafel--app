@@ -378,6 +378,14 @@ async function discoverWebViewBounds() {
   report.touchMapping = { webViewBounds, viewport };
   return viewport;
 }
+async function touchCoordinates(cssX, cssY) {
+  const viewport = await page.evaluate(() => ({ width:innerWidth, height:innerHeight }));
+  if (!webViewBounds) await discoverWebViewBounds();
+  return {
+    x:Math.round(webViewBounds.left + cssX * webViewBounds.width / viewport.width),
+    y:Math.round(webViewBounds.top + cssY * webViewBounds.height / viewport.height)
+  };
+}
 async function tap(selector, label) {
   const locator = page.locator(selector).first();
   if (!(await locator.count())) throw new Error('Missing control: ' + selector);
@@ -388,15 +396,56 @@ async function tap(selector, label) {
   await page.waitForTimeout(180);
   const box = await locator.boundingBox();
   if (!box || box.width <= 0 || box.height <= 0) throw new Error('Control has no visible touch bounds: ' + selector);
-  const viewport = await page.evaluate(() => ({ width:innerWidth, height:innerHeight }));
-  if (!webViewBounds) await discoverWebViewBounds();
   const cssX = box.x + box.width / 2;
   const cssY = box.y + box.height / 2;
-  const x = Math.round(webViewBounds.left + cssX * webViewBounds.width / viewport.width);
-  const y = Math.round(webViewBounds.top + cssY * webViewBounds.height / viewport.height);
-  report.lastTap = { label, selector, cssX, cssY, androidX:x, androidY:y, webViewBounds };
-  adb(['shell', 'input', 'tap', String(x), String(y)]);
+  const hit = await page.evaluate(({x,y,selector}) => {
+    const target=document.querySelector(selector), element=document.elementFromPoint(x,y);
+    return {
+      target:target?.id||target?.getAttribute('aria-label')||target?.tagName||'missing',
+      hit:element?.id||element?.getAttribute('aria-label')||element?.tagName||'none',
+      receivesTouch:!!(target&&element&&(target===element||target.contains(element)))
+    };
+  }, {x:cssX,y:cssY,selector});
+  if (!hit.receivesTouch) throw new Error('Touch target is obscured: '+JSON.stringify(hit));
+  const point = await touchCoordinates(cssX,cssY);
+  report.lastTap = { label, selector, cssX, cssY, androidX:point.x, androidY:point.y, hit, webViewBounds };
+  adb(['shell', 'input', 'tap', String(point.x), String(point.y)]);
   await page.waitForTimeout(250);
+}
+async function swipeWithin(selector, label, direction='up') {
+  const locator=page.locator(selector).first();
+  if(!(await locator.count()))throw new Error('Missing scroll container: '+selector);
+  const box=await locator.boundingBox();
+  if(!box||box.width<=0||box.height<=0)throw new Error('Scroll container has no visible bounds: '+selector);
+  const cssX=box.x+box.width*0.5;
+  const startRatio=direction==='up'?0.82:0.22;
+  const endRatio=direction==='up'?0.22:0.82;
+  const start=await touchCoordinates(cssX,box.y+box.height*startRatio);
+  const end=await touchCoordinates(cssX,box.y+box.height*endRatio);
+  report.lastSwipe={label,selector,start,end,direction};
+  adb(['shell','input','swipe',String(start.x),String(start.y),String(end.x),String(end.y),'480']);
+  await page.waitForTimeout(220);
+}
+async function scrollContainerToEndByTouch(selector,label) {
+  let previous=-1,unchanged=0;
+  for(let i=0;i<24;i++){
+    const state=await page.evaluate(selector=>{
+      const el=document.querySelector(selector);
+      return el?{top:el.scrollTop,client:el.clientHeight,height:el.scrollHeight}:null;
+    },selector);
+    if(!state)throw new Error('Scroll container disappeared: '+selector);
+    if(state.top+state.client>=state.height-8)return {swipes:i,scrollTop:state.top,scrollHeight:state.height};
+    if(state.top===previous)unchanged++;else unchanged=0;
+    if(unchanged>=3)throw new Error('Physical swipe did not advance the policy text: '+JSON.stringify(state));
+    previous=state.top;
+    await swipeWithin(selector,label+' '+(i+1),'up');
+  }
+  const finalState=await page.evaluate(selector=>{
+    const el=document.querySelector(selector);
+    return el?{top:el.scrollTop,client:el.clientHeight,height:el.scrollHeight}:null;
+  },selector);
+  if(!finalState||finalState.top+finalState.client<finalState.height-8)throw new Error('Policy text did not reach its end by physical swipes: '+JSON.stringify(finalState));
+  return {swipes:24,scrollTop:finalState.top,scrollHeight:finalState.height};
 }
 async function waitTab(id) {
   await page.waitForFunction(tab => document.getElementById('tab-' + tab)?.classList.contains('active') === true,
@@ -597,21 +646,21 @@ try {
   }
 
   if (boot.policyVisible) {
-    await test('Privacy checkbox and continue respond to actual WebView touch', async () => {
-      await page.evaluate(() => {
+    const consentPassed=await test('Privacy policy can be read to the end and accepted using Android touch input', async () => {
+      const scroll=await scrollContainerToEndByTouch('#privacy-policy-content','read privacy policy');
+      await page.waitForFunction(() => {
         const checkbox=document.getElementById('policy-consent-check-v21');
-        checkbox?.closest('label')?.scrollIntoView({block:'center',inline:'nearest'});
-        checkbox?.scrollIntoView({block:'center',inline:'nearest'});
-      });
-      await page.waitForTimeout(250);
+        return !!checkbox&&!checkbox.disabled;
+      }, null, { timeout:4000 });
       await tap('#policy-consent-check-v21', 'privacy checkbox');
       await page.waitForFunction(() => document.getElementById('policy-consent-check-v21')?.checked === true, null, { timeout: 4000 });
       await tap('#policy-accept-v21', 'privacy consent');
       await page.waitForFunction(() => document.getElementById('tab-home')?.classList.contains('active') === true &&
         getComputedStyle(document.getElementById('privacy-policy-modal')).display === 'none', null, { timeout: 8000 });
       await screenshot(page, '02-home-after-consent.png');
-      return 'home opened';
+      return 'home opened after '+scroll.swipes+' physical swipes';
     });
+    if(!consentPassed)throw new Error('The first-launch privacy gate did not complete; later button tests were skipped to avoid false cascade failures.');
   } else {
     record('Privacy consent already accepted on this fresh test install', true, 'No consent modal displayed');
   }
