@@ -46,7 +46,7 @@
       nav.style.setProperty('left', '0', 'important');
       nav.style.setProperty('right', '0', 'important');
       nav.style.setProperty('bottom', '0', 'important');
-      nav.style.setProperty('z-index', '2147483647', 'important');
+      nav.style.setProperty('z-index', '2000', 'important');
       nav.style.setProperty('pointer-events', 'auto', 'important');
       nav.querySelectorAll('button, a, [role="button"]').forEach((control) => {
         control.style.setProperty('pointer-events', 'auto', 'important');
