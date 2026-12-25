@@ -9182,7 +9182,7 @@ async function syncMenuChanges(targetLocalId=null){
   const replacingLocalImage=!!(item.img&&String(item.img).startsWith('data:image/'));
   let imageUrl=null;
   if(item.img&&String(item.img).startsWith('data:image/')){
-   try{const blob=await (await fetch(item.img)).blob();const f=await compressImage(new File([blob],item.imageFileName||'menu.webp',{type:blob.type||'image/webp'}));if(Number(f.size)>8*1024*1024)throw new Error('الصورة بعد الضغط أكبر من 8 ميجابايت. اختر صورة أصغر.');const path='v45/'+String(item.id)+'-'+Date.now()+'.webp';const up=await supabase.storage.from('product-images').upload(path,f,{contentType:f.type||'image/webp',upsert:true});if(up.error)throw up.error;imageUrl=supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl;}catch(e){unresolved=true;console.warn('V45 image sync pending:',e.message);window.v546SyncProgressItem?.('menu',String(item.id));continue;}
+   try{const blob=await (await fetch(item.img)).blob();const f=await compressImage(new File([blob],item.imageFileName||'menu.webp',{type:blob.type||'image/webp'}));if(Number(f.size)>8*1024*1024)throw new Error('الصورة بعد الضغط أكبر من 8 ميجابايت. اختر صورة أصغر.');const path='v45/'+String(item.id)+'-'+Date.now()+'.webp';const up=await supabase.storage.from('product-images').upload(path,f,{contentType:f.type||'image/webp',upsert:true});if(up.error)throw up.error;imageUrl=supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl;}catch(e){unresolved=true;console.warn('V45 image sync pending:',e.message);window.v546SyncProgressPhase?.('تعذرت مزامنة صورة الصنف '+String(item.id)+'؛ بقي محفوظاً محلياً');continue;}
   }
   const payload={name:String(item.name||''),price:Number(item.price)||0,category:String(item.category||'عام'),description:String(item.description||''),available:!item.isUnavailable};if(removeRemoteImage&&item.cloudId)payload.image=null;else if(replacingLocalImage&&imageUrl)payload.image=imageUrl;
   try{
@@ -9192,7 +9192,7 @@ async function syncMenuChanges(targetLocalId=null){
    else if(replacingLocalImage&&imageUrl){const check=await supabase.from('menu_items').select('id,image').eq('id',Number(item.cloudId)).maybeSingle();if(check.error)throw check.error;if(!check.data||String(check.data.image||'')!==String(imageUrl))throw new Error('لم يؤكد الخادم حفظ صورة الصنف.');item.img=imageUrl;item.cloudImageAuthoritative=true;if(replacingLocalImage&&item.cloudId){await cleanupV45RemovedMenuImage(item.cloudId);await recordV45MenuImageMetadata(item.cloudId,imageUrl);}item.v45ImageDirty=false;item.v45ImageRemoved=false;}
    baseline[String(item.id)]={cloudId:item.cloudId||null,name:item.name,price:item.price,category:item.category,description:item.description,isUnavailable:!!item.isUnavailable,img:imageUrl||String(item.img||'')};
    window.v546SyncProgressItem?.('menu',String(item.id));
-  }catch(e){unresolved=true;console.warn('V45 menu sync pending:',item.id,e.message);window.v546SyncProgressItem?.('menu',String(item.id));}
+  }catch(e){unresolved=true;console.warn('V45 menu sync pending:',item.id,e.message);window.v546SyncProgressPhase?.('تعذرت مزامنة الصنف '+String(item.id)+'؛ بقي محفوظاً محلياً');}
  }
  const currentMenuIds=new Set((Array.isArray(appItems)?appItems:[]).map(item=>String(item.id)));
  for(const localId of Object.keys(baseline)){
