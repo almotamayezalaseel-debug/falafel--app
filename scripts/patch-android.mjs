@@ -200,7 +200,7 @@ await fs.mkdir(aseelDrawableDir, { recursive: true });
 const insetDrawable = `<?xml version="1.0" encoding="utf-8"?>
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@mipmap/ic_launcher_foreground"
-    android:inset="10dp" />`;
+    android:inset="16dp" />`;
 await fs.writeFile(path.join(aseelDrawableDir, 'aseel_launcher_foreground_inset.xml'), insetDrawable, 'utf8');
 let adaptiveIconCount = 0;
 for (const iconName of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
