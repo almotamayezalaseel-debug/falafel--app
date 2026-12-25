@@ -38,11 +38,14 @@ jobs:
         include:
           - label: android-8-api26
             api_level: 26
+            system_image_target: ${{ matrix.system_image_target }}
             version_code: 160
             expect_safe_router: 'true'
             expect_auto_hours: 'true'
           - label: android-14-api34
             api_level: 34
+            # AOSP image avoids Google Play/launcher background services; verify WebView pre-test.
+            system_image_target: default
             version_code: 161
             expect_safe_router: 'true'
             expect_auto_hours: 'true'
@@ -155,6 +158,40 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           "$SDK_ROOT/build-tools/37.0.0/apksigner" verify --verbose dist/Almotamayez-Alaseel-diagnostic.apk
           "$SDK_ROOT/build-tools/37.0.0/aapt" dump badging dist/Almotamayez-Alaseel-diagnostic.apk | grep "package: name='com.almotamayezalaseel.falafel' versionCode='${{ matrix.version_code }}'"
+          sha256sum dist/Almotamayez-Alaseel-diagnostic.apk | tee dist/diagnostic-apk-sha256.txt
+          printf 'DIAGNOSTIC ONLY - for testing; not a final release. Run: %s\n' "${{ github.run_number }}" > dist/DIAGNOSTIC-ONLY-READ-ME.txt
+          mkdir -p ci-artifacts
+          python3 - <<'PY'
+          import re, zipfile
+          from pathlib import Path
+          with zipfile.ZipFile('dist/Almotamayez-Alaseel-diagnostic.apk') as archive:
+              source = archive.read('assets/public/APP_BACK_NAVIGATION_V1.js').decode('utf-8', 'replace')
+          token = 'root.__ASEEL_ANDROID_SAFE_INTERACTIONS__'
+          offsets = [m.start() for m in re.finditer(re.escape(token), source)]
+          lines = ['Packaged APP_BACK_NAVIGATION_V1.js; token occurrences=' + str(len(offsets))]
+          for index, offset in enumerate(offsets, 1):
+              lines.append('\n--- occurrence %d ---\n%s' % (index, source[max(0, offset-220):min(len(source), offset+len(token)+260)]))
+          output = '\n'.join(lines) + '\n'
+          Path('ci-artifacts/packaged-back-guard.txt').write_text(output, encoding='utf-8')
+          print('=== PACKAGED BACK GUARD SOURCE BEGIN ===')
+          print(output)
+          print('=== PACKAGED BACK GUARD SOURCE END ===')
+          if not offsets: print('WARNING: expected guard token not found in packaged script.')
+          PY
+
+
+      - name: Upload signed diagnostic APK for phone testing (not a release)
+        if: matrix.api_level == 26
+        uses: actions/upload-artifact@v4
+        with:
+          name: Almotamayez-Alaseel-DIAGNOSTIC-ONLY-APK-${{ github.run_number }}
+          path: |
+            source/dist/Almotamayez-Alaseel-diagnostic.apk
+            source/dist/DIAGNOSTIC-ONLY-READ-ME.txt
+            source/dist/diagnostic-apk-sha256.txt
+            source/ci-artifacts/packaged-back-guard.txt
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Enable KVM for Android Emulator
         run: |
@@ -172,7 +209,7 @@ jobs:
           profile: pixel_2
           cores: 2
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -camera-front none
           disable-animations: true
           working-directory: source
           script: node ci/android-webview-acceptance.mjs
