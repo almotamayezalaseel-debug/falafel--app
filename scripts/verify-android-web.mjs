@@ -92,6 +92,15 @@ if (!sourceHtml.includes('v546-prepare-sync') || !sourceHtml.includes('v546-pend
 if (!sourceHtml.includes('window.v546SyncProgressItem') || !sourceHtml.includes('v546-progress-eta')) {
   fail('Live sync item progress and remaining-time feedback are incomplete.');
 }
+if (!sourceHtml.includes('restaurant_prelaunch_open_released_v1') ||
+    !sourceHtml.includes('KEYS.prelaunchReleased') ||
+    !sourceHtml.includes('releasePrelaunchOpenLock()')) {
+  fail('The owner's explicit prelaunch-to-schedule decision is not synchronized to other devices.');
+}
+if (!sourceHtml.includes("update({available:false})") ||
+    !sourceHtml.includes('removed menu item remains pending')) {
+  fail('Removed menu items are not safely disabled and verified in shared cloud data.');
+}
 const legacyHoursNormalized = hoursRuntime.includes("if(String(storeStatus).toLowerCase()==='always_open')") &&
   hoursRuntime.includes("storeStatus=['open','closed','maintenance','paused_additions'].includes(raw)?raw:'auto'") &&
   hoursRuntime.includes("if(storeStatus==='open'){mode='manual';manualOpen=true;return true;}");
