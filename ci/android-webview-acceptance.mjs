@@ -264,87 +264,14 @@ async function screenshot(page, name) {
 let webViewBounds = null;
 async function discoverWebViewBounds() {
   const debug = {};
-  let xml = '';
-  try {
-    adb(['shell', 'uiautomator', 'dump', '/sdcard/aseel-window.xml'], { timeout: 15000 });
-    xml = adb(['shell', 'cat', '/sdcard/aseel-window.xml'], { timeout: 10000 });
-    const nodes = [...xml.matchAll(/<node\b[^>]*>/g)].map(match => match[0]);
-    const parseBounds = node => {
-      const match = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-      if (!match) return null;
-      const box = {left:Number(match[1]),top:Number(match[2]),right:Number(match[3]),bottom:Number(match[4])};
-      box.width = box.right - box.left;
-      box.height = box.bottom - box.top;
-      return box.width >= 100 && box.height >= 100 ? box : null;
-    };
-    const appNodes = nodes.filter(node => /package="com\.almotamayezalaseel\.falafel"/.test(node));
-    const webViewNodes = nodes.filter(node => /class="android\.webkit\.WebView"/.test(node));
-    // Use the exact Android WebView content rect, not the full Activity window.
-    // The Activity also contains the status/action bar; including it offsets every physical tap.
-    const exactWebViews = webViewNodes.map(parseBounds).filter(Boolean)
-      .sort((a,b)=>(b.width*b.height)-(a.width*a.height));
-    const appContentNodes = appNodes
-      .filter(node => !/class="android\.widget\.FrameLayout"/.test(node))
-      .map(parseBounds).filter(Boolean)
-      .sort((a,b)=>(b.width*b.height)-(a.width*a.height));
-    const fallbackNodes = nodes.map(parseBounds).filter(Boolean)
-      .sort((a,b)=>(b.width*b.height)-(a.width*a.height));
-    webViewBounds = exactWebViews[0] || appContentNodes[0] || fallbackNodes[0] || null;
-    debug.webViewBoundsSource = exactWebViews.length ? 'uiautomator-android-webview' :
-      appContentNodes.length ? 'uiautomator-app-content' : 'uiautomator-largest-node';
-    debug.uiautomator = {
-      xmlLength:xml.length,
-      root:xml.slice(0,1600),
-      appNodes:appNodes.slice(0,12),
-      webViewNodes:webViewNodes.slice(0,8),
-      chosenBounds:webViewBounds
-    };
-  } catch (error) {
-    debug.uiautomatorError = String(error);
-  }
-
-  let wmSize = '', wmDensity = '', windowDump = '', displayDump = '';
+  let wmSize = '';
+  let wmDensity = '';
   try { wmSize = adb(['shell','wm','size'],{timeout:10000}); } catch(error) { debug.wmSizeError=String(error); }
   try { wmDensity = adb(['shell','wm','density'],{timeout:10000}); } catch(error) { debug.wmDensityError=String(error); }
-  if (!webViewBounds) {
-    try { windowDump = adb(['shell','dumpsys','window','windows'],{timeout:15000}); }
-    catch(error) { debug.windowDumpError=String(error); }
-    try { displayDump = adb(['shell','dumpsys','display'],{timeout:15000}); }
-    catch(error) { debug.displayDumpError=String(error); }
-    const appWindowLines = windowDump.split(/\r?\n/).filter((line,index,all) =>
-      /com\.almotamayezalaseel\.falafel/.test(line) ||
-      (index>0 && /mFrame=|mContentFrame=|mVisibleFrame=|mDecorFrame=/.test(line) &&
-       /com\.almotamayezalaseel\.falafel/.test(all.slice(Math.max(0,index-15),index).join('\n')))
-    ).slice(0,100);
-    const frameText = appWindowLines.join('\n') || windowDump;
-    const contentFrame = frameText.match(/mContentFrame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]/) ||
-      frameText.match(/mDecorFrame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]/) ||
-      frameText.match(/mFrame=\[(\d+),(\d+)\]\[(\d+),(\d+)\]/);
-    if(contentFrame){
-      const box={left:Number(contentFrame[1]),top:Number(contentFrame[2]),right:Number(contentFrame[3]),bottom:Number(contentFrame[4])};
-      box.width=box.right-box.left;box.height=box.bottom-box.top;
-      if(box.width>=100&&box.height>=100) webViewBounds=box;
-    }
-  }
 
-  const genericSizeMatches = [...(wmSize+'\n'+displayDump+'\n'+windowDump).matchAll(/(\d{3,5})\s*x\s*(\d{3,5})/g)];
-  const sizeMatch = genericSizeMatches[genericSizeMatches.length-1];
-  const densityMatches = [...wmDensity.matchAll(/(?:density:\s*|)(\d{2,4})(?:\s|$)/g)];
-  const density = densityMatches.length ? Number(densityMatches[densityMatches.length-1][1])/160 : 1;
-  debug.wmSize = wmSize;
-  debug.wmDensity = wmDensity;
-  debug.displayCandidates = genericSizeMatches.map(match=>match[0]);
-  debug.density = density;
-
-  if (!webViewBounds && sizeMatch) {
-    const physicalWidth=Number(sizeMatch[1]),physicalHeight=Number(sizeMatch[2]);
-    const inset=Math.round(24*density);
-    webViewBounds={left:0,top:inset,width:physicalWidth,height:Math.max(100,physicalHeight-inset*2)};
-    webViewBounds.right=webViewBounds.left+webViewBounds.width;
-    webViewBounds.bottom=webViewBounds.top+webViewBounds.height;
-    debug.fallback='wm-size-with-system-insets';
-  }
-
+  // Android's uiautomator dump crashes its UiAutomation service on this runner.
+  // Use the actual WebView viewport bitmap from CDP instead of guessing from
+  // unrelated dumpsys/display rectangles (which can be twice the physical width).
   const viewport = await page.evaluate(() => ({
     width:innerWidth,
     height:innerHeight,
@@ -354,28 +281,71 @@ async function discoverWebViewBounds() {
     screenX,
     screenY,
     visualViewport:window.visualViewport?{
-      width:visualViewport.width,height:visualViewport.height,offsetTop:visualViewport.offsetTop,offsetLeft:visualViewport.offsetLeft,scale:visualViewport.scale
+      width:visualViewport.width,height:visualViewport.height,
+      offsetTop:visualViewport.offsetTop,offsetLeft:visualViewport.offsetLeft,
+      scale:visualViewport.scale
     }:null
   }));
-  if (!webViewBounds) {
-    const capture = await page.screenshot({fullPage:false});
-    const png=Buffer.from(capture,'base64');
-    const pixelWidth=png.length>=24?png.readUInt32BE(16):0;
-    const pixelHeight=png.length>=24?png.readUInt32BE(20):0;
-    debug.cdpScreenshot={pixelWidth,pixelHeight};
-    if(pixelWidth>=100&&pixelHeight>=100){
-      const inset=Math.round(24*density);
-      webViewBounds={left:0,top:inset,width:pixelWidth,height:pixelHeight};
-      webViewBounds.right=webViewBounds.left+webViewBounds.width;
-      webViewBounds.bottom=webViewBounds.top+webViewBounds.height;
-      debug.fallback='cdp-screenshot-pixels';
+  const physicalMatch = wmSize.match(/(?:Override|Physical) size:\\s*(\\d+)\\s*x\\s*(\\d+)/i);
+  const physicalWidth = physicalMatch ? Number(physicalMatch[1]) : Math.round(viewport.screenWidth * viewport.dpr);
+  const physicalHeight = physicalMatch ? Number(physicalMatch[2]) : Math.round(viewport.screenHeight * viewport.dpr);
+  const densityMatch = wmDensity.match(/(?:Override|Physical) density:\\s*(\\d+)/i);
+  const density = densityMatch ? Number(densityMatch[1])/160 : (viewport.dpr || 1);
+
+  let screenshotWidth=0,screenshotHeight=0,screenshotBytes=0,screenshotScaleX=0,screenshotScaleY=0;
+  try {
+    const capture=await page.screenshot({fullPage:false,timeout:10000});
+    const png=Buffer.isBuffer(capture)?capture:Buffer.from(capture,'base64');
+    screenshotBytes=png.length;
+    if(png.length>=24){
+      screenshotWidth=png.readUInt32BE(16);
+      screenshotHeight=png.readUInt32BE(20);
     }
+  } catch(error) { debug.screenshotError=String(error); }
+  if(screenshotWidth>=100&&screenshotHeight>=100&&viewport.width>0&&viewport.height>0){
+    screenshotScaleX=screenshotWidth/viewport.width;
+    screenshotScaleY=screenshotHeight/viewport.height;
   }
+
+  debug.wmSize=wmSize;
+  debug.wmDensity=wmDensity;
+  debug.physicalSize={width:physicalWidth,height:physicalHeight};
+  debug.screenshot={width:screenshotWidth,height:screenshotHeight,bytes:screenshotBytes,scaleX:screenshotScaleX,scaleY:screenshotScaleY};
+  debug.density=density;
+
+  const validScreenshot=screenshotWidth>=100&&screenshotHeight>=100&&
+    Math.abs(screenshotScaleX-screenshotScaleY)<=Math.max(screenshotScaleX,screenshotScaleY)*0.04&&
+    screenshotWidth<=physicalWidth+16&&screenshotHeight<=physicalHeight;
+  if(validScreenshot){
+    const topInset=Math.round(24*density);
+    webViewBounds={
+      left:0,
+      top:topInset,
+      width:screenshotWidth,
+      height:screenshotHeight
+    };
+    webViewBounds.right=webViewBounds.left+webViewBounds.width;
+    webViewBounds.bottom=webViewBounds.top+webViewBounds.height;
+    debug.boundsSource='cdp-webview-viewport-screenshot';
+  } else if(physicalWidth>=100&&viewport.width>0&&viewport.height>0){
+    const scale=physicalWidth/viewport.width;
+    const topInset=Math.round(24*density);
+    webViewBounds={
+      left:0,
+      top:topInset,
+      width:physicalWidth,
+      height:Math.round(viewport.height*scale)
+    };
+    webViewBounds.right=webViewBounds.left+webViewBounds.width;
+    webViewBounds.bottom=webViewBounds.top+webViewBounds.height;
+    debug.boundsSource='wm-size-with-uniform-css-scale';
+  }
+
   report.touchBoundsDebug=debug;
   if(!webViewBounds||webViewBounds.width<100||webViewBounds.height<100){
-    throw new Error('Cannot determine Android display bounds for physical touch input. Diagnostics: '+JSON.stringify(debug).slice(0,3500));
+    throw new Error('Cannot determine Android WebView viewport bounds. Diagnostics: '+JSON.stringify(debug).slice(0,3500));
   }
-  report.touchMapping = { webViewBounds, viewport };
+  report.touchMapping={webViewBounds,viewport};
   return viewport;
 }
 async function touchCoordinates(cssX, cssY) {
