@@ -837,7 +837,7 @@ try {
     return 'exit prompt displayed and stay action kept the app open';
   });
 
-  await test('Settings entry opens from the account sidebar without cloud round-trip', async () => {
+  await test('Settings entry opens the current general settings and all sections', async () => {
     if (!(await page.locator('#sidebar').count())) throw new Error('Sidebar missing');
     await tap('button[onclick="openSidebar()"]', 'open sidebar for settings');
     await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
@@ -848,13 +848,36 @@ try {
     }
     await tap(trigger, 'open settings');
     await page.waitForFunction(() => {
-      const overlay=document.getElementById('v45-settings-overlay');
-      return !!overlay && getComputedStyle(overlay).display !== 'none';
-    }, null, { timeout: 6000 });
+      const overlay=document.getElementById('v555-settings-overlay');
+      return !!overlay && overlay.classList.contains('open');
+    }, null, { timeout: 8000 });
+    const sections=['general','permissions','display','privacy','application','help'];
+    for (const section of sections) {
+      const selector='#v555-settings-overlay .v555-tab[data-page="'+section+'"]';
+      if (!(await page.locator(selector).count())) throw new Error('Missing settings section tab: '+section);
+      await tap(selector, 'settings section '+section);
+      await page.waitForFunction(pageName => {
+        const overlay=document.getElementById('v555-settings-overlay');
+        const active=overlay?.querySelector('.v555-page[data-page-body="'+pageName+'"]');
+        return !!overlay?.classList.contains('open') && !!active?.classList.contains('active');
+      }, section, { timeout: 5000 });
+    }
     const overlayData=await page.evaluate(() => ({
-      title:document.querySelector('#v45-settings-overlay .v45-title')?.textContent||'',
-      body:document.getElementById('v45-settings-body')?.innerText?.slice(0,300)||''
+      title:document.getElementById('v555-settings-title')?.textContent||'',
+      tabs:[...document.querySelectorAll('#v555-settings-overlay .v555-tab')].map(x=>x.dataset.page),
+      permissionButtons:document.querySelectorAll('#v555-settings-overlay [id^="v555-"][type="button"]').length,
+      switchButtons:document.querySelectorAll('#v555-settings-overlay .v555-switch').length,
+      sections:[...document.querySelectorAll('#v555-settings-overlay .v555-page')].map(x=>({id:x.dataset.pageBody,active:x.classList.contains('active')}))
     }));
+    if (overlayData.title!=='إعدادات المتميز الأصيل' ||
+        !overlayData.tabs.includes('permissions') ||
+        !overlayData.tabs.includes('display') ||
+        overlayData.permissionButtons < 2) {
+      throw new Error('The current settings surface is incomplete: '+JSON.stringify(overlayData));
+    }
+    await tap('#v555-close', 'close current settings');
+    await page.waitForFunction(() => document.getElementById('v555-settings-overlay')?.classList.contains('open') !== true,
+      null, { timeout: 5000 });
     return JSON.stringify(overlayData);
   });
 
