@@ -223,3 +223,14 @@ for (const iconName of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
 }
 if (adaptiveIconCount !== 2) throw new Error('Both adaptive launcher icons must be padded.');
 console.log('Adaptive launcher icons include a 10% brand-safe inset for full Arabic/English text visibility.');
+
+
+// Capacitor 9 supports Android 8.0 (API 26) and newer; keep this minimum explicit.
+const aseelVariablesGradle = path.join(ROOT, 'android', 'variables.gradle');
+let aseelGradleVars = await fs.readFile(aseelVariablesGradle, 'utf8');
+if (!/minSdkVersion\s*=\s*\d+/.test(aseelGradleVars)) {
+  throw new Error('Android minimum SDK declaration not found in variables.gradle');
+}
+aseelGradleVars = aseelGradleVars.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 26');
+await fs.writeFile(aseelVariablesGradle, aseelGradleVars, 'utf8');
+console.log('Android minimum SDK pinned to API 26 (Android 8.0+).');
