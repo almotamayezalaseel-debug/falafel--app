@@ -7802,9 +7802,8 @@ button[onclick^="v22ConfigureItem"],button[onclick^="addToCart"],button[onclick^
   return clean.map(x=>x.name);
  };
  window.v56GetFreeAddonCatalog=()=>window.__ASEEL_ORDER_POLISH_54__?.freeAddons?.map(x=>x.name)||[];
- window.v41RenderItemStation=()=>false;
- window.v41ResetItemStation=()=>true;
- function injectItemStation(){return false;}
+ // APP_ORDER_POLISH_54.js owns the single approved multi-select free-addons renderer.
+ // Do not overwrite its live render/reset functions here.
  window.renderStation=function(){document.getElementById('v22-station')?.remove();return false;};
  try{renderStation=window.renderStation;}catch(_){}
 

@@ -27,6 +27,20 @@
       top: 0 !important;
       z-index: 1200 !important;
       padding-top: env(safe-area-inset-top, 0px);
+      transition: transform 220ms ease, opacity 180ms ease !important;
+      will-change: transform;
+    }
+    html.aseel-native-android.aseel-chrome-hidden #main-header {
+      transform: translate3d(0,-110%,0) !important;
+      pointer-events: none !important;
+    }
+    html.aseel-native-android .bottom-nav {
+      transition: transform 220ms ease, opacity 180ms ease !important;
+      will-change: transform;
+    }
+    html.aseel-native-android.aseel-chrome-hidden .bottom-nav {
+      transform: translate3d(0,110%,0) !important;
+      pointer-events: none !important;
     }
     html.aseel-native-android #main-header #header-logo-img,
     html.aseel-native-android #main-header #default-logo-badge {
@@ -95,6 +109,38 @@
     }
   `;
   (document.head || document.documentElement).appendChild(style);
+
+  // Restore the original immersive scroll behavior on the customer home and menu.
+  const chromeRoot = document.documentElement;
+  const scrollPositions = new WeakMap();
+  const rootScroller = document.scrollingElement || document.documentElement;
+  scrollPositions.set(rootScroller, Math.max(0, rootScroller.scrollTop || 0));
+  let chromeFrame = 0;
+  function updateScrollChrome(target) {
+    const activeTab = document.querySelector('.tab-section.active[id^="tab-"]')?.id || '';
+    if (activeTab !== 'tab-home' && activeTab !== 'tab-menu') {
+      chromeRoot.classList.remove('aseel-chrome-hidden');
+      return;
+    }
+    const scroller = target === document ? (document.scrollingElement || document.documentElement) : target;
+    if (!scroller || typeof scroller.scrollTop !== 'number') return;
+    const current = Math.max(0, scroller.scrollTop);
+    const previous = scrollPositions.has(scroller) ? scrollPositions.get(scroller) : current;
+    scrollPositions.set(scroller, current);
+    if (current <= 8) { chromeRoot.classList.remove('aseel-chrome-hidden'); return; }
+    const delta = current - previous;
+    if (Math.abs(delta) < 3) return;
+    if (delta > 0) chromeRoot.classList.add('aseel-chrome-hidden');
+    else chromeRoot.classList.remove('aseel-chrome-hidden');
+  }
+  document.addEventListener('scroll', event => {
+    if (chromeFrame) return;
+    chromeFrame = requestAnimationFrame(() => { chromeFrame = 0; updateScrollChrome(event.target); });
+  }, true);
+  window.addEventListener('resize', () => {
+    if ((document.scrollingElement?.scrollTop || 0) <= 8) chromeRoot.classList.remove('aseel-chrome-hidden');
+  }, { passive: true });
+  window.AseelAndroidScrollChrome = Object.freeze({ enabled: true, threshold: 3, topRestore: 8 });
 
   // Older test builds could store bare root-level photo paths in local device data.
   // The APK now keeps one canonical copy under assets/, so transparently remap those paths.

@@ -323,6 +323,26 @@ async function screenshot(page, name) {
   await fs.writeFile(output, png);
 }
 let webViewBounds = null;
+async function captureNativeWebViewBounds(){
+  let dump='';
+  try {
+    adb(['shell','uiautomator','dump','/sdcard/aseel-window-hierarchy.xml'],{timeout:20000,maxBuffer:8*1024*1024});
+    dump=adb(['shell','cat','/sdcard/aseel-window-hierarchy.xml'],{timeout:12000,maxBuffer:8*1024*1024});
+  } catch(error) { throw new Error('Unable to capture native Android UI hierarchy for WebView bounds: '+String(error)); }
+  const nodes=[...dump.matchAll(/<node\b[^>]*>/g)].map(match=>match[0]), candidates=[];
+  for(const node of nodes){
+    const cls=node.match(/\bclass="([^"]+)"/), bounds=node.match(/\bbounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"/);
+    if(!cls||!bounds||!/WebView/i.test(cls[1]))continue;
+    const rect={left:+bounds[1],top:+bounds[2],right:+bounds[3],bottom:+bounds[4]};
+    rect.width=rect.right-rect.left;rect.height=rect.bottom-rect.top;
+    if(rect.width>100&&rect.height>100)candidates.push({className:cls[1],...rect});
+  }
+  candidates.sort((a,b)=>b.width*b.height-a.width*a.height);
+  if(!candidates.length)throw new Error('UIAutomator hierarchy contains no measurable native WebView node. hierarchyHead='+dump.slice(0,4000));
+  const result={...candidates[0],allWebViewNodes:candidates,source:'uiautomator-native-view-hierarchy'};
+  report.nativeWebViewHierarchy={source:result.source,nodes:candidates,xmlLength:dump.length};
+  return result;
+}
 async function discoverWebViewBounds(){
   const debug={};
   let wmSize='',wmDensity='';
@@ -344,6 +364,7 @@ async function discoverWebViewBounds(){
   const density=densityMatch?Number(densityMatch[1])/160:(viewport.dpr||1);
   if(!physicalWidth||!viewport.width||!viewport.height)throw new Error('Android display geometry is unavailable: '+JSON.stringify({wmSize,wmDensity,viewport}));
   const scale=physicalWidth/viewport.width,topInset=Math.round(24*density),contentHeight=Math.round(viewport.height*scale);
+  const nativeWebView=await captureNativeWebViewBounds();
   // Capture Android's actual app-window frame and system-bar frames. The prior
   // mapping inferred the WebView origin from a fixed 24dp status bar and did
   // not verify the native window's measured frame/insets.
@@ -356,11 +377,12 @@ async function discoverWebViewBounds(){
   const measuredFrame=frameMatches.length?frameMatches[frameMatches.length-1]:null;
   const barFrames=lines.filter(line=>/StatusBar|NavigationBar|InsetsSource|mStableInsets|mContentInsets|mVisibleInsets/i.test(line)).slice(0,80);
   const actualFrame=measuredFrame?{left:Number(measuredFrame[1]),top:Number(measuredFrame[2]),right:Number(measuredFrame[3]),bottom:Number(measuredFrame[4])}:null;
-  webViewBounds=actualFrame?{left:actualFrame.left,top:actualFrame.top,width:actualFrame.right-actualFrame.left,height:actualFrame.bottom-actualFrame.top}:{left:0,top:topInset,width:physicalWidth,height:contentHeight};
-  webViewBounds.right=webViewBounds.left+webViewBounds.width;webViewBounds.bottom=webViewBounds.top+webViewBounds.height;
+  webViewBounds={left:nativeWebView.left,top:nativeWebView.top,width:nativeWebView.width,height:nativeWebView.height};
+  webViewBounds.right=nativeWebView.right;webViewBounds.bottom=nativeWebView.bottom;
   debug.wmSize=wmSize;debug.wmDensity=wmDensity;debug.physicalSize={width:physicalWidth,height:physicalHeight};
   debug.viewportScale=scale;debug.boundsSource=actualFrame?'dumpsys-window-app-frame':'fallback-wm-size-and-css-viewport';
   debug.assumedTopInsetPx=topInset;debug.measuredAppWindowFrame=actualFrame;debug.appWindowBlock=appBlock;
+  debug.nativeWebViewBounds=nativeWebView;debug.nativeWebViewSource='uiautomator-native-view-hierarchy';
   debug.systemBarAndInsetsLines=barFrames;debug.screenshotMethod='adb exec-out screencap -p (capture is independent of CDP)';
   report.touchBoundsDebug=debug;report.touchMapping={webViewBounds,viewport};
   if(webViewBounds.width<100||webViewBounds.height<100||webViewBounds.bottom>physicalHeight+12)
@@ -426,6 +448,13 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
       hitStack:document.elementsFromPoint(x,y).slice(0,6).map(el=>({tag:el.tagName,id:el.id,cls:String(el.className||'').slice(0,120)})),
       hit:element?.id||element?.getAttribute('aria-label')||element?.tagName||'none'};
   },{x:cssX,y:cssY,selector});
+  const sidebarDebug = selector.includes('sidebar-backdrop') ? await page.evaluate(() => {
+    const el=document.querySelector('.sidebar-backdrop'),r=el?.getBoundingClientRect(),open=document.getElementById('sidebar')?.classList.contains('open')===true;
+    const point=r?{x:r.left+r.width/2,y:r.top+r.height/2}:null,hit=point?document.elementFromPoint(point.x,point.y):null;
+    return {open,backdropExists:!!el,rect:r?{x:r.x,y:r.y,width:r.width,height:r.height,top:r.top,right:r.right,bottom:r.bottom,left:r.left}:null,
+      display:el?getComputedStyle(el).display:'missing',visibility:el?getComputedStyle(el).visibility:'missing',zIndex:el?getComputedStyle(el).zIndex:'missing',
+      centerHit:hit?{tag:hit.tagName,id:hit.id,className:String(hit.className||'')}:null};
+  }) : null;
   const hit = await page.evaluate(({x,y,selector}) => {
     const target=document.querySelector(selector), element=document.elementFromPoint(x,y);
     return {
@@ -434,11 +463,12 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
       receivesTouch:!!(target&&element&&(target===element||target.contains(element)))
     };
   }, {x:cssX,y:cssY,selector});
-  if (!hit.receivesTouch) throw new Error('Touch target is obscured: '+JSON.stringify(hit));
+  if (!hit.receivesTouch) throw new Error('Touch target is obscured: '+JSON.stringify({hit,sidebarDebug,targetGeometryBefore}));
   const point = await touchCoordinates(cssX,cssY);
   adb(['shell', 'input', 'tap', String(point.x), String(point.y)]);
   await page.waitForTimeout(350);
   const after=await snapshot();
+  const nativeWebViewAfter=await captureNativeWebViewBounds();
   const targetGeometryAfter=await page.evaluate(({x,y,selector})=>{
     const target=document.querySelector(selector),rect=target?.getBoundingClientRect(),element=document.elementFromPoint(x,y);
     return {rect:rect?{x:rect.x,y:rect.y,width:rect.width,height:rect.height,top:rect.top,right:rect.right,bottom:rect.bottom,left:rect.left}:null,
@@ -456,7 +486,7 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   const expected = expectedTab ? {tab:'tab-'+expectedTab} :
     selector==='#header-robot-btn' ? {assistant:true} :
     selector==='button[onclick="openSidebar()"]' ? {sidebar:true} :
-    selector==='#sidebar-backdrop' ? {sidebarClosed:true} :
+    selector==='.sidebar-backdrop' ? {sidebarClosed:true} :
     selector==='#v5490-settings-sidebar-button' ? {settings:true} : null;
   if (expected?.tab && !after.activeTabs.includes(expected.tab)) {
     throw new Error('Physical tap did not open the requested tab '+expected.tab+': '+JSON.stringify({before,after,hit,point}));
@@ -475,6 +505,7 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   }
   const record={label,selector,cssX,cssY,androidX:point.x,androidY:point.y,hit,before,after,expected,webViewBounds,
     calibration:report.lastTouchCalibration,targetGeometryBefore,targetGeometryAfter,
+    nativeWebViewBefore:report.touchBoundsDebug?.nativeWebViewBounds||null,nativeWebViewAfter,
     androidWindowFrameBefore:report.touchBoundsDebug?.measuredAppWindowFrame||null,
     androidWindowBlockAfter:afterWindowBlock,
     systemBarAndInsetsBefore:report.touchBoundsDebug?.systemBarAndInsetsLines||[]};
@@ -574,6 +605,19 @@ async function scrollContainerToEndByTouch(selector,label) {
   },selector);
   if(!finalState||finalState.top+finalState.client<finalState.height-8)throw new Error('Policy text did not reach its end by physical swipes: '+JSON.stringify(finalState));
   return {swipes:24,scrollTop:finalState.top,scrollHeight:finalState.height};
+}
+async function tapTabFromDifferentState(tab,label){
+  const alreadyActive=await page.evaluate(name=>document.getElementById('tab-'+name)?.classList.contains('active')===true,tab);
+  if(alreadyActive){const other=tab==='menu'?'home':'menu';await tap('#bnav-'+other,'establish different starting tab before '+label);await waitTab(other);}
+  await tap('#bnav-'+tab,label);
+}
+async function swipeViewport(direction,label){
+  const viewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
+  const x=Math.round(viewport.width*.5),startY=Math.round(viewport.height*(direction==='up'?.82:.22)),endY=Math.round(viewport.height*(direction==='up'?.22:.82));
+  const start=await touchCoordinates(x,startY),end=await touchCoordinates(x,endY);
+  report.lastSwipe={label,direction,cssStart:{x,y:startY},cssEnd:{x,y:endY},physicalStart:start,physicalEnd:end,webViewBounds};
+  adb(['shell','input','swipe',String(start.x),String(start.y),String(end.x),String(end.y),'480']);
+  await page.waitForTimeout(350);
 }
 async function waitTab(id) {
   try {
@@ -987,7 +1031,7 @@ try {
   await test('Sidebar button opens and backdrop closes the drawer from home', async () => {
     await tap('button[onclick="openSidebar()"]', 'open sidebar');
     await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
-    await tap('#sidebar-backdrop', 'close sidebar backdrop', {x:0.05,y:0.5});
+    await tap('.sidebar-backdrop', 'close sidebar backdrop', {x:0.05,y:0.5});
     await page.waitForFunction(() => document.getElementById('sidebar')?.classList.contains('open') !== true, null, { timeout: 5000 });
     return 'drawer opened and closed through the visible backdrop';
   });
@@ -1005,7 +1049,7 @@ try {
   });
 
   await test('Menu search filters local cached menu items and releases the keyboard', async () => {
-    await tap('#bnav-menu', 'open menu for search');
+    await tapTabFromDifferentState('menu', 'open menu for search');
     await waitTab('menu');
     const search = page.locator('#menu-search-input');
     await search.fill('فلافل');
@@ -1041,15 +1085,43 @@ try {
     return 'free add-on options=' + freeOptions;
   });
 
+  await test('Android home and menu scroll hide and restore both navigation bars', async () => {
+    for (const tab of ['home','menu']) {
+      const current=await page.evaluate(name=>document.getElementById('tab-'+name)?.classList.contains('active')===true,tab);
+      if(!current){await tapTabFromDifferentState(tab,'open '+tab+' for scroll chrome test');await waitTab(tab);}
+      const before=await page.evaluate(()=>({scrollY:document.scrollingElement?.scrollTop||0}));
+      await swipeViewport('up',tab+' scroll upward to hide chrome');
+      await page.waitForFunction(()=>document.documentElement.classList.contains('aseel-chrome-hidden'),null,{timeout:4000});
+      const hidden=await page.evaluate(()=>({hidden:document.documentElement.classList.contains('aseel-chrome-hidden'),scrollY:document.scrollingElement?.scrollTop||0}));
+      if(!hidden.hidden||hidden.scrollY<=before.scrollY)throw new Error('Upward page scroll did not hide both bars on '+tab+': '+JSON.stringify({before,hidden}));
+      await swipeViewport('down',tab+' scroll downward to restore chrome');
+      await page.waitForFunction(()=>!document.documentElement.classList.contains('aseel-chrome-hidden'),null,{timeout:4000});
+      const restored=await page.evaluate(()=>document.documentElement.classList.contains('aseel-chrome-hidden'));
+      if(restored)throw new Error('Downward page scroll did not restore both bars on '+tab);
+      await page.evaluate(()=>{if(document.scrollingElement)document.scrollingElement.scrollTop=0;});
+    }
+    return 'home and menu both hide on upward scroll and restore on downward scroll';
+  });
+
   await test('Free add-on selection and add-to-cart action work', async () => {
     const optionSelector='#v41-item-station-options button, #v41-item-station-options label, #v41-item-station-options input[type="checkbox"], #v41-item-station-options [role="checkbox"], #v41-item-station-options [role="button"]';
-    const beforeSelection=await page.evaluate(()=>[...document.querySelectorAll('#v41-item-station-options input[type="checkbox"],#v41-item-station-options [role="checkbox"],#v41-item-station-options button,#v41-item-station-options label')].map(el=>({checked:el.checked===true,pressed:el.getAttribute('aria-pressed'),selected:el.classList.contains('selected')||el.classList.contains('active')})));
-    await tap(optionSelector, 'select current free add-on control');
-    const afterSelection=await page.evaluate(()=>[...document.querySelectorAll('#v41-item-station-options input[type="checkbox"],#v41-item-station-options [role="checkbox"],#v41-item-station-options button,#v41-item-station-options label')].map(el=>({checked:el.checked===true,pressed:el.getAttribute('aria-pressed'),selected:el.classList.contains('selected')||el.classList.contains('active')})));
-    if(JSON.stringify(beforeSelection)===JSON.stringify(afterSelection)) throw new Error('Physical tap did not change a free add-on selection state: '+JSON.stringify({beforeSelection,afterSelection}));
+    const buttons=page.locator('#v41-item-station-options button[data-v55-free-option]');
+    const optionCount=await buttons.count();
+    if(optionCount<2)throw new Error('Approved multi-select free addon list has fewer than two options: '+optionCount);
+    await tap('#v41-item-station-options button[data-v55-free-option]:nth-child(1)','select first approved free add-on');
+    await tap('#v41-item-station-options button[data-v55-free-option]:nth-child(2)','select second approved free add-on');
+    const selectedTwo=await page.evaluate(()=>[...document.querySelectorAll('#v41-item-station-options button[data-v55-free-option][aria-pressed="true"]')].map(x=>x.dataset.v55FreeOption));
+    if(selectedTwo.length!==2)throw new Error('Multiple free add-ons were not retained together: '+JSON.stringify(selectedTwo));
+    await tap('#v41-station-none','clear free add-ons and continue without extras');
+    const selectedNone=await page.evaluate(()=>document.querySelectorAll('#v41-item-station-options button[data-v55-free-option][aria-pressed="true"]').length);
+    if(selectedNone!==0)throw new Error('No-addons choice did not clear all selections: '+selectedNone);
+    await tap('#v41-item-station-options button[data-v55-free-option]:nth-child(1)','select one free add-on after clear');
+    await tap('#v41-item-station-options button[data-v55-free-option]:nth-child(2)','select another free add-on after clear');
+    const selectedFinal=await page.evaluate(()=>document.querySelectorAll('#v41-item-station-options button[data-v55-free-option][aria-pressed="true"]').length);
+    if(selectedFinal!==2)throw new Error('Multi-select state was lost before commit: '+selectedFinal);
     await tap('#v22-item-modal button[onclick*="v22CommitItem"]', 'commit item to cart');
     await page.waitForFunction(() => document.getElementById('cart-badge')?.textContent.trim() === '1', null, { timeout: 6000 });
-    return 'cart badge=1';
+    return JSON.stringify({approvedOptions:optionCount,selectedTogether:selectedFinal,noneChoiceAvailable:selectedNone===0,cartBadge:'1'});
   });
 
   await test('Bottom navigation opens cart after adding an item', async () => {
@@ -1089,7 +1161,7 @@ try {
   });
   await test('Native Android Back returns from cart to previous tab', async () => {
     // Navigate menu -> cart so the previous tab is deterministic.
-    await tap('#bnav-menu', 'open menu before back test');
+    await tapTabFromDifferentState('menu', 'open menu before back test');
     await waitTab('menu');
     await tap('#bnav-cart', 'return to cart before hardware back');
     await waitTab('cart');
