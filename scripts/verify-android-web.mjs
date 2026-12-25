@@ -86,7 +86,7 @@ if (!backNavigation.includes("if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.inst
 }
 
 const safeInteractions = await fs.readFile(path.join(WEB, 'APP_ANDROID_SAFE_INTERACTIONS.js'), 'utf8');
-if (!safeInteractions.includes('55.14.0') ||
+if (!safeInteractions.includes('55.15.0') ||
     !safeInteractions.includes('root.switchTab = safeSwitchTab') ||
     !safeInteractions.includes("root.addEventListener('aseel:android-back', onBackEvent, true)") ||
     !safeInteractions.includes('doc.body.appendChild(nav)') ||
@@ -101,12 +101,12 @@ if (!orderPolish.includes('v55FreeMarkupKey') ||
   fail('Item customization observer is not protected against its own option-list mutations.');
 }
 
-if (!html.includes("const ASEEL_RELEASE_VERSION = '55.14.0';")) {
-  fail('Android source version marker is not 55.14.0.');
+if (!html.includes("const ASEEL_RELEASE_VERSION = '55.15.0';")) {
+  fail('Android source version marker is not 55.15.0.');
 }
-if (!html.includes('APP_STARTUP_GATE_V55_11.js?v=55.14.0') ||
-    !html.includes('APP_ANDROID_LAYOUT_RUNTIME.js?v=55.14.0') ||
-    !html.includes('APP_ANDROID_SAFE_INTERACTIONS.js?v=55.14.0')) {
+if (!html.includes('APP_STARTUP_GATE_V55_11.js?v=55.15.0') ||
+    !html.includes('APP_ANDROID_LAYOUT_RUNTIME.js?v=55.15.0') ||
+    !html.includes('APP_ANDROID_SAFE_INTERACTIONS.js?v=55.15.0')) {
   fail('Android startup and layout runtime cache keys are stale.');
 }
 
@@ -176,7 +176,7 @@ if (duplicatedImageBytes.length) fail('Identical images still duplicated in Andr
 
 console.log(JSON.stringify({
   ok: true,
-  version: '55.14.0',
+  version: '55.15.0',
   localSupabaseSdk: true,
   localFontAwesome: true,
   externalScriptReferences: scriptRefs.filter(src => /^https?:/i.test(src)).length,
