@@ -19,6 +19,37 @@ function adb(args, options = {}) {
     maxBuffer: 16 * 1024 * 1024
   });
 }
+
+function enableOfflineModeForTest() {
+  const attempts = [];
+  const attempt = (name, args) => {
+    try {
+      const output = adb(args, { timeout: 12000 }).trim();
+      attempts.push({ name, ok: true, output: output.slice(0, 180) });
+      return true;
+    } catch (error) {
+      const stderr = error?.stderr ? String(error.stderr).trim() : '';
+      const stdout = error?.stdout ? String(error.stdout).trim() : '';
+      attempts.push({ name, ok: false, code: error?.status ?? null,
+        stderr: (stderr || stdout || error?.message || String(error)).slice(0, 400) });
+      return false;
+    }
+  };
+  attempt('svc-wifi-disable', ['shell', 'svc', 'wifi', 'disable']);
+  attempt('svc-data-disable', ['shell', 'svc', 'data', 'disable']);
+  attempt('airplane-mode-setting', ['shell', 'settings', 'put', 'global', 'airplane_mode_on', '1']);
+  attempt('airplane-mode-broadcast', ['shell', 'am', 'broadcast', '-a', 'android.intent.action.AIRPLANE_MODE', '--ez', 'state', 'true']);
+  attempt('wifi-setting-off', ['shell', 'settings', 'put', 'global', 'wifi_on', '0']);
+  attempt('cmd-wifi-disable', ['shell', 'cmd', 'wifi', 'set-wifi-enabled', 'disabled']);
+  let airplane = '', wifi = '';
+  try { airplane = adb(['shell', 'settings', 'get', 'global', 'airplane_mode_on']).trim(); } catch (_) {}
+  try { wifi = adb(['shell', 'settings', 'get', 'global', 'wifi_on']).trim(); } catch (_) {}
+  report.androidDevice.networkIsolation = { airplaneMode: airplane, wifiSetting: wifi, attempts };
+  if (airplane !== '1') {
+    throw new Error('Could not confirm Android emulator airplane mode. Offline acceptance was not started: ' + JSON.stringify(report.androidDevice.networkIsolation));
+  }
+  return report.androidDevice.networkIsolation;
+}
 async function waitForAndroidDevice() {
   try { execFileSync('adb', ['start-server'], { timeout:15000, stdio:'pipe' }); } catch (_) {}
   await waitUntil(() => {
@@ -541,8 +572,8 @@ try {
   };
   adb(['install', '-r', APK], { timeout: 120000 });
   adb(['shell', 'pm', 'clear', APP_ID], { timeout: 20000 });
-  adb(['shell', 'svc', 'wifi', 'disable']);
-  adb(['shell', 'svc', 'data', 'disable']);
+  enableOfflineModeForTest();
+  await new Promise(resolve => setTimeout(resolve, 1200));
   adb(['shell', 'am', 'force-stop', APP_ID]);
   adb(['shell', 'monkey', '-p', APP_ID, '-c', 'android.intent.category.LAUNCHER', '1'], { timeout: 20000 });
   try {
@@ -583,6 +614,11 @@ try {
   record('Local startup splash is bounded and independent from cloud',boot.localBoot?.completed===true&&Number(boot.localBoot.elapsedMs)<=2500&&!boot.startupOverlayVisible,JSON.stringify(boot.localBoot));
   if(!boot.nativeAndroid||boot.itemCount<10||!boot.localBoot?.localReady||!boot.policyControlsReady||!boot.supabaseClientReady)throw new Error('Android local startup prerequisites failed: '+JSON.stringify(boot));
   await screenshot(page,'01-first-screen.png');
+  const browserNetworkState = await page.evaluate(() => ({ online: navigator.onLine, type: navigator.connection?.type || null, effectiveType: navigator.connection?.effectiveType || null }));
+  report.androidDevice.browserNetworkState = browserNetworkState;
+  record('WebView confirms offline state before local interaction tests', browserNetworkState.online === false, JSON.stringify({ ...browserNetworkState, emulator: report.androidDevice.networkIsolation }));
+  if (browserNetworkState.online !== false) throw new Error('Emulator airplane mode is set but WebView still reports online; offline acceptance cannot be claimed.');
+
 
   await test('V57 sync runtime stays idle for an unauthenticated offline customer',async()=>{
     const value=await page.evaluate(()=>{const api=window.AseelSharedCloudSyncV57,state=api?.getState?.()||{};return {installed:api?.installed===true,pollIntervalMs:state.pollIntervalMs,ownerVerified:state.ownerVerified,scheduled:api?.schedule?.('qa-no-owner')===true};});
