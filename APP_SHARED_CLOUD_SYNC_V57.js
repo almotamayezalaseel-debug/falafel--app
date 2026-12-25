@@ -134,9 +134,17 @@
   const menuState=menuDeltaState();
   const jobs=[];
   const publicMenuAllowed=!menuState.pending;
+  const menuLoader=typeof root.v24LoadPublicCloud==='function'
+   ? root.v24LoadPublicCloud
+   : typeof root.loadPublicCloudDataV21==='function'
+    ? root.loadPublicCloudDataV21
+    : typeof root.loadV22Public==='function' ? root.loadV22Public : null;
+  let menuJobIndex=-1;
   refreshInProgress=true;
-  if(publicMenuAllowed&&typeof root.v24LoadPublicCloud==='function'){
-   jobs.push({name:'public-menu-and-branch-data',promise:Promise.resolve().then(()=>root.v24LoadPublicCloud())});
+  // V24 lives in a private script scope; the stable public bridge is loadPublicCloudDataV21.
+  if(publicMenuAllowed&&typeof menuLoader==='function'){
+   menuJobIndex=jobs.length;
+   jobs.push({name:'public-menu-and-branch-data',promise:Promise.resolve().then(()=>menuLoader())});
   }
   if(typeof root.v54RefreshSharedContent==='function'){
    jobs.push({name:'shared-page-content',promise:Promise.resolve().then(()=>root.v54RefreshSharedContent(false))});
@@ -147,11 +155,12 @@
   if(!jobs.length){refreshInProgress=false;return false;}
   refreshFlight=Promise.allSettled(jobs.map(job=>job.promise)).then(results=>{
    lastRefreshAt=Date.now();
-   const failed=results.map((value,index)=>({name:jobs[index].name,...value})).filter(value=>value.status==='rejected');
-   if(publicMenuAllowed&&ownerVerified()&&results[0]?.status==='fulfilled'&&results[0].value!==false){
+   const failed=results.map((value,index)=>({name:jobs[index].name,...value}))
+    .filter(value=>value.status==='rejected'||value.value===false);
+   if(menuJobIndex>=0&&ownerVerified()&&results[menuJobIndex]?.status==='fulfilled'&&results[menuJobIndex].value!==false){
     if(!saveMenuBaseline())console.warn('[V57] Could not refresh owner menu baseline after verified remote refresh.');
    }
-   if(failed.length)console.warn('[V57] Shared cloud refresh partially postponed:',failed.map(x=>x.name+': '+String(x.reason)).join(' | '),reason);
+   if(failed.length)console.warn('[V57] Shared cloud refresh partially postponed:',failed.map(x=>x.name+': '+String(x.reason||'not_confirmed')).join(' | '),reason);
    return failed.length===0;
   }).finally(()=>{refreshInProgress=false;refreshFlight=null;});
   return refreshFlight;
