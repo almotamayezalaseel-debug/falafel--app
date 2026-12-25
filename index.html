@@ -69,6 +69,11 @@ window.addEventListener('DOMContentLoaded',()=>{const appName=document.getElemen
 
     .sidebar-backdrop {
       position: fixed;
+      /* Chrome 69 / Android 8 does not implement the CSS inset shorthand. */
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
       inset: 0;
       background: rgba(0, 0, 0, 0.72);
       backdrop-filter: blur(3px);
@@ -284,8 +289,8 @@ body.extra20-chat-mode{overflow:hidden!important}
 .v22-field{width:100%;background:#070b12;color:white;border:1px solid #39465c;border-radius:11px;padding:10px 12px;font-size:12px;min-width:0}
 .v22-chip{border:1px solid rgba(212,175,55,.45);background:#111b2d;color:#f5d76e;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:900;white-space:nowrap}
 .v22-chip.selected{background:#d4af37;color:#111;border-color:#f5d76e}
-.v22-overlay{position:fixed;inset:0;z-index:15000;background:rgba(0,0,0,.84);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:14px}
-.v22-sheet{width:min(100%,520px);max-height:88dvh;overflow:auto;background:#101827;border:2px solid rgba(212,175,55,.78);border-radius:23px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.v22-overlay{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:15000;background:rgba(0,0,0,.84);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:14px}
+.v22-sheet{width:min(100%,520px);max-height:88vh;max-height:88dvh;overflow:auto;background:#101827;border:2px solid rgba(212,175,55,.78);border-radius:23px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 .v22-option{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#121e31;border:1px solid rgba(212,175,55,.25);border-radius:12px;padding:10px;font-size:12px}
 .v22-option small{font-size:10px}
 .v22-free-banner{background:linear-gradient(90deg,#063e30,#07543d);border:1px solid #10b981;border-radius:13px;padding:11px 13px;margin-bottom:10px;color:#d1fae5;font-size:12px;font-weight:900}
@@ -327,7 +332,7 @@ window.__V46_SUPABASE_LIBRARY_READY__ = !!supabase;
 </style>
 
 <style id="v56-customizer-style">
-.v56-customizer-sheet{background:#111827!important;color:#f8fafc!important;border:1px solid rgba(212,175,55,.5)!important;max-height:min(88dvh,820px)!important;overflow:auto!important;overscroll-behavior:contain!important}
+.v56-customizer-sheet{background:#111827!important;color:#f8fafc!important;border:1px solid rgba(212,175,55,.5)!important;max-height:820px!important;max-height:min(88vh,820px)!important;max-height:min(88dvh,820px)!important;overflow:auto!important;overscroll-behavior:contain!important}
 .v56-customizer-heading{display:flex;align-items:center;gap:10px;min-width:0}.v56-product-thumb{width:66px;height:66px;flex:0 0 66px;border-radius:12px;overflow:hidden;background:#172235;border:1px solid #475569;display:grid;place-items:center;color:#facc15;font-size:26px}.v56-product-thumb img{width:100%;height:100%;object-fit:cover}.v56-product-title{min-width:0;flex:1}.v56-product-title h3{font-size:15px;font-weight:1000;color:#fcd34d}.v56-product-title p{font-size:11px;color:#cbd5e1;margin-top:3px}.v56-paid-extras{margin-top:12px;padding:10px;border:1px solid #475569;border-radius:12px;background:#0b1322}.v56-paid-extras h4{font-weight:900;color:#fcd34d;font-size:13px}.v56-addon-list{display:grid;gap:6px;margin-top:8px}.v56-addon-option{padding:8px!important;margin:0!important;background:#17243a!important;border:1px solid #334155!important}.v56-paid-extras p{font-size:10px;color:#cbd5e1;margin-top:4px}
 #v41-item-station-options{display:flex;flex-wrap:wrap;gap:7px}
 #v22-item-modal{background:rgba(0,0,0,.78)!important;align-items:center!important;justify-content:center!important;padding:12px!important}

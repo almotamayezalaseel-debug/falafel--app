@@ -380,7 +380,8 @@ async function discoverWebViewBounds(){
   webViewBounds={left:nativeWebView.left,top:nativeWebView.top,width:nativeWebView.width,height:nativeWebView.height};
   webViewBounds.right=nativeWebView.right;webViewBounds.bottom=nativeWebView.bottom;
   debug.wmSize=wmSize;debug.wmDensity=wmDensity;debug.physicalSize={width:physicalWidth,height:physicalHeight};
-  debug.viewportScale=scale;debug.boundsSource=actualFrame?'dumpsys-window-app-frame':'fallback-wm-size-and-css-viewport';
+  debug.viewportScale=scale;debug.mappingScaleX=nativeWebView.width/viewport.width;debug.mappingScaleY=nativeWebView.height/viewport.height;
+  debug.boundsSource='uiautomator-native-view-hierarchy';
   debug.assumedTopInsetPx=topInset;debug.measuredAppWindowFrame=actualFrame;debug.appWindowBlock=appBlock;
   debug.nativeWebViewBounds=nativeWebView;debug.nativeWebViewSource='uiautomator-native-view-hierarchy';
   debug.systemBarAndInsetsLines=barFrames;debug.screenshotMethod='adb exec-out screencap -p (capture is independent of CDP)';
@@ -419,11 +420,22 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   if (!(await locator.count())) throw new Error('Missing control: ' + selector);
   await page.evaluate(({selector}) => {
     const element = document.querySelector(selector);
-    element?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+    element?.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'});
   }, {selector});
   await page.waitForTimeout(180);
   const box = await locator.boundingBox();
-  if (!box || box.width <= 0 || box.height <= 0) throw new Error('Control has no visible touch bounds: ' + selector);
+  if (!box || box.width <= 0 || box.height <= 0) {
+    const geometry = await page.evaluate(selector => {
+      const el=document.querySelector(selector),r=el?.getBoundingClientRect(),cs=el?getComputedStyle(el):null;
+      return {exists:!!el,rect:r?{x:r.x,y:r.y,width:r.width,height:r.height,top:r.top,right:r.right,bottom:r.bottom,left:r.left}:null,
+        className:String(el?.className||''),hidden:el?.hidden??null,display:cs?.display||null,visibility:cs?.visibility||null,
+        position:cs?.position||null,zIndex:cs?.zIndex||null,pointerEvents:cs?.pointerEvents||null,
+        scroll:{document:document.scrollingElement?.scrollTop||0,body:document.body?.scrollTop||0,html:document.documentElement?.scrollTop||0},
+        sidebarOpen:document.getElementById('sidebar')?.classList.contains('open')||false,
+        backdropOpen:document.getElementById('sidebar-backdrop')?.classList.contains('open')||false};
+    },selector);
+    throw new Error('Control has no visible touch bounds: '+selector+'; diagnostics='+JSON.stringify(geometry));
+  }
   const cssX = box.x + box.width * (position.x ?? 0.5);
   const cssY = box.y + box.height * (position.y ?? 0.5);
   const snapshot = () => page.evaluate(() => {
@@ -1081,8 +1093,18 @@ try {
       const liveOptions=await page.evaluate(()=>({html:document.getElementById('v41-item-station-options')?.innerHTML||'',text:document.getElementById('v41-item-station-options')?.innerText||''}));
       throw new Error('Current free add-on UI has no selectable controls: '+JSON.stringify(liveOptions));
     }
+    const modalState=await page.evaluate(()=>{
+      const el=document.getElementById('v22-item-modal'),r=el?.getBoundingClientRect(),cs=el?getComputedStyle(el):null;
+      return {exists:!!el,hidden:el?.classList.contains('hidden')??true,display:cs?.display||'missing',
+        rect:r?{x:r.x,y:r.y,width:r.width,height:r.height}:null,
+        viewport:{width:innerWidth,height:innerHeight}};
+    });
+    if(!modalState.exists||modalState.hidden||modalState.display==='none'||!modalState.rect||modalState.rect.width<innerWidth*.8||modalState.rect.height<innerHeight*.8)
+      throw new Error('Item customizer overlay is not covering the native WebView viewport: '+JSON.stringify(modalState));
     await screenshot(page, '05-item-customizer.png');
-    return 'free add-on options=' + freeOptions;
+    await tap('#v22-item-modal .v56-customizer-heading button[onclick="v22CloseCustomizer()"]','close customizer before navigation and scroll tests');
+    await page.waitForFunction(()=>document.getElementById('v22-item-modal')?.classList.contains('hidden')===true,null,{timeout:4000});
+    return 'free add-on options=' + freeOptions + '; customizer visible in WebView and closed cleanly';
   });
 
   await test('Android home and menu scroll hide and restore both navigation bars', async () => {
@@ -1098,12 +1120,29 @@ try {
       await page.waitForFunction(()=>!document.documentElement.classList.contains('aseel-chrome-hidden'),null,{timeout:4000});
       const restored=await page.evaluate(()=>document.documentElement.classList.contains('aseel-chrome-hidden'));
       if(restored)throw new Error('Downward page scroll did not restore both bars on '+tab);
-      await page.evaluate(()=>{if(document.scrollingElement)document.scrollingElement.scrollTop=0;});
+      // Restore the real page scroller to its top using physical gestures; do not
+      // assume documentElement is the active scroller on every WebView version.
+      for(let n=0;n<10;n++){
+        const top=await page.evaluate(()=>Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0));
+        if(top<=8)break;
+        await swipeViewport('down',tab+' return physically to page top '+(n+1));
+        await page.waitForTimeout(120);
+      }
+      const atTop=await page.evaluate(()=>Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0)<=8);
+      if(!atTop)throw new Error('Physical downward swipes did not return '+tab+' to the top of the page');
+      if(document.documentElement.classList.contains('aseel-chrome-hidden'))throw new Error('Chrome bars remained hidden at the top of '+tab);
     }
     return 'home and menu both hide on upward scroll and restore on downward scroll';
   });
 
   await test('Free add-on selection and add-to-cart action work', async () => {
+    await tapTabFromDifferentState('home','return home to verify approved free add-ons');
+    await waitTab('home');
+    await tap('#home-items-grid button[onclick*="v22ConfigureItem("]','open customizer for approved free add-ons');
+    await page.waitForFunction(()=>{
+      const el=document.getElementById('v22-item-modal'),r=el?.getBoundingClientRect(),cs=el?getComputedStyle(el):null;
+      return !!el&&!el.classList.contains('hidden')&&cs?.display!=='none'&&!!r&&r.width>innerWidth*.8&&r.height>innerHeight*.8;
+    },null,{timeout:6000});
     const optionSelector='#v41-item-station-options button, #v41-item-station-options label, #v41-item-station-options input[type="checkbox"], #v41-item-station-options [role="checkbox"], #v41-item-station-options [role="button"]';
     const buttons=page.locator('#v41-item-station-options button[data-v55-free-option]');
     const optionCount=await buttons.count();
