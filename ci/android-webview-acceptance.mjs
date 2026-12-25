@@ -686,7 +686,7 @@ try {
   });
   record('Android router matches the selected source checkpoint',
     router.installed === EXPECT_SAFE_ROUTER &&
-      (!EXPECT_SAFE_ROUTER || (router.version === '55.14.0' && router.bottomNavOnBody &&
+      (!EXPECT_SAFE_ROUTER || (router.version === '55.15.0' && router.bottomNavOnBody &&
         router.bottomNavZIndex === '2000' && router.modalAboveBottomNav)),
     JSON.stringify(router));
   if (boot.policyVisible) {
