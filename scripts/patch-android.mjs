@@ -197,7 +197,7 @@ const aseelAdaptiveDir = path.join(aseelAdaptiveResDir, 'mipmap-anydpi-v26');
 await fs.mkdir(aseelAdaptiveDir, { recursive: true });
 const adaptiveIconXml = `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@mipmap/ic_launcher_background" />
+    <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
 </adaptive-icon>`;
 let adaptiveIconCount = 0;
