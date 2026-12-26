@@ -64,26 +64,36 @@ def main() -> None:
         if "APP_ORDER_FEE_PREVIEW_V57.js?v=55.16.0" not in index:
             fail("live delivery-fee preview runtime is not included")
         back_runtime = archive.read("assets/public/APP_BACK_NAVIGATION_V1.js").decode("utf-8", "replace")
-        # prepare-android-web.mjs transpiles optional chaining to Chrome 69 syntax.
-        # Match the exact guard in either source or downlevel output; do not accept
-        # unrelated references elsewhere in the legacy navigation module.
+        # esbuild/Chrome 69 output can alias the global object to a temporary
+        # variable (for example: (_a2 = root.__ASEEL_ANDROID_SAFE_INTERACTIONS__)
+        # == null ? void 0 : _a2.installed). Require the guard inside BOTH
+        # legacy listeners, not merely an unrelated token occurrence elsewhere.
         import re
-        legacy_back_guard = re.search(
-            r"if\s*\(\s*(?:root\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\?\.\s*installed"
-            r"|root\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\s*==\s*null\s*\?\s*void 0"
-            r"\s*:\s*root\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\.installed)"
-            r"\s*\)\s*return\s*;",
-            back_runtime,
-        ) is not None
-        if not legacy_back_guard:
-            token = "root.__ASEEL_ANDROID_SAFE_INTERACTIONS__"
-            offsets = [match.start() for match in re.finditer(re.escape(token), back_runtime)]
-            print("APK BACK GUARD DIAGNOSTIC: occurrences=" + str(len(offsets)))
-            for number, offset in enumerate(offsets, 1):
-                start = max(0, offset - 140)
-                end = min(len(back_runtime), offset + len(token) + 180)
-                print("APK BACK GUARD DIAGNOSTIC " + str(number) + ": " + repr(back_runtime[start:end]))
-            fail("Legacy back handler can still double-handle Android navigation")
+        guard_pattern = re.compile(
+            r"if\\s*\\(\\s*(?:"
+            r"root\\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\\?\\.\\s*installed"
+            r"|root\\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\\s*==\\s*null\\s*\\?\\s*void\\s+0"
+            r"\\s*:\\s*root\\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\\.installed"
+            r"|\\(\\s*(?P<alias>_[A-Za-z0-9_$]+)\\s*=\\s*root\\.__ASEEL_ANDROID_SAFE_INTERACTIONS__"
+            r"\\s*\\)\\s*==\\s*null\\s*\\?\\s*void\\s+0\\s*:\\s*(?P=alias)\\.installed"
+            r")\\s*\\)\\s*return\\s*;"
+        )
+        def listener_body(event_name: str, callback: str):
+            pattern = (
+                r"root\\.addEventListener\\(\\s*[\"']" + re.escape(event_name) +
+                r"[\"']\\s*,\\s*" + callback + r"\\s*\\{(?P<body>.*?)\\}\\s*\\);"
+            )
+            match = re.search(pattern, back_runtime, re.DOTALL)
+            return match.group("body") if match else None
+
+        popstate_body = listener_body("popstate", r"\\(event\\)\\s*=>")
+        android_back_body = listener_body("aseel:android-back", r"\\(\\)\\s*=>")
+        popstate_guard = bool(popstate_body and guard_pattern.search(popstate_body)
+                              and re.search(r"\\bonPopState\\s*\\(\\s*event\\s*\\)", popstate_body))
+        android_back_guard = bool(android_back_body and guard_pattern.search(android_back_body)
+                                  and re.search(r"\\bgoBack\\s*\\(\\s*\\)", android_back_body))
+        if not popstate_guard or not android_back_guard:
+            fail("Both legacy popstate and native Android-back listeners must stop when the safe router is installed")
         safe_runtime = archive.read("assets/public/APP_ANDROID_SAFE_INTERACTIONS.js").decode("utf-8", "replace")
         if "root.switchTab = safeSwitchTab" not in safe_runtime or "aseel:android-back" not in safe_runtime:
             fail("Android tap-safe navigation/back recovery is missing")

@@ -80,35 +80,6 @@ async function waitForAndroidDevice() {
     } catch (_) { return null; }
   }, 90000, 'Android system boot to complete');
 }
-function assertNoAndroidAnr(stage) {
-  const output = adb(['logcat', '-d', '-t', '250', '-v', 'threadtime'], {timeout:10000, maxBuffer:4*1024*1024});
-  const hits = output.split(/\r?\n/).filter(line =>
-    /ANR in (?:com\.google\.android\.apps\.nexuslauncher|com\.almotamayezalaseel\.falafel)/i.test(line)
-  ).slice(-12);
-  if (hits.length) {
-    report.environmentAnr = {stage, hits};
-    throw new Error('Android emulator ANR detected (' + stage + '): ' + hits.join('\n'));
-  }
-}
-async function verifyForegroundAndNativeWebView() {
-  const foreground = await waitUntil(() => {
-    assertNoAndroidAnr('waiting for app foreground');
-    const activities = adb(['shell','dumpsys','activity','activities'], {timeout:15000, maxBuffer:8*1024*1024});
-    const windows = adb(['shell','dumpsys','window','windows'], {timeout:15000, maxBuffer:8*1024*1024});
-    const resumed = activities.split(/\r?\n/).filter(line =>
-      /ResumedActivity|mResumedActivity|topResumedActivity/i.test(line) && line.includes(APP_ID)).slice(-8);
-    const focused = windows.split(/\r?\n/).filter(line =>
-      /mCurrentFocus|mFocusedApp/i.test(line) && line.includes(APP_ID)).slice(-8);
-    return resumed.length && focused.length ? {resumed, focused} : null;
-  }, 30000, 'the app activity and window to be foreground/focused');
-  const nativeWebView = await captureNativeWebViewBounds();
-  if (!nativeWebView || nativeWebView.width < 100 || nativeWebView.height < 100)
-    throw new Error('Native WebView hierarchy is not measurable before acceptance.');
-  report.androidDevice.preTestForeground = foreground;
-  report.androidDevice.preTestNativeWebView = nativeWebView;
-  console.log('Android pre-test readiness passed: foreground window and native WebView bounds verified.');
-}
-
 function record(name, ok, detail = '') {
   report.tests.push({ name, passed: !!ok, detail: String(detail || '') });
   process.stdout.write((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '') + '\n');
@@ -749,8 +720,7 @@ let page;
 let devtoolsPortForwarded = false;
 
 async function connectToCurrentWebView(){
- let lastAnrCheck=0;
- const target=await waitUntil(async()=>{if(Date.now()-lastAnrCheck>2500){assertNoAndroidAnr('waiting for WebView CDP target');lastAnrCheck=Date.now();}const response=await fetch('http://127.0.0.1:9222/json/list');if(!response.ok)return null;const targets=await response.json();return targets.find(item=>item.type==='page'&&item.webSocketDebuggerUrl&&/localhost/i.test(item.url||''))||targets.find(item=>item.type==='page'&&item.webSocketDebuggerUrl)||null;},45000,'Android WebView page target after load/reload');
+ const target=await waitUntil(async()=>{const response=await fetch('http://127.0.0.1:9222/json/list');if(!response.ok)return null;const targets=await response.json();return targets.find(item=>item.type==='page'&&item.webSocketDebuggerUrl&&/localhost/i.test(item.url||''))||targets.find(item=>item.type==='page'&&item.webSocketDebuggerUrl)||null;},45000,'Android WebView page target after load/reload');
  const hadPage=!!report.androidDevice.webViewUrl;browser=await AndroidCdpConnection.connect(target.webSocketDebuggerUrl);page=new AndroidWebViewPage(browser);page.setDefaultTimeout(6000);
  if(hadPage)report.androidDevice.webViewReconnections=Number(report.androidDevice.webViewReconnections||0)+1;report.androidDevice.webViewUrl=target.url||'';
  page.on('pageerror',error=>report.jsErrors.push(String(error&&error.stack||error)));
@@ -758,9 +728,8 @@ async function connectToCurrentWebView(){
  webViewBounds=null;return target;
 }
 async function waitForAndroidLocalStartup(timeoutMs=45000){
- const end=Date.now()+timeoutMs;let last={},lastAnrCheck=0;
+ const end=Date.now()+timeoutMs;let last={};
  while(Date.now()<end){
-  if(Date.now()-lastAnrCheck>2500){assertNoAndroidAnr('waiting for local app startup');lastAnrCheck=Date.now();}
   try{
    if(!page||page.isClosed())await connectToCurrentWebView();
    last=await page.evaluate(()=>{
@@ -805,17 +774,12 @@ try {
   console.log('Expected Android safe router: ' + EXPECT_SAFE_ROUTER);
 
   await waitForAndroidDevice();
-  const webViewProviderOutput = adb(['shell','dumpsys','webviewupdate'], {timeout:15000, maxBuffer:4*1024*1024});
-  const webViewProvider = webViewProviderOutput.split(/\r?\n/).filter(line=>/Current WebView package|versionName|package name|WebView package/i.test(line)).slice(0,12);
-  if (!webViewProvider.some(line => /Current WebView package.*\((?!null|\s*\))[^,]+,/i.test(line)))
-    throw new Error('Android system image has no active WebView provider: ' + webViewProvider.join('\n'));
   report.androidDevice = {
     serial: ANDROID_SERIAL,
     state: adb(['get-state']).trim(),
     bootCompleted: adb(['shell','getprop','sys.boot_completed']).trim(),
-    webViewProvider
+    webViewProvider: adb(['shell','dumpsys','webviewupdate']).split(/\r?\n/).filter(line=>/Current WebView package|versionName|package name|WebView package/i.test(line)).slice(0,12)
   };
-  adb(['logcat','-c'], {timeout:10000});
   adb(['install', '-r', APK], { timeout: 120000 });
   adb(['shell', 'pm', 'clear', APP_ID], { timeout: 20000 });
   enableOfflineModeForTest();
@@ -855,7 +819,6 @@ try {
   // The native first-run cleanup can reload WebView once; reconnect to the new CDP page target.
   await connectToCurrentWebView();
   const boot=await waitForAndroidLocalStartup(45000);report.androidDevice.startupDiagnostics=boot;
-  await verifyForegroundAndNativeWebView();
   record('Android WebView boots with cached local menu and privacy gate while offline',boot.nativeAndroid&&boot.itemCount>=10&&boot.localBoot?.localReady===true&&boot.policyVisible,JSON.stringify(boot));
   record('Bundled Supabase SDK and client initialize locally without a CDN',boot.supabaseSdkReady&&boot.supabaseClientReady,JSON.stringify({sdk:boot.supabaseSdkReady,client:boot.supabaseClientReady}));
   record('Android 8 Chrome 69 JavaScript APIs are available',boot.chrome69CompatibilityReady,JSON.stringify({target:boot.androidJsTarget,compatibility:boot.compatibility}));

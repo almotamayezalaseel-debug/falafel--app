@@ -38,14 +38,11 @@ jobs:
         include:
           - label: android-8-api26
             api_level: 26
-            system_image_target: google_apis
             version_code: 160
             expect_safe_router: 'true'
             expect_auto_hours: 'true'
           - label: android-14-api34
             api_level: 34
-            # AOSP image avoids Google Play/launcher background services; verify WebView pre-test.
-            system_image_target: default
             version_code: 161
             expect_safe_router: 'true'
             expect_auto_hours: 'true'
@@ -140,6 +137,7 @@ jobs:
           npm run android:sync
 
       - name: Build checkpoint APK with the persistent release signer
+        id: build_diagnostic
         working-directory: source
         shell: bash
         run: |
@@ -159,29 +157,38 @@ jobs:
           "$SDK_ROOT/build-tools/37.0.0/apksigner" verify --verbose dist/Almotamayez-Alaseel-diagnostic.apk
           "$SDK_ROOT/build-tools/37.0.0/aapt" dump badging dist/Almotamayez-Alaseel-diagnostic.apk | grep "package: name='com.almotamayezalaseel.falafel' versionCode='${{ matrix.version_code }}'"
           sha256sum dist/Almotamayez-Alaseel-diagnostic.apk | tee dist/diagnostic-apk-sha256.txt
-          printf 'DIAGNOSTIC ONLY - for testing; not a final release. Run: %s\n' "${{ github.run_number }}" > dist/DIAGNOSTIC-ONLY-READ-ME.txt
+          printf 'DIAGNOSTIC ONLY - for phone testing; not a final release. Run: %s\\n' "${{ github.run_number }}" > dist/DIAGNOSTIC-ONLY-READ-ME.txt
           mkdir -p ci-artifacts
           python3 - <<'PY'
-          import re, zipfile
+          import re
+          import zipfile
           from pathlib import Path
-          with zipfile.ZipFile('dist/Almotamayez-Alaseel-diagnostic.apk') as archive:
+          apk = Path('dist/Almotamayez-Alaseel-diagnostic.apk')
+          with zipfile.ZipFile(apk) as archive:
               source = archive.read('assets/public/APP_BACK_NAVIGATION_V1.js').decode('utf-8', 'replace')
-          token = 'root.__ASEEL_ANDROID_SAFE_INTERACTIONS__'
-          offsets = [m.start() for m in re.finditer(re.escape(token), source)]
-          lines = ['Packaged APP_BACK_NAVIGATION_V1.js; token occurrences=' + str(len(offsets))]
-          for index, offset in enumerate(offsets, 1):
-              lines.append('\n--- occurrence %d ---\n%s' % (index, source[max(0, offset-220):min(len(source), offset+len(token)+260)]))
-          output = '\n'.join(lines) + '\n'
+          lines = ['Extracted from the actual packaged assets/public/APP_BACK_NAVIGATION_V1.js']
+          for event in ('popstate', 'aseel:android-back'):
+              pattern = r'root\\.addEventListener\\(\\s*["\\']' + re.escape(event) + r'["\\']'
+              match = re.search(pattern, source)
+              if not match:
+                  lines.append('\\nMISSING listener: ' + event)
+                  continue
+              end = source.find('});', match.start())
+              if end < 0:
+                  lines.append('\\nUNTERMINATED listener: ' + event)
+                  continue
+              lines.append('\\n--- ' + event + ' ---\\n' + source[match.start():end+3])
+          output = '\\n'.join(lines) + '\\n'
           Path('ci-artifacts/packaged-back-guard.txt').write_text(output, encoding='utf-8')
-          print('=== PACKAGED BACK GUARD SOURCE BEGIN ===')
+          print('=== ACTUAL PACKAGED BACK-GUARD EXTRACT BEGIN ===')
           print(output)
-          print('=== PACKAGED BACK GUARD SOURCE END ===')
-          if not offsets: print('WARNING: expected guard token not found in packaged script.')
+          print('=== ACTUAL PACKAGED BACK-GUARD EXTRACT END ===')
           PY
 
 
-      - name: Upload signed diagnostic APK for phone testing (not a release)
-        if: matrix.api_level == 26
+
+      - name: Upload signed diagnostic APK (not a release)
+        if: steps.build_diagnostic.outcome == 'success' && matrix.api_level == 26
         uses: actions/upload-artifact@v4
         with:
           name: Almotamayez-Alaseel-DIAGNOSTIC-ONLY-APK-${{ github.run_number }}
@@ -209,7 +216,7 @@ jobs:
           profile: pixel_2
           cores: 2
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-metrics -camera-back none -camera-front none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           working-directory: source
           script: node ci/android-webview-acceptance.mjs
