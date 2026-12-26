@@ -97,7 +97,9 @@ def main() -> None:
             fail("Both legacy popstate and native Android-back listeners must stop when the safe router is installed")
         safe_runtime = archive.read("assets/public/APP_ANDROID_SAFE_INTERACTIONS.js").decode("utf-8", "replace")
         startup_stability = archive.read("assets/public/APP_ANDROID_STARTUP_STABILITY_V1.js").decode("utf-8", "replace")
-        for marker in ("quietWindowMs: 12000", "aseel:native-startup-idle", "aseel-sidebar-open", "extra20-chat-mode", "auth-pass-confirm-wrap", "aseel-chat-close"):
+        if not re.search(r"quietWindowMs\\s*:\\s*(?:12000|12e3)", startup_stability):
+            fail("native startup quiet window is not packaged with the expected 12-second duration")
+        for marker in ("aseel:native-startup-idle", "aseel-sidebar-open", "extra20-chat-mode", "auth-pass-confirm-wrap", "aseel-chat-close"):
             if marker not in startup_stability:
                 fail("native startup/UI stability control missing: " + marker)
         if "root.switchTab = safeSwitchTab" not in safe_runtime or "aseel:android-back" not in safe_runtime:
