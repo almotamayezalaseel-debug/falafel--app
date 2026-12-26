@@ -194,36 +194,20 @@ console.log(JSON.stringify({
 // Keep the complete Arabic/English brand logo inside Android's adaptive-icon safe zone.
 const aseelAdaptiveResDir = path.join(ROOT, 'android', 'app', 'src', 'main', 'res');
 const aseelAdaptiveDir = path.join(aseelAdaptiveResDir, 'mipmap-anydpi-v26');
-const aseelDrawableDir = path.join(aseelAdaptiveResDir, 'drawable');
 await fs.mkdir(aseelAdaptiveDir, { recursive: true });
-await fs.mkdir(aseelDrawableDir, { recursive: true });
-const insetDrawable = `<?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@mipmap/ic_launcher_foreground"
-    android:inset="16dp" />`;
-await fs.writeFile(path.join(aseelDrawableDir, 'aseel_launcher_foreground_inset.xml'), insetDrawable, 'utf8');
+const adaptiveIconXml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>`;
 let adaptiveIconCount = 0;
 for (const iconName of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
   const iconPath = path.join(aseelAdaptiveDir, iconName);
-  let xml = await fs.readFile(iconPath, 'utf8').catch(() => '');
-  if (!xml) {
-    xml = `<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@mipmap/ic_launcher_background" />
-    <foreground android:drawable="@drawable/aseel_launcher_foreground_inset" />
-</adaptive-icon>`;
-  } else if (!xml.includes('@drawable/aseel_launcher_foreground_inset')) {
-    const replaced = xml.replace(/(<foreground\b[^>]*android:drawable=")[^"]+(")/,
-      '$1@drawable/aseel_launcher_foreground_inset$2');
-    if (replaced === xml) throw new Error('Could not set the safe inset on ' + iconName);
-    xml = replaced;
-  }
-  await fs.writeFile(iconPath, xml, 'utf8');
+  await fs.writeFile(iconPath, adaptiveIconXml, 'utf8');
   adaptiveIconCount += 1;
 }
-if (adaptiveIconCount !== 2) throw new Error('Both adaptive launcher icons must be padded.');
-console.log('Adaptive launcher icons include a 10% brand-safe inset for full Arabic/English text visibility.');
-
+if (adaptiveIconCount !== 2) throw new Error('Both adaptive launcher icons must use the full-size foreground.');
+console.log('Adaptive launcher icons use the full-size foreground; the extra 16dp inset has been removed.');
 
 // Capacitor 9 supports Android 8.0 (API 26) and newer; keep this minimum explicit.
 const aseelVariablesGradle = path.join(ROOT, 'android', 'variables.gradle');

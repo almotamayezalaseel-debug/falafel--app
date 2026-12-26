@@ -293,6 +293,12 @@
     const runAfterMainUi = () => {
       if (scheduled) return;
       scheduled = true;
+      if (state.isNativeAndroid) {
+        window.addEventListener('aseel:native-startup-idle', () => {
+          setTimeout(() => checkUpdates(false), 15000);
+        }, { once: true });
+        return;
+      }
       setTimeout(() => checkUpdates(false), 1200);
     };
     window.addEventListener('aseel:main-ui-ready', runAfterMainUi, { once: true });

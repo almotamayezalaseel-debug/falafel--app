@@ -30,7 +30,8 @@
  }
  function ownerVerified(){
   try{
-   return root.navigator?.onLine!==false&&root.v45IsCloudOwner?.()===true&&
+   const paused=typeof root.v45ShouldPauseBackgroundCloud==='function'&&root.v45ShouldPauseBackgroundCloud();
+   return !paused&&root.navigator?.onLine!==false&&root.v45IsCloudOwner?.()===true&&
     root.v21OwnerIsVerified?.()===true&&!!root.v21OwnerToken?.()&&
     root.v45OfflineOwnerMode!==true&&root.sessionStorage?.getItem('v45_offline_owner_active')!=='1';
   }catch(_){return false;}
@@ -144,16 +145,21 @@
   // V24 lives in a private script scope; the stable public bridge is loadPublicCloudDataV21.
   if(publicMenuAllowed&&typeof menuLoader==='function'){
    menuJobIndex=jobs.length;
-   jobs.push({name:'public-menu-and-branch-data',promise:Promise.resolve().then(()=>menuLoader())});
+   jobs.push({name:'public-menu-and-branch-data',run:()=>menuLoader()});
   }
   if(typeof root.v54RefreshSharedContent==='function'){
-   jobs.push({name:'shared-page-content',promise:Promise.resolve().then(()=>root.v54RefreshSharedContent(false))});
+   jobs.push({name:'shared-page-content',run:()=>root.v54RefreshSharedContent(false)});
   }
   if(typeof root.v47RefreshCloudSettings==='function'){
-   jobs.push({name:'service-hours-and-status',promise:Promise.resolve().then(()=>root.v47RefreshCloudSettings())});
+   jobs.push({name:'service-hours-and-status',run:()=>root.v47RefreshCloudSettings()});
   }
   if(!jobs.length){refreshInProgress=false;return false;}
-  refreshFlight=Promise.allSettled(jobs.map(job=>job.promise)).then(results=>{
+  refreshFlight=(async()=>{
+   const results=[];
+   for(const job of jobs){
+    try{results.push({status:'fulfilled',value:await job.run()});}
+    catch(error){results.push({status:'rejected',reason:error});}
+   }
    lastRefreshAt=Date.now();
    const failed=results.map((value,index)=>({name:jobs[index].name,...value}))
     .filter(value=>value.status==='rejected'||value.value===false);
@@ -162,7 +168,7 @@
    }
    if(failed.length)console.warn('[V57] Shared cloud refresh partially postponed:',failed.map(x=>x.name+': '+String(x.reason||'not_confirmed')).join(' | '),reason);
    return failed.length===0;
-  }).finally(()=>{refreshInProgress=false;refreshFlight=null;});
+  })().finally(()=>{refreshInProgress=false;refreshFlight=null;});
   return refreshFlight;
  }
  function onResume(reason){

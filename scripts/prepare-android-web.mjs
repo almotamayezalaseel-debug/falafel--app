@@ -92,6 +92,10 @@ const safeInteractionsTag = '<script defer src="APP_ANDROID_SAFE_INTERACTIONS.js
 if (!html.includes('APP_ANDROID_SAFE_INTERACTIONS.js')) {
   html = html.replace('</body>', safeInteractionsTag + '\n</body>');
 }
+const startupStabilityTag = '<script defer src="APP_ANDROID_STARTUP_STABILITY_V1.js?v=55.16.0"></script>';
+if (!html.includes('APP_ANDROID_STARTUP_STABILITY_V1.js')) {
+  html = html.replace('</body>', startupStabilityTag + '\n</body>');
+}
 html = html.replaceAll("ALMOTAMAYIZ_ALASEEL_55_11_STARTUP_REPAIR","ALMOTAMAYIZ_ALASEEL_55_16_QA_READINESS");
 html = html.replace("const ASEEL_RELEASE_VERSION = '55.15.0';","const ASEEL_RELEASE_VERSION = '55.16.0';");
 

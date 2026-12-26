@@ -16,6 +16,7 @@ REQUIRED = {
     "assets/public/APP_BACK_NAVIGATION_V1.js",
     "assets/public/APP_STARTUP_GATE_V55_11.js",
     "assets/public/APP_ANDROID_SAFE_INTERACTIONS.js",
+    "assets/public/APP_ANDROID_STARTUP_STABILITY_V1.js",
     "assets/public/APP_SHARED_CLOUD_SYNC_V57.js",
     "assets/public/APP_ORDER_FEE_PREVIEW_V57.js",
     "assets/public/APP_NATIVE_SCREEN_SECURITY.js",
@@ -95,6 +96,10 @@ def main() -> None:
         if not popstate_guard or not android_back_guard:
             fail("Both legacy popstate and native Android-back listeners must stop when the safe router is installed")
         safe_runtime = archive.read("assets/public/APP_ANDROID_SAFE_INTERACTIONS.js").decode("utf-8", "replace")
+        startup_stability = archive.read("assets/public/APP_ANDROID_STARTUP_STABILITY_V1.js").decode("utf-8", "replace")
+        for marker in ("quietWindowMs: 12000", "aseel:native-startup-idle", "aseel-sidebar-open", "extra20-chat-mode", "auth-pass-confirm-wrap"):
+            if marker not in startup_stability:
+                fail("native startup/UI stability control missing: " + marker)
         if "root.switchTab = safeSwitchTab" not in safe_runtime or "aseel:android-back" not in safe_runtime:
             fail("Android tap-safe navigation/back recovery is missing")
         # esbuild normalizes JavaScript string literals to double quotes in the

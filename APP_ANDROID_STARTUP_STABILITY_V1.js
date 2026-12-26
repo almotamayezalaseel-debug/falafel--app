@@ -1,0 +1,229 @@
+(function installAseelAndroidStartupStability(root, doc) {
+  "use strict";
+  if (!root || !doc) return;
+  var nativeAndroid = false;
+  try {
+    nativeAndroid = !!(root.Capacitor &&
+      typeof root.Capacitor.isNativePlatform === "function" &&
+      root.Capacitor.isNativePlatform() &&
+      typeof root.Capacitor.getPlatform === "function" &&
+      root.Capacitor.getPlatform() === "android");
+  } catch (_) {}
+  if (!nativeAndroid) return;
+  if (root.__ASEEL_NATIVE_STARTUP_STABILITY__ &&
+      root.__ASEEL_NATIVE_STARTUP_STABILITY__.installed) return;
+
+  var state = {
+    installed: true, version: "55.16.0", quiet: true,
+    quietWindowMs: 12000, mainUiReadyAt: 0, releasedAt: 0,
+    releaseReason: "", refreshStarted: false, longTasks: []
+  };
+  root.__ASEEL_NATIVE_STARTUP_STABILITY__ = state;
+  doc.documentElement.classList.add("aseel-native-android");
+
+  var originalPause = typeof root.v21ShouldPauseBackgroundCloud === "function"
+    ? root.v21ShouldPauseBackgroundCloud : root.v45ShouldPauseBackgroundCloud;
+  var originalV45Pause = typeof root.v45ShouldPauseBackgroundCloud === "function"
+    ? root.v45ShouldPauseBackgroundCloud : originalPause;
+  function backgroundCloudPaused() {
+    if (state.quiet) return true;
+    try {
+      if (typeof originalPause === "function" && originalPause.call(root)) return true;
+      if (typeof originalV45Pause === "function" && originalV45Pause !== originalPause &&
+          originalV45Pause.call(root)) return true;
+      return false;
+    } catch (_) { return true; }
+  }
+  backgroundCloudPaused.__aseelNativeStartupGate = true;
+  root.v21ShouldPauseBackgroundCloud = backgroundCloudPaused;
+  root.v45ShouldPauseBackgroundCloud = backgroundCloudPaused;
+
+  try {
+    if (typeof root.PerformanceObserver === "function") {
+      var observer = new root.PerformanceObserver(function (list) {
+        (list.getEntries() || []).forEach(function (entry) {
+          state.longTasks.push({
+            duration: Math.round(Number(entry.duration) || 0),
+            startTime: Math.round(Number(entry.startTime) || 0)
+          });
+        });
+        if (state.longTasks.length > 30) state.longTasks.splice(0, state.longTasks.length - 30);
+      });
+      observer.observe({ entryTypes: ["longtask"] });
+      state.performanceObserverInstalled = true;
+    }
+  } catch (_) { state.performanceObserverInstalled = false; }
+
+  var style = doc.createElement("style");
+  style.id = "aseel-native-startup-stability-style";
+  style.textContent = [
+    "html.aseel-native-android.aseel-sidebar-open #main-header,html.aseel-native-android.aseel-sidebar-open .bottom-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}",
+    "html.aseel-native-android #sidebar-backdrop{z-index:30000!important}",
+    "html.aseel-native-android #sidebar{z-index:30001!important;max-height:100vh;max-height:100dvh}",
+    "html.aseel-native-android[dir=rtl] #sidebar.open{left:auto!important;right:0!important}",
+    "html.aseel-native-android[dir=ltr] #sidebar.open{right:auto!important;left:0!important}",
+    "html.aseel-native-android body.extra20-chat-mode #main-header,html.aseel-native-android body.extra20-chat-mode .bottom-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}",
+    "html.aseel-native-android #tab-chat.extra20-chat-open{z-index:31000!important;display:flex!important;position:fixed!important;inset:0!important;height:100vh!important;height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;overflow:hidden!important}",
+    "html.aseel-native-android #tab-chat.extra20-chat-open #bot-msgs{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important;padding-bottom:12px!important}",
+    "html.aseel-native-android #tab-chat.extra20-chat-open>div:last-child{position:sticky!important;bottom:0!important;z-index:31002!important;display:flex!important;flex:0 0 auto!important;width:100%!important;background:#111927!important;padding-bottom:max(12px,env(safe-area-inset-bottom))!important}",
+    "html.aseel-native-android #tab-chat.extra20-chat-open #bot-input{display:block!important;min-width:0!important;flex:1 1 auto!important}",
+    "html.aseel-native-android #tab-chat.extra20-chat-open button[onclick='sendBot()']{display:inline-flex!important;flex:0 0 auto!important;visibility:visible!important;opacity:1!important;min-width:68px!important;align-items:center!important;justify-content:center!important}"
+  ].join("\n");
+  (doc.head || doc.documentElement).appendChild(style);
+
+  function sidebarIsOpen() {
+    var sidebar = doc.getElementById("sidebar");
+    var backdrop = doc.getElementById("sidebar-backdrop");
+    return !!((sidebar && sidebar.classList.contains("open")) ||
+      (backdrop && backdrop.classList.contains("open")));
+  }
+  function syncSidebarChrome() {
+    var open = sidebarIsOpen();
+    doc.documentElement.classList.toggle("aseel-sidebar-open", open);
+    state.sidebarOpen = open;
+  }
+  function wrapSidebarMethod(name) {
+    var original = root[name];
+    if (typeof original !== "function" || original.__aseelSidebarChromeWrapped) return;
+    var wrapped = function () {
+      var result = original.apply(this, arguments);
+      syncSidebarChrome();
+      return result;
+    };
+    wrapped.__aseelSidebarChromeWrapped = true;
+    root[name] = wrapped;
+  }
+  wrapSidebarMethod("openSidebar");
+  wrapSidebarMethod("closeSidebar");
+  syncSidebarChrome();
+  try {
+    var drawerObserver = new root.MutationObserver(syncSidebarChrome);
+    var sidebar = doc.getElementById("sidebar");
+    var backdrop = doc.getElementById("sidebar-backdrop");
+    if (sidebar) drawerObserver.observe(sidebar, { attributes: true, attributeFilter: ["class"] });
+    if (backdrop) drawerObserver.observe(backdrop, { attributes: true, attributeFilter: ["class"] });
+  } catch (_) {}
+
+  function activeAuthMode() {
+    var registerButton = doc.getElementById("btn-mode-register");
+    return registerButton && registerButton.className.indexOf("bg-amber-500") >= 0
+      ? "register" : "login";
+  }
+  function applyAuthMode(mode) {
+    var registering = String(mode || activeAuthMode()) === "register";
+    var forgotButtons = doc.querySelectorAll('button[onclick*="v39ForgotPassword"]');
+    for (var i = 0; i < forgotButtons.length; i++) {
+      var button = forgotButtons[i];
+      if (i > 0) { button.remove(); continue; }
+      button.hidden = registering;
+      button.style.setProperty("display", registering ? "none" : "block", "important");
+      button.setAttribute("aria-hidden", registering ? "true" : "false");
+    }
+    var confirmWrap = doc.getElementById("auth-pass-confirm-wrap");
+    if (confirmWrap) {
+      confirmWrap.classList.toggle("hidden", !registering);
+      confirmWrap.style.setProperty("display", registering ? "block" : "none", "important");
+      confirmWrap.setAttribute("aria-hidden", registering ? "false" : "true");
+    }
+    state.authMode = registering ? "register" : "login";
+  }
+  var originalSetAuthMode = root.setAuthMode;
+  if (typeof originalSetAuthMode === "function" &&
+      !originalSetAuthMode.__aseelNativeAuthModeWrapped) {
+    var authWrapped = function (mode) {
+      var result = originalSetAuthMode.apply(this, arguments);
+      applyAuthMode(mode);
+      return result;
+    };
+    authWrapped.__aseelNativeAuthModeWrapped = true;
+    root.setAuthMode = authWrapped;
+  }
+  applyAuthMode(activeAuthMode());
+  ["btn-mode-login", "btn-mode-register"].forEach(function (id) {
+    var button = doc.getElementById(id);
+    if (button) button.addEventListener("click", function () {
+      root.setTimeout(function () {
+        applyAuthMode(id === "btn-mode-register" ? "register" : "login");
+      }, 0);
+    });
+  });
+
+  function runBackgroundRefresh() {
+    if (state.refreshStarted) return;
+    state.refreshStarted = true;
+    var chain = Promise.resolve();
+    function enqueue(name, fn, args) {
+      if (typeof fn !== "function") return;
+      chain = chain.then(function () {
+        try { return Promise.resolve(fn.apply(root, args || [])); }
+        catch (error) { return Promise.reject(error); }
+      }).catch(function (error) {
+        try { root.console.warn("[Aseel startup] Deferred " + name + " postponed:", error); } catch (_) {}
+        return false;
+      });
+    }
+    var sync = root.AseelSharedCloudSyncV57;
+    if (sync && typeof sync.refreshPublicState === "function") {
+      enqueue("public menu, shared content and service status", sync.refreshPublicState, ["native-startup-idle", true]);
+      enqueue("customer session restore", root.restoreCustomerSessionV21, []);
+      enqueue("paid add-ons refresh", root.loadPaidAddons, [true]);
+      enqueue("customer order outbox", root.flushOrderQueueV21, []);
+      enqueue("owner pending queue", sync.schedule, ["native-startup-idle"]);
+    } else {
+      enqueue("public menu", root.v24LoadPublicCloud || root.loadPublicCloudDataV21 || root.loadV22Public, []);
+      enqueue("shared page content", root.v54RefreshSharedContent, [false]);
+      enqueue("service hours and status", root.v47RefreshCloudSettings, []);
+      enqueue("customer session restore", root.restoreCustomerSessionV21, []);
+      enqueue("paid add-ons refresh", root.loadPaidAddons, [true]);
+      enqueue("customer order outbox", root.flushOrderQueueV21, []);
+    }
+    chain.then(function () { state.refreshFinishedAt = Date.now(); });
+  }
+
+  function release(reason) {
+    if (!state.quiet) return false;
+    state.quiet = false;
+    state.releasedAt = Date.now();
+    state.releaseReason = String(reason || "quiet-window-elapsed");
+    if (state.timer) root.clearTimeout(state.timer);
+    state.timer = null;
+    try {
+      root.dispatchEvent(new root.CustomEvent("aseel:native-startup-idle", {
+        detail: { reason: state.releaseReason, elapsedMs: state.releasedAt - state.mainUiReadyAt }
+      }));
+    } catch (_) {}
+    root.setTimeout(runBackgroundRefresh, 500);
+    return true;
+  }
+  state.release = release;
+
+  function scheduleQuietWindow() {
+    if (state.mainUiReadyAt) return;
+    state.mainUiReadyAt = Date.now();
+    state.timer = root.setTimeout(function () {
+      release("12-second-native-launch-window");
+    }, state.quietWindowMs);
+  }
+  root.addEventListener("aseel:main-ui-ready", scheduleQuietWindow, { once: true });
+  if (doc.getElementById("tab-home") &&
+      doc.getElementById("tab-home").classList.contains("active")) {
+    root.setTimeout(function () {
+      var gate = doc.getElementById("privacy-policy-modal");
+      var visible = gate && getComputedStyle(gate).display !== "none" &&
+        getComputedStyle(gate).visibility !== "hidden";
+      if (!visible) scheduleQuietWindow();
+    }, 0);
+  }
+
+  state.getDiagnostics = function () {
+    return {
+      installed: state.installed, version: state.version, quiet: state.quiet,
+      quietWindowMs: state.quietWindowMs, mainUiReadyAt: state.mainUiReadyAt,
+      releasedAt: state.releasedAt, releaseReason: state.releaseReason,
+      refreshStarted: state.refreshStarted, refreshFinishedAt: state.refreshFinishedAt || 0,
+      sidebarOpen: state.sidebarOpen === true, authMode: state.authMode || "login",
+      performanceObserverInstalled: state.performanceObserverInstalled === true,
+      longTasks: state.longTasks.slice()
+    };
+  };
+})(window, document);

@@ -65,6 +65,41 @@ function enableOfflineModeForTest() {
   }
   return report.androidDevice.networkIsolation;
 }
+function enableOnlineModeForTest() {
+  const attempts = [];
+  const attempt = (name, args) => {
+    try {
+      const output = adb(args, { timeout: 12000 }).trim();
+      attempts.push({ name, ok: true, output: output.slice(0, 180) });
+      return true;
+    } catch (error) {
+      const detail = error?.stderr ? String(error.stderr).trim() : (error?.message || String(error));
+      attempts.push({ name, ok: false, detail: detail.slice(0, 300) });
+      return false;
+    }
+  };
+  let adbRoot = false;
+  try {
+    const rootOutput = execFileSync('adb', ['-s', ANDROID_SERIAL, 'root'], { encoding:'utf8', timeout:12000, stdio:'pipe' }).trim();
+    execFileSync('adb', ['-s', ANDROID_SERIAL, 'wait-for-device'], { encoding:'utf8', timeout:15000, stdio:'pipe' });
+    adbRoot = true;
+    attempts.push({ name:'adb-root', ok:true, output:rootOutput.slice(0,180) });
+  } catch (error) {
+    const detail = error?.stderr ? String(error.stderr).trim() : (error?.message || String(error));
+    attempts.push({ name:'adb-root', ok:false, detail:detail.slice(0,240) });
+  }
+  attempt('airplane-mode-setting-off', ['shell', 'settings', 'put', 'global', 'airplane_mode_on', '0']);
+  attempt('airplane-mode-broadcast-off', ['shell', 'am', 'broadcast', '-a', 'android.intent.action.AIRPLANE_MODE', '--ez', 'state', 'false']);
+  attempt('wifi-setting-on', ['shell', 'settings', 'put', 'global', 'wifi_on', '1']);
+  attempt('cmd-wifi-enable', ['shell', 'cmd', 'wifi', 'set-wifi-enabled', 'enabled']);
+  if (adbRoot) attempt('svc-wifi-enable', ['shell', 'svc', 'wifi', 'enable']);
+  attempt('svc-data-enable', ['shell', 'svc', 'data', 'enable']);
+  let airplane = '', wifi = '';
+  try { airplane = adb(['shell', 'settings', 'get', 'global', 'airplane_mode_on']).trim(); } catch (_) {}
+  try { wifi = adb(['shell', 'settings', 'get', 'global', 'wifi_on']).trim(); } catch (_) {}
+  report.androidDevice.onlineNetwork = { airplaneMode: airplane, wifiSetting: wifi, attempts };
+  return report.androidDevice.onlineNetwork;
+}
 async function waitForAndroidDevice() {
   try { execFileSync('adb', ['start-server'], { timeout:15000, stdio:'pipe' }); } catch (_) {}
   await waitUntil(() => {
@@ -1082,6 +1117,77 @@ try {
   } else {
     record('Privacy consent already accepted on this fresh test install', true, 'No consent modal displayed');
   }
+
+  enableOnlineModeForTest();
+  const onlineStartupStable = await test('Connected native startup stays responsive across the first cloud refresh window', async () => {
+    const onlineNetwork = await page.evaluate(() => new Promise(resolve => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', 'https://cvoicturjwrzqnqufjwu.supabase.co/rest/v1/app_settings?select=key&limit=1', true);
+      xhr.timeout = 6000;
+      xhr.onload = () => resolve({ reachable:true, status:xhr.status });
+      xhr.onerror = () => resolve({ reachable:false, kind:'network-error' });
+      xhr.ontimeout = () => resolve({ reachable:false, kind:'timeout' });
+      try { xhr.send(); } catch (error) { resolve({ reachable:false, kind:String(error && error.message || error) }); }
+    }));
+    report.androidDevice.onlineStartupProbe = onlineNetwork;
+    if (!onlineNetwork.reachable) throw new Error('Emulator internet probe did not reach Supabase REST: ' + JSON.stringify(onlineNetwork));
+    await page.evaluate(() => {
+      window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__ = [];
+      try {
+        const observer = new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__.push(Math.round(entry.duration));
+        });
+        observer.observe({ entryTypes:['longtask'] });
+      } catch (_) {}
+    });
+    await page.waitForTimeout(4700);
+    await tap('#bnav-menu', 'online menu tap after five seconds');
+    await waitTab('menu');
+    await tap('#bnav-home', 'online home tap after five seconds');
+    await waitTab('home');
+    await page.waitForTimeout(8500);
+    await tap('#header-robot-btn', 'open assistant after cloud startup window');
+    await waitTab('chat');
+    const composer = await page.evaluate(() => {
+      const button = [...document.querySelectorAll('#tab-chat button')].find(x => (x.textContent || '').trim() === 'إرسال');
+      const rect = button && button.getBoundingClientRect();
+      return {
+        button:!!button,
+        visible:!!(button && rect && rect.width > 0 && rect.height > 0 &&
+          getComputedStyle(button).display !== 'none' && getComputedStyle(button).visibility !== 'hidden'),
+        bottom:rect ? Math.round(rect.bottom) : -1,
+        viewport:window.innerHeight,
+        bottomNav:getComputedStyle(document.querySelector('.bottom-nav')).display,
+        header:getComputedStyle(document.getElementById('main-header')).display
+      };
+    });
+    if (!composer.visible || composer.bottom > composer.viewport ||
+        composer.bottomNav !== 'none' || composer.header !== 'none') {
+      throw new Error('Assistant send composer is obscured on Android: ' + JSON.stringify(composer));
+    }
+    await tap('button[onclick="closeBotPage()"]', 'close assistant');
+    await waitTab('home');
+    const finalState = await page.evaluate(() => ({
+      online:navigator.onLine,
+      activeHome:document.getElementById('tab-home')?.classList.contains('active') === true,
+      longTasks:(window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__ || []).filter(ms => ms >= 1200),
+      stability:window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.() || null,
+      cloud:window.AseelSharedCloudSyncV57?.getState?.() || null
+    }));
+    if (!finalState.online || !finalState.activeHome || finalState.longTasks.length) {
+      throw new Error('Connected startup lost responsiveness or blocked the UI: ' + JSON.stringify(finalState));
+    }
+    report.androidDevice.onlineStartupResult = finalState;
+    return JSON.stringify({
+      elapsedWindow:'about 14 seconds',
+      composer,
+      longTasks:finalState.longTasks,
+      startupQuietReleased:finalState.stability?.quiet === false,
+      refreshStarted:finalState.stability?.refreshStarted
+    });
+  });
+  if (!onlineStartupStable) throw new Error('Connected startup stability failed; stopping before offline acceptance to preserve a clear diagnosis.');
+  enableOfflineModeForTest();
 
   async function navigate(tab, label) {
     await tap('#bnav-' + tab, label);

@@ -119,6 +119,14 @@ if (!backNavigation.includes("if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.inst
 }
 
 const safeInteractions = await fs.readFile(path.join(ROOT, 'APP_ANDROID_SAFE_INTERACTIONS.js'), 'utf8');
+const startupStability = await fs.readFile(path.join(ROOT, 'APP_ANDROID_STARTUP_STABILITY_V1.js'), 'utf8');
+if (!startupStability.includes('quietWindowMs: 12000') ||
+    !startupStability.includes('aseel:native-startup-idle') ||
+    !startupStability.includes('aseel-sidebar-open') ||
+    !startupStability.includes('body.extra20-chat-mode') ||
+    !startupStability.includes('auth-pass-confirm-wrap')) {
+  fail('Native startup stability, drawer chrome, assistant composer and login/register separation are missing.');
+}
 if (!safeInteractions.includes('55.16.0') ||
     !safeInteractions.includes('root.switchTab = safeSwitchTab') ||
     !safeInteractions.includes("root.addEventListener('aseel:android-back', onBackEvent, true)") ||
@@ -156,6 +164,7 @@ if (!html.includes('name="aseel-android-js-target" content="chrome69"') || !html
 if (!html.includes('APP_STARTUP_GATE_V55_11.js?v=55.16.0') ||
     !html.includes('APP_ANDROID_LAYOUT_RUNTIME.js?v=55.16.0') ||
     !html.includes('APP_ANDROID_SAFE_INTERACTIONS.js?v=55.16.0') ||
+    !html.includes('APP_ANDROID_STARTUP_STABILITY_V1.js?v=55.16.0') ||
     !html.includes('APP_SHARED_CLOUD_SYNC_V57.js?v=55.16.0') ||
     !html.includes('APP_ORDER_FEE_PREVIEW_V57.js?v=55.16.0')) {
   fail('Android startup and layout runtime cache keys are stale.');
