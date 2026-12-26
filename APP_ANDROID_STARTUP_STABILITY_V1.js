@@ -54,6 +54,29 @@
     }
   } catch (_) { state.performanceObserverInstalled = false; }
 
+  function syncChatViewportHeight() {
+    var inner = Number(root.innerHeight || doc.documentElement.clientHeight || 0);
+    var visual = root.visualViewport && Number(root.visualViewport.height || 0);
+    var height = Math.max(220, Math.round(visual > 0 ? Math.min(inner || visual, visual) : inner));
+    if (height > 0) {
+      doc.documentElement.style.setProperty("--aseel-native-visible-height", height + "px");
+      state.visibleViewportHeight = height;
+    }
+  }
+  syncChatViewportHeight();
+  root.addEventListener("resize", syncChatViewportHeight, { passive:true });
+  root.addEventListener("orientationchange", function () { root.setTimeout(syncChatViewportHeight, 100); }, { passive:true });
+  if (root.visualViewport) {
+    root.visualViewport.addEventListener("resize", syncChatViewportHeight, { passive:true });
+    root.visualViewport.addEventListener("scroll", syncChatViewportHeight, { passive:true });
+  }
+  doc.addEventListener("focusin", function (event) {
+    if (event.target && event.target.id === "bot-input") root.setTimeout(syncChatViewportHeight, 80);
+  }, true);
+  doc.addEventListener("focusout", function (event) {
+    if (event.target && event.target.id === "bot-input") root.setTimeout(syncChatViewportHeight, 120);
+  }, true);
+
   var style = doc.createElement("style");
   style.id = "aseel-native-startup-stability-style";
   style.textContent = [
@@ -63,10 +86,13 @@
     "html.aseel-native-android[dir=rtl] #sidebar.open{left:auto!important;right:0!important}",
     "html.aseel-native-android[dir=ltr] #sidebar.open{right:auto!important;left:0!important}",
     "html.aseel-native-android body.extra20-chat-mode #main-header,html.aseel-native-android body.extra20-chat-mode .bottom-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}",
-    "html.aseel-native-android #tab-chat.extra20-chat-open{z-index:31000!important;display:flex!important;position:fixed!important;inset:0!important;height:100vh!important;height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;overflow:hidden!important}",
-    "html.aseel-native-android #tab-chat.extra20-chat-open #bot-msgs{min-height:0!important;flex:1 1 auto!important;overflow-y:auto!important;padding-bottom:12px!important}",
-    "html.aseel-native-android #tab-chat.extra20-chat-open>div:last-child{position:sticky!important;bottom:0!important;z-index:31002!important;display:flex!important;flex:0 0 auto!important;width:100%!important;background:#111927!important;padding-bottom:max(12px,env(safe-area-inset-bottom))!important}",
-    "html.aseel-native-android #tab-chat.extra20-chat-open #bot-input{display:block!important;min-width:0!important;flex:1 1 auto!important}",
+    "html.aseel-native-android #tab-chat.extra20-chat-open{z-index:31000!important;display:flex!important;flex-direction:column!important;position:fixed!important;left:0!important;right:0!important;top:0!important;bottom:auto!important;width:100%!important;height:var(--aseel-native-visible-height,100vh)!important;min-height:var(--aseel-native-visible-height,100vh)!important;max-height:var(--aseel-native-visible-height,100vh)!important;box-sizing:border-box!important;margin:0!important;border-radius:0!important;overflow:hidden!important}",
+    "html.aseel-native-android #tab-chat.extra20-chat-open>div:first-child{flex:0 0 auto!important;min-height:58px!important}",
+    "html.aseel-native-android #tab-chat.extra20-chat-open #bot-msgs{min-height:0!important;flex:1 1 0!important;max-height:none!important;overflow-y:auto!important;padding-bottom:78px!important;overscroll-behavior:contain!important}",
+    "html.aseel-native-android #tab-chat.extra20-chat-open #aseel-chat-quick-replies{flex:0 0 auto!important;max-height:42px!important;min-height:34px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;scrollbar-width:none!important}",
+    "html.aseel-native-android #tab-chat.extra20-chat-open #aseel-chat-composer{position:absolute!important;left:0!important;right:0!important;bottom:0!important;z-index:31002!important;display:flex!important;flex:0 0 auto!important;width:100%!important;min-height:62px!important;box-sizing:border-box!important;background:#111927!important;padding:9px 12px max(9px,env(safe-area-inset-bottom))!important}",
+    "html.aseel-native-android #tab-chat.extra20-chat-open #bot-input{display:block!important;min-width:0!important;flex:1 1 auto!important;max-width:100%!important}",
+    "html.aseel-native-android #tab-chat.extra20-chat-open button[onclick='sendBot()']{display:inline-flex!important;flex:0 0 auto!important;visibility:visible!important;opacity:1!important;min-width:68px!important;align-items:center!important;justify-content:center!important}",
     "html.aseel-native-android #tab-chat.extra20-chat-open button[onclick='sendBot()']{display:inline-flex!important;flex:0 0 auto!important;visibility:visible!important;opacity:1!important;min-width:68px!important;align-items:center!important;justify-content:center!important}"
     ,"html.aseel-native-android #tab-chat #aseel-chat-close{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:58px!important;padding:8px 12px!important;border:1px solid rgba(15,23,42,.3)!important;border-radius:10px!important;background:#fff!important;color:#111827!important;font-size:12px!important;font-weight:900!important}"
   ].join("\n");
@@ -75,6 +101,12 @@
   function ensureChatCloseButton() {
     var chat = doc.getElementById("tab-chat");
     var header = chat && chat.firstElementChild;
+    var messages = chat && doc.getElementById("bot-msgs");
+    var quickReplies = chat && messages && messages.nextElementSibling;
+    var composer = chat && doc.getElementById("bot-input") && doc.getElementById("bot-input").parentElement;
+    if (header) header.id = "aseel-chat-header";
+    if (quickReplies) quickReplies.id = "aseel-chat-quick-replies";
+    if (composer) composer.id = "aseel-chat-composer";
     if (!header || doc.getElementById("aseel-chat-close")) return;
     var button = doc.createElement("button");
     button.id = "aseel-chat-close";

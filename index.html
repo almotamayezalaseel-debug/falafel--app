@@ -5055,15 +5055,22 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
     };
 
     async function flushCustomerPendingV21(){await flushOrderQueueV21();}
-    function v21ShouldPauseBackgroundCloud(){try{return !navigator.onLine||sessionStorage.getItem('v45_offline_owner_active')==='1'||window.v45OfflineOwnerMode===true||window.currentUser?.offline===true;}catch(_){return !navigator.onLine||window.v45OfflineOwnerMode===true||window.currentUser?.offline===true;}}
+    function v21ShouldPauseBackgroundCloud(){try{const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__;if(startup?.installed&&startup.quiet===true)return true;return !navigator.onLine||sessionStorage.getItem('v45_offline_owner_active')==='1'||window.v45OfflineOwnerMode===true||window.currentUser?.offline===true;}catch(_){return !navigator.onLine||window.v45OfflineOwnerMode===true||window.currentUser?.offline===true;}}
     window.v45ShouldPauseBackgroundCloud=v21ShouldPauseBackgroundCloud;
     window.addEventListener('online',()=>{if(v21ShouldPauseBackgroundCloud())return;flushCustomerPendingV21().catch(()=>{});});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!v21ShouldPauseBackgroundCloud()){}});
     window.addEventListener('load',()=>{
-      // Public catalog is bootstrapped once by V24 at DOMContentLoaded.
-      // Do not repeat the same multi-table read at window load.
-      if(!v21ShouldPauseBackgroundCloud()){restoreCustomerSessionV21().catch(()=>{});flushOrderQueueV21().catch(()=>{});}
-      restoreOwnerCloudSessionV21().catch(()=>{});
+      // Native session restoration and queued work start after the local customer screen is released.
+      const restoreAfterStartup=()=>{
+        if(!v21ShouldPauseBackgroundCloud()){restoreCustomerSessionV21().catch(()=>{});flushOrderQueueV21().catch(()=>{});}
+        restoreOwnerCloudSessionV21().catch(()=>{});
+      };
+      const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__;
+      if(startup?.installed&&startup.quiet===true){
+        window.addEventListener('aseel:native-startup-idle',restoreAfterStartup,{once:true});
+        return;
+      }
+      restoreAfterStartup();
     });
     // V23 bridge: expose the already-existing V21 owner_access session to the added cloud tools.
     // These wrappers do not create a second login or store another owner credential.
@@ -10601,9 +10608,27 @@ window.v54RefreshSharedContent=async function(force=false){if(!navigator.onLine|
 // Shared page content is read once at startup and after a matching Realtime update or owner sync.
 
 window.addEventListener('v46-owner-ready',(event)=>{setTimeout(()=>{try{bootDeep();}catch(err){console.warn('V46 dashboard render postponed:',err?.message||'render_failed');}},60);});
-let v46InitialLoadFlight=null;
+let v46InitialLoadFlight=null,v46NativeInitialLoadDeferred=false;
 function v46LoadInitialContentOnce(){
  if(v46InitialLoadFlight)return v46InitialLoadFlight;
+ const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__;
+ if(startup?.installed&&startup.quiet===true){
+  if(!v46NativeInitialLoadDeferred){
+   v46NativeInitialLoadDeferred=true;
+   window.addEventListener('aseel:native-startup-idle',()=>{
+    v46NativeInitialLoadDeferred=false;
+    const shared=window.AseelSharedCloudSyncV57;
+    const refresh=shared?.refreshPublicState
+      ? shared.refreshPublicState('v46-initial-content-after-launch',true)
+      : Promise.resolve().then(()=>loadContent());
+    v46InitialLoadFlight=Promise.resolve(refresh).then(()=>bootDeep()).catch(error=>{
+      console.warn('V46 deferred initial content read postponed:',error?.message||error);
+      bootDeep();
+    });
+   },{once:true});
+  }
+  return Promise.resolve(false);
+ }
  v46InitialLoadFlight=Promise.resolve().then(()=>loadContent()).then(()=>bootDeep()).catch(error=>{console.warn('V46 initial content read postponed:',error?.message||error);bootDeep();});
  return v46InitialLoadFlight;
 }
@@ -12159,4 +12184,5 @@ window.addEventListener('v27-releases-updated',()=>{if(standalone()||nativeVersi
 </style>
 <script defer id="aseel-shared-cloud-refresh-v57" src="APP_SHARED_CLOUD_SYNC_V57.js?v=55.16.0"></script>
 <script defer src="APP_ORDER_FEE_PREVIEW_V57.js?v=55.16.0"></script>
+<script defer src="APP_SWIPE_NAVIGATION_V1.js?v=55.17-swipe"></script>
 </body></html>

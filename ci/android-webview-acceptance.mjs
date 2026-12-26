@@ -65,7 +65,7 @@ function enableOfflineModeForTest() {
   }
   return report.androidDevice.networkIsolation;
 }
-function enableOnlineModeForTest() {
+async function enableOnlineModeForTest() {
   const attempts = [];
   const attempt = (name, args) => {
     try {
@@ -98,6 +98,18 @@ function enableOnlineModeForTest() {
   try { airplane = adb(['shell', 'settings', 'get', 'global', 'airplane_mode_on']).trim(); } catch (_) {}
   try { wifi = adb(['shell', 'settings', 'get', 'global', 'wifi_on']).trim(); } catch (_) {}
   report.androidDevice.onlineNetwork = { airplaneMode: airplane, wifiSetting: wifi, attempts };
+  try {
+    await page.connection.send('Network.emulateNetworkConditions', {
+      offline:false, latency:0, downloadThroughput:-1, uploadThroughput:-1, connectionType:'wifi'
+    });
+    report.androidDevice.webViewNetworkEmulation = { method:'CDP Network.emulateNetworkConditions', offline:false };
+  } catch (error) { report.androidDevice.webViewNetworkOnlineResetError = String(error); }
+  try {
+    const connectivity = adb(['shell','dumpsys','connectivity'],{timeout:15000});
+    report.androidDevice.onlineConnectivity = connectivity.split(/\r?\n/)
+      .filter(line => /Active default network|VALIDATED|INTERNET|WIFI|CONNECTED|NetworkAgentInfo/i.test(line)).slice(0,100);
+  } catch (error) { report.androidDevice.onlineConnectivityError = String(error); }
+  await new Promise(resolve => setTimeout(resolve, 1200));
   return report.androidDevice.onlineNetwork;
 }
 async function waitForAndroidDevice() {
@@ -725,6 +737,17 @@ async function tapTabFromDifferentState(tab,label){
   if(alreadyActive){const other=tab==='menu'?'home':'menu';await tap('#bnav-'+other,'establish different starting tab before '+label);await waitTab(other);}
   await tap('#bnav-'+tab,label);
 }
+async function swipeElementHorizontally(selector,direction,label){
+  const box=await page.locator(selector).first().boundingBox();
+  if(!box||box.width<100||box.height<18)throw new Error('Swipe target has no useful visible area: '+selector+' '+JSON.stringify(box));
+  const y=box.y+box.height*.5;
+  const fromX=direction==='left'?box.x+box.width*.82:box.x+box.width*.18;
+  const toX=direction==='left'?box.x+box.width*.18:box.x+box.width*.82;
+  const start=await touchCoordinates(fromX,y),end=await touchCoordinates(toX,y);
+  report.lastSwipe={label,selector,direction,cssStart:{x:fromX,y},cssEnd:{x:toX,y},physicalStart:start,physicalEnd:end,webViewBounds};
+  adb(['shell','input','swipe',String(start.x),String(start.y),String(end.x),String(end.y),'420']);
+  await page.waitForTimeout(500);
+}
 async function swipeViewport(direction,label){
   const viewport=await page.evaluate(()=>({width:window.innerWidth,height:window.innerHeight}));
   const x=Math.round(viewport.width*.5),startY=Math.round(viewport.height*(direction==='up'?.82:.22)),endY=Math.round(viewport.height*(direction==='up'?.22:.82));
@@ -960,7 +983,7 @@ try {
       if(!api?.getState)throw new Error('Shared sync runtime is not installed.');
       const originals={
         isOwner:window.v45IsCloudOwner,verified:window.v21OwnerIsVerified,token:window.v21OwnerToken,
-        sync:window.v54SyncAllNow,offlineOwner:window.v45OfflineOwnerMode,
+        sync:window.v54SyncAllNow,pause:window.v45ShouldPauseBackgroundCloud,offlineOwner:window.v45OfflineOwnerMode,
         queue:localStorage.getItem('alaseel_offline_sync_queue_v45'),
         menu:localStorage.getItem('almutamayiz_items_v16'),
         baseline:localStorage.getItem('alaseel_offline_menu_baseline_v45'),
@@ -971,6 +994,7 @@ try {
       try{
         Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true});
         window.v45OfflineOwnerMode=false;sessionStorage.removeItem('v45_offline_owner_active');
+        window.v45ShouldPauseBackgroundCloud=()=>false;
         window.v45IsCloudOwner=()=>true;window.v21OwnerIsVerified=()=>true;window.v21OwnerToken=()=>'qa-mock-owner-session';
         window.v54SyncAllNow=async(scope)=>{calls.push(scope);return true;};
         localStorage.setItem('alaseel_offline_sync_queue_v45',JSON.stringify({almutamayiz_items_v16:true}));
@@ -989,7 +1013,7 @@ try {
         window.appItems=JSON.parse(originals.menu||'[]');
         if(originals.online)Object.defineProperty(navigator,'onLine',originals.online);else delete navigator.onLine;
         window.v45IsCloudOwner=originals.isOwner;window.v21OwnerIsVerified=originals.verified;
-        window.v21OwnerToken=originals.token;window.v54SyncAllNow=originals.sync;window.v45OfflineOwnerMode=originals.offlineOwner;
+        window.v21OwnerToken=originals.token;window.v54SyncAllNow=originals.sync;window.v45ShouldPauseBackgroundCloud=originals.pause;window.v45OfflineOwnerMode=originals.offlineOwner;
       }
     });
     if(value.attempts!==1||value.lastResult!==true||value.scopes.length!==1||value.scopes[0]!=='all'||!value.ownerVerified)
@@ -1118,19 +1142,28 @@ try {
     record('Privacy consent already accepted on this fresh test install', true, 'No consent modal displayed');
   }
 
-  enableOnlineModeForTest();
+  await enableOnlineModeForTest();
   const onlineStartupStable = await test('Connected native startup stays responsive across the first cloud refresh window', async () => {
-    const onlineNetwork = await page.evaluate(() => new Promise(resolve => {
-      const xhr = new XMLHttpRequest();
-      xhr.open('GET', 'https://cvoicturjwrzqnqufjwu.supabase.co/rest/v1/app_settings?select=key&limit=1', true);
-      xhr.timeout = 6000;
-      xhr.onload = () => resolve({ reachable:true, status:xhr.status });
-      xhr.onerror = () => resolve({ reachable:false, kind:'network-error' });
-      xhr.ontimeout = () => resolve({ reachable:false, kind:'timeout' });
-      try { xhr.send(); } catch (error) { resolve({ reachable:false, kind:String(error && error.message || error) }); }
-    }));
+    const onlineNetwork = await page.evaluate(async () => {
+      const attempts = [];
+      for (let index = 0; index < 18; index++) {
+        const result = await new Promise(resolve => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('GET', 'https://cvoicturjwrzqnqufjwu.supabase.co/rest/v1/app_settings?select=key&limit=1', true);
+          xhr.timeout = 2500;
+          xhr.onload = () => resolve({ reachable:true, status:xhr.status });
+          xhr.onerror = () => resolve({ reachable:false, kind:'network-error' });
+          xhr.ontimeout = () => resolve({ reachable:false, kind:'timeout' });
+          try { xhr.send(); } catch (error) { resolve({ reachable:false, kind:String(error && error.message || error) }); }
+        });
+        attempts.push(result);
+        if (result.reachable) return { ...result, attempts:index+1, history:attempts };
+        await new Promise(resolve => setTimeout(resolve, 900));
+      }
+      return { reachable:false, kind:'network-unavailable-after-retries', attempts:attempts.length, history:attempts };
+    });
     report.androidDevice.onlineStartupProbe = onlineNetwork;
-    if (!onlineNetwork.reachable) throw new Error('Emulator internet probe did not reach Supabase REST: ' + JSON.stringify(onlineNetwork));
+    if (!onlineNetwork.reachable) throw new Error('Emulator internet probe did not reach Supabase REST after CDP/Wi-Fi reconnect: ' + JSON.stringify(onlineNetwork));
     await page.evaluate(() => {
       window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__ = [];
       try {
@@ -1162,24 +1195,42 @@ try {
     await page.waitForTimeout(8500);
     await tap('#header-robot-btn', 'open assistant after cloud startup window');
     await waitTab('chat');
+    const assistantOpened = await page.evaluate(() => ({
+      activeInput:document.activeElement?.id||'',
+      closeButton:!!document.getElementById('aseel-chat-close'),
+      keyboardShouldStayClosed:document.activeElement?.id!=='bot-input'
+    }));
+    if (!assistantOpened.closeButton || !assistantOpened.keyboardShouldStayClosed) {
+      throw new Error('Assistant opened with an automatic keyboard or without its back control: ' + JSON.stringify(assistantOpened));
+    }
+    const inputBounds = await page.locator('#bot-input').boundingBox();
+    if (!inputBounds || inputBounds.width <= 0 || inputBounds.height <= 0) throw new Error('Assistant message field has no visible bounds.');
+    await tap('#bot-input', 'focus assistant message input');
+    await page.waitForTimeout(450);
     const composer = await page.evaluate(() => {
       const button = [...document.querySelectorAll('#tab-chat button')].find(x => (x.textContent || '').trim() === 'إرسال');
       const rect = button && button.getBoundingClientRect();
+      const input = document.getElementById('bot-input');
+      const inputRect = input && input.getBoundingClientRect();
       return {
         button:!!button,
         visible:!!(button && rect && rect.width > 0 && rect.height > 0 &&
           getComputedStyle(button).display !== 'none' && getComputedStyle(button).visibility !== 'hidden'),
         bottom:rect ? Math.round(rect.bottom) : -1,
+        inputBottom:inputRect ? Math.round(inputRect.bottom) : -1,
         viewport:window.innerHeight,
+        visualViewport:window.visualViewport ? Math.round(window.visualViewport.height) : null,
+        focused:document.activeElement?.id==='bot-input',
+        closeButton:!!document.getElementById('aseel-chat-close'),
         bottomNav:getComputedStyle(document.querySelector('.bottom-nav')).display,
         header:getComputedStyle(document.getElementById('main-header')).display
       };
     });
-    if (!composer.visible || composer.bottom > composer.viewport ||
-        composer.bottomNav !== 'none' || composer.header !== 'none') {
-      throw new Error('Assistant send composer is obscured on Android: ' + JSON.stringify(composer));
+    if (!composer.visible || composer.bottom > composer.viewport || composer.inputBottom > composer.viewport ||
+        !composer.closeButton || composer.bottomNav !== 'none' || composer.header !== 'none') {
+      throw new Error('Assistant input or send button is obscured while the keyboard is open: ' + JSON.stringify(composer));
     }
-    await tap('button[onclick="closeBotPage()"]', 'close assistant using visible back control');
+    await tap('#aseel-chat-close', 'close assistant from its visible back control');
     await waitTab('home');
     const authModes = await page.evaluate(() => {
       window.setAuthMode('register');
@@ -1227,6 +1278,7 @@ try {
   });
   if (!onlineStartupStable) throw new Error('Connected startup stability failed; stopping before offline acceptance to preserve a clear diagnosis.');
   enableOfflineModeForTest();
+  await page.connection.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0,connectionType:'none'});
 
   async function navigate(tab, label) {
     await tap('#bnav-' + tab, label);
@@ -1237,6 +1289,20 @@ try {
   await test('Bottom navigation opens menu', () => navigate('menu', 'bottom menu'));
   await screenshot(page, '03-menu.png');
   await test('Bottom navigation returns home', () => navigate('home', 'bottom home'));
+  await test('Horizontal swipe navigation works from the top and bottom bars in both directions', async () => {
+    await tap('#bnav-home','set swipe start at home'); await waitTab('home');
+    await swipeElementHorizontally('#main-header','left','header swipe home to menu'); await waitTab('menu');
+    await swipeElementHorizontally('.bottom-nav','left','bottom swipe menu to cart'); await waitTab('cart');
+    await swipeElementHorizontally('#main-header','right','header swipe cart to menu'); await waitTab('menu');
+    await swipeElementHorizontally('.bottom-nav','right','bottom swipe menu to home'); await waitTab('home');
+    const state=await page.evaluate(()=>({
+      active:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(x=>x.id),
+      swipe:window.AseelSwipeNavigation?.getState?.()||null
+    }));
+    if(state.active.length!==1||state.active[0]!=='tab-home'||!state.swipe?.installed||state.swipe.navigationCount<4)
+      throw new Error(JSON.stringify(state));
+    return JSON.stringify(state);
+  });
   await test('Bottom navigation opens orders', () => navigate('orders', 'bottom orders'));
   await test('Bottom navigation opens account', () => navigate('auth', 'bottom account'));
   await screenshot(page, '04-account.png');

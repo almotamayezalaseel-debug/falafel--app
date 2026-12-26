@@ -17,6 +17,7 @@ REQUIRED = {
     "assets/public/APP_STARTUP_GATE_V55_11.js",
     "assets/public/APP_ANDROID_SAFE_INTERACTIONS.js",
     "assets/public/APP_ANDROID_STARTUP_STABILITY_V1.js",
+    "assets/public/APP_SWIPE_NAVIGATION_V1.js",
     "assets/public/APP_SHARED_CLOUD_SYNC_V57.js",
     "assets/public/APP_ORDER_FEE_PREVIEW_V57.js",
     "assets/public/APP_NATIVE_SCREEN_SECURITY.js",
@@ -97,6 +98,10 @@ def main() -> None:
             fail("Both legacy popstate and native Android-back listeners must stop when the safe router is installed")
         safe_runtime = archive.read("assets/public/APP_ANDROID_SAFE_INTERACTIONS.js").decode("utf-8", "replace")
         startup_stability = archive.read("assets/public/APP_ANDROID_STARTUP_STABILITY_V1.js").decode("utf-8", "replace")
+        swipe_runtime = archive.read("assets/public/APP_SWIPE_NAVIGATION_V1.js").decode("utf-8", "replace")
+        for marker in ('COMMIT_DISTANCE = 68', 'touchstart', 'touchmove', 'touchend', 'ORDER = ["home", "menu", "cart", "orders", "auth"]'):
+            if marker not in swipe_runtime:
+                fail("horizontal swipe navigation runtime missing: " + marker)
         if not re.search(r"quietWindowMs\s*:\s*(?:12000|12e3)", startup_stability):
             fail("native startup quiet window is not packaged with the expected 12-second duration")
         for marker in ("aseel:native-startup-idle", "aseel-sidebar-open", "extra20-chat-mode", "auth-pass-confirm-wrap", "aseel-chat-close"):

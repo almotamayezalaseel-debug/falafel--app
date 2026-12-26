@@ -183,13 +183,7 @@
       try {
         root.scrollTo(0, 0);
       } catch (_) {}
-      if (tab === 'chat') {
-        root.setTimeout(() => {
-          if (activeTab() === 'chat') {
-            try { doc.getElementById('bot-input')?.focus({ preventScroll: true }); } catch (_) {}
-          }
-        }, 80);
-      }
+      // Opening the assistant must not summon the keyboard. Focus follows an explicit input tap.
       root.dispatchEvent(new root.CustomEvent('aseel:android-safe-tab-changed', {
         detail: { from: before, to: tab, version: state.version }
       }));

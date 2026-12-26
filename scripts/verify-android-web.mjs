@@ -167,7 +167,8 @@ if (!html.includes('APP_STARTUP_GATE_V55_11.js?v=55.16.0') ||
     !html.includes('APP_ANDROID_SAFE_INTERACTIONS.js?v=55.16.0') ||
     !html.includes('APP_ANDROID_STARTUP_STABILITY_V1.js?v=55.16.0') ||
     !html.includes('APP_SHARED_CLOUD_SYNC_V57.js?v=55.16.0') ||
-    !html.includes('APP_ORDER_FEE_PREVIEW_V57.js?v=55.16.0')) {
+    !html.includes('APP_ORDER_FEE_PREVIEW_V57.js?v=55.16.0') ||
+    !html.includes('APP_SWIPE_NAVIGATION_V1.js?v=55.17-swipe')) {
   fail('Android startup and layout runtime cache keys are stale.');
 }
 
@@ -259,6 +260,10 @@ if (!releaseManifest.icons?.some(icon => normalizedIconSource(icon.src) === 'ico
 }
 await releaseFs.access(releasePath.join(releaseWebDir, '5e8a75377e913c03.png'));
 const releaseHtml = await releaseFs.readFile(releasePath.join(releaseWebDir, 'index.html'), 'utf8');
-for (const marker of ['5e8a75377e913c03.png','menu-search-submit','r7-order-delivery-fee-preview','aseel-shared-cloud-refresh-v57','APP_SHARED_CLOUD_SYNC_V57.js','APP_ORDER_FEE_PREVIEW_V57.js']) {
+const swipeRuntime = await releaseFs.readFile(releasePath.join(releaseWebDir, 'APP_SWIPE_NAVIGATION_V1.js'), 'utf8');
+for (const marker of ['COMMIT_DISTANCE = 68','touchstart','touchmove','touchend','ORDER = ["home", "menu", "cart", "orders", "auth"]']) {
+  if (!swipeRuntime.includes(marker)) throw new Error('Horizontal swipe navigation is missing safe gesture handling: ' + marker);
+}
+for (const marker of ['5e8a75377e913c03.png','menu-search-submit','r7-order-delivery-fee-preview','aseel-shared-cloud-refresh-v57','APP_SHARED_CLOUD_SYNC_V57.js','APP_ORDER_FEE_PREVIEW_V57.js','APP_SWIPE_NAVIGATION_V1.js']) {
   if (!releaseHtml.includes(marker)) throw new Error('Android web bundle is missing release feature: ' + marker);
 }

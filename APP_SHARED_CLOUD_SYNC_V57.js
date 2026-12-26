@@ -30,11 +30,14 @@
  }
  function ownerVerified(){
   try{
-   const paused=typeof root.v45ShouldPauseBackgroundCloud==='function'&&root.v45ShouldPauseBackgroundCloud();
-   return !paused&&root.navigator?.onLine!==false&&root.v45IsCloudOwner?.()===true&&
+   return root.navigator?.onLine!==false&&root.v45IsCloudOwner?.()===true&&
     root.v21OwnerIsVerified?.()===true&&!!root.v21OwnerToken?.()&&
     root.v45OfflineOwnerMode!==true&&root.sessionStorage?.getItem('v45_offline_owner_active')!=='1';
   }catch(_){return false;}
+ }
+ function backgroundCloudPaused(){
+  try{return typeof root.v45ShouldPauseBackgroundCloud==='function'&&root.v45ShouldPauseBackgroundCloud()===true;}
+  catch(_){return true;}
  }
  function menuDeltaState(){
   if(!ownerVerified())return {pending:false,known:true,reason:'not-owner'};
@@ -99,7 +102,7 @@
   return merged;
  }
  function schedule(reason='local-change'){
-  if(!ownerVerified()||pendingCount()===0)return false;
+  if(backgroundCloudPaused()||!ownerVerified()||pendingCount()===0)return false;
   if(ownerTimer)root.clearTimeout(ownerTimer);
   ownerTimer=root.setTimeout(()=>{
    ownerTimer=null;
@@ -109,7 +112,7 @@
  }
  async function flushOwner(reason='scheduled'){
   if(ownerFlight)return ownerFlight;
-  if(!ownerVerified()||pendingCount()===0)return false;
+  if(backgroundCloudPaused()||!ownerVerified()||pendingCount()===0)return false;
   if(typeof root.v54SyncAllNow!=='function'){
    console.warn('[V57] Shared sync runtime is not ready; local changes remain queued.');
    return false;
