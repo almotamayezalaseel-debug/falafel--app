@@ -113,11 +113,23 @@ def main() -> None:
             fail("Privacy modal stacking style is missing from the packaged app")
         if "cdn.tailwindcss.com" in index or "cdn.jsdelivr.net/npm/@supabase" in index:
             fail("the native app still uses a remote blocking framework/SDK CDN")
-        if "CATEGORIES.filter(cat=>cat.id!=='ramadan-day'||ramadanIsOpen())" not in index:
+        # esbuild adds spaces and normalizes JS quotes in the packaged index.
+        # Preserve the full behavioral condition: exclude the Ramadan category
+        # unless ramadanIsOpen() reports that the category should be visible.
+        ramadan_category_guard = re.search(
+            r"""CATEGORIES\.filter\(\s*\(\s*cat\s*\)\s*=>\s*cat\.id\s*!==\s*["']ramadan-day["']\s*\|\|\s*ramadanIsOpen\(\)\s*\)""",
+            index,
+        )
+        if not ramadan_category_guard:
             fail("disabled Ramadan category guard is missing")
         if "#v40-restaurant-status{display:block!important;" not in index:
             fail("customer service status display fix is missing")
-        if "const flavorLoad=v56LoadItemFlavors(item,activeConfig,modal)" not in index:
+        # Match the compiled call while requiring all three original arguments.
+        flavor_loader_guard = re.search(
+            r"""const\s+flavorLoad\s*=\s*v56LoadItemFlavors\(\s*item\s*,\s*activeConfig\s*,\s*modal\s*\)""",
+            index,
+        )
+        if not flavor_loader_guard:
             fail("safe item customizer flavor-loader guard is missing")
         polish = archive.read("assets/public/APP_ORDER_POLISH_54.js").decode("utf-8", "replace")
         if "v55FreeMarkupKey" not in polish or "#v41-item-station-options, #v41-free-addon-status" not in polish:
