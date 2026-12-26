@@ -1,7 +1,7 @@
 /* Al-Mutamayiz Al-Aseel — release 55.10.0 Android auto-updates and startup reliability.
  * Network-first for navigation and static assets; never cache Auth/REST data.
  */
-const CACHE_NAME = 'alaseel-app-shell-v55-13-android-runtime-repair';
+const CACHE_NAME = 'alaseel-app-shell-v55-17-swipe-navigation';
 const APP_BASE = new URL('./', self.location.href);
 const APP_INDEX = new URL('index.html', APP_BASE).href;
 const APP_ROOT = APP_BASE.href;
@@ -13,6 +13,7 @@ const LOCAL_FILES = [
   new URL('APP_MENU_IMAGE_LIVE_SYNC_V1.js', APP_BASE).href,
   new URL('APP_OPERATION_FEEDBACK_V1.js', APP_BASE).href,
   new URL('APP_ORDER_POLISH_54.js?v=55.13-loop-safe-dialog', APP_BASE).href,
+  new URL('APP_SWIPE_NAVIGATION_V1.js?v=55.17-swipe', APP_BASE).href,
   new URL('APP_ORDER_REALTIME_SYNC_V1.js?v=55.7-final', APP_BASE).href,
   new URL('APP_ORDER_WORKFLOW_V1.js?v=55.7-final', APP_BASE).href,
   new URL('APP_OWNER_ADMIN_V56.js?v=55.7-final', APP_BASE).href,

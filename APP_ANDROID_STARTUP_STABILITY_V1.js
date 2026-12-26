@@ -159,13 +159,20 @@
   }
   function applyAuthMode(mode) {
     var registering = String(mode || activeAuthMode()) === "register";
-    var forgotButtons = doc.querySelectorAll('button[onclick*="v39ForgotPassword"]');
+    var forgotButton = doc.getElementById("v39-forgot-password-button");
+    if (!forgotButton) {
+      forgotButton = doc.querySelector('#tab-auth button[onclick*="v39ForgotPassword"]');
+      if (forgotButton) forgotButton.id = "v39-forgot-password-button";
+    }
+    var forgotButtons = doc.querySelectorAll('#tab-auth button[onclick*="v39ForgotPassword"],#tab-auth [data-v41-forgot="1"]');
     for (var i = 0; i < forgotButtons.length; i++) {
       var button = forgotButtons[i];
-      if (i > 0) { button.remove(); continue; }
-      button.hidden = registering;
-      button.style.setProperty("display", registering ? "none" : "block", "important");
-      button.setAttribute("aria-hidden", registering ? "true" : "false");
+      if (button !== forgotButton) { button.remove(); continue; }
+    }
+    if (forgotButton) {
+      forgotButton.hidden = registering;
+      forgotButton.style.setProperty("display", registering ? "none" : "block", "important");
+      forgotButton.setAttribute("aria-hidden", registering ? "true" : "false");
     }
     var confirmWrap = doc.getElementById("auth-pass-confirm-wrap");
     if (confirmWrap) {
@@ -253,6 +260,7 @@
     }, state.quietWindowMs);
   }
   root.addEventListener("aseel:main-ui-ready", scheduleQuietWindow, { once: true });
+  state.applyAuthMode = applyAuthMode;
   state.getDiagnostics = function () {
     return {
       installed: state.installed, version: state.version, quiet: state.quiet,

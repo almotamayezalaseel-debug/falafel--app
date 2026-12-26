@@ -54,6 +54,9 @@ if (html.includes(brokenWorkerSelector)) {
 if (!sourceHtml.includes('sidebar.querySelector') || !sourceHtml.includes('[class~="space-y-1.5"]')) {
   fail('Worker-wallet sidebar selector fix is missing.');
 }
+if (!sourceHtml.includes('id="v39-forgot-password-button"')) {
+  fail('Customer forgot-password control needs a stable ID for login/register mode switching.');
+}
 if (!sourceHtml.includes("CATEGORIES.filter(cat=>cat.id!=='ramadan-day'||ramadanIsOpen())")) {
   fail('Closed Ramadan category is still exposed in customer navigation.');
 }
@@ -121,6 +124,7 @@ if (!backNavigation.includes("if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.inst
 const safeInteractions = await fs.readFile(path.join(ROOT, 'APP_ANDROID_SAFE_INTERACTIONS.js'), 'utf8');
 const startupStability = await fs.readFile(path.join(ROOT, 'APP_ANDROID_STARTUP_STABILITY_V1.js'), 'utf8');
 if (!startupStability.includes('quietWindowMs: 12000') ||
+    !startupStability.includes('state.applyAuthMode = applyAuthMode') ||
     !startupStability.includes('aseel:native-startup-idle') ||
     !startupStability.includes('aseel-sidebar-open') ||
     !startupStability.includes('body.extra20-chat-mode') ||

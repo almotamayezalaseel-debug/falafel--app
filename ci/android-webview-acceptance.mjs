@@ -393,10 +393,35 @@ async function screenshot(page, name) {
 let webViewBounds = null;
 async function captureNativeWebViewBounds(){
   let dump='';
-  try {
-    adb(['shell','uiautomator','dump','/sdcard/aseel-window-hierarchy.xml'],{timeout:20000,maxBuffer:8*1024*1024});
-    dump=adb(['shell','cat','/sdcard/aseel-window-hierarchy.xml'],{timeout:12000,maxBuffer:8*1024*1024});
-  } catch(error) { throw new Error('Unable to capture native Android UI hierarchy for WebView bounds: '+String(error)); }
+  const attempts=[];
+  for(let attempt=1;attempt<=4;attempt++){
+    try{
+      adb(['wait-for-device'],{timeout:20000});
+      const deviceState=adb(['get-state'],{timeout:10000}).trim();
+      if(deviceState!=='device')throw new Error('ADB state is '+deviceState);
+      const boot=adb(['shell','getprop','sys.boot_completed'],{timeout:10000}).trim();
+      if(boot!=='1')throw new Error('Android boot is not complete: '+boot);
+      adb(['shell','uiautomator','dump','/sdcard/aseel-window-hierarchy.xml'],{timeout:25000,maxBuffer:8*1024*1024});
+      dump=adb(['shell','cat','/sdcard/aseel-window-hierarchy.xml'],{timeout:15000,maxBuffer:8*1024*1024});
+      if(!dump.includes('<hierarchy'))throw new Error('UIAutomator returned no hierarchy XML: '+dump.slice(0,500));
+      report.nativeWebViewHierarchyCaptureAttempts=attempts.concat([{attempt,ok:true,deviceState,bootCompleted:boot}]);
+      break;
+    }catch(error){
+      const detail={
+        attempt,
+        status:error?.status??null,
+        stderr:error?.stderr?String(error.stderr).slice(0,1200):'',
+        stdout:error?.stdout?String(error.stdout).slice(0,1200):'',
+        message:String(error?.message||error).slice(0,1200)
+      };
+      attempts.push(detail);
+      if(attempt<4)await new Promise(resolve=>setTimeout(resolve,900));
+    }
+  }
+  if(!dump){
+    report.nativeWebViewHierarchyCaptureAttempts=attempts;
+    throw new Error('Unable to capture native Android UI hierarchy after four measured retries: '+JSON.stringify(attempts));
+  }
   const nodes=[...dump.matchAll(/<node\b[^>]*>/g)].map(match=>match[0]), candidates=[];
   for(const node of nodes){
     const cls=node.match(/\bclass="([^"]+)"/), bounds=node.match(/\bbounds="\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"/);
@@ -1232,25 +1257,37 @@ try {
     }
     await tap('#aseel-chat-close', 'close assistant from its visible back control');
     await waitTab('home');
-    const authModes = await page.evaluate(() => {
-      window.setAuthMode('register');
-      const forgot = document.querySelector('button[onclick*="v39ForgotPassword"]');
-      const confirm = document.getElementById('auth-pass-confirm-wrap');
-      const register = {
-        forgotDisplay:forgot ? getComputedStyle(forgot).display : 'missing',
-        forgotHidden:forgot ? forgot.hidden : true,
-        confirmDisplay:confirm ? getComputedStyle(confirm).display : 'missing',
-        confirmHidden:confirm ? confirm.classList.contains('hidden') : true
+    await page.evaluate(() => window.switchTab('auth'));
+    await waitTab('auth');
+    await tap('#btn-mode-register','select customer registration mode');
+    await page.waitForTimeout(120);
+    const registerMode = await page.evaluate(() => {
+      const forgot=document.getElementById('v39-forgot-password-button');
+      const confirm=document.getElementById('auth-pass-confirm-wrap');
+      return {
+        forgotExists:!!forgot,
+        forgotDisplay:forgot?getComputedStyle(forgot).display:'missing',
+        forgotHidden:forgot?forgot.hidden:true,
+        confirmDisplay:confirm?getComputedStyle(confirm).display:'missing',
+        confirmHidden:confirm?confirm.classList.contains('hidden'):true
       };
-      window.setAuthMode('login');
-      const login = {
-        forgotDisplay:forgot ? getComputedStyle(forgot).display : 'missing',
-        forgotHidden:forgot ? forgot.hidden : true,
-        confirmDisplay:confirm ? getComputedStyle(confirm).display : 'missing',
-        confirmHidden:confirm ? confirm.classList.contains('hidden') : true
-      };
-      return {register,login};
     });
+    await tap('#btn-mode-login','return to customer login mode');
+    await page.waitForTimeout(120);
+    const loginMode = await page.evaluate(() => {
+      const forgot=document.getElementById('v39-forgot-password-button');
+      const confirm=document.getElementById('auth-pass-confirm-wrap');
+      return {
+        forgotExists:!!forgot,
+        forgotDisplay:forgot?getComputedStyle(forgot).display:'missing',
+        forgotHidden:forgot?forgot.hidden:true,
+        confirmDisplay:confirm?getComputedStyle(confirm).display:'missing',
+        confirmHidden:confirm?confirm.classList.contains('hidden'):true
+      };
+    });
+    const authModes={register:registerMode,login:loginMode};
+    await page.evaluate(() => window.switchTab('home'));
+    await waitTab('home');
     if (authModes.register.forgotDisplay !== 'none' || !authModes.register.forgotHidden ||
         authModes.register.confirmDisplay === 'none' || authModes.register.confirmHidden ||
         authModes.login.forgotDisplay === 'none' || authModes.login.forgotHidden ||

@@ -104,6 +104,10 @@ def main() -> None:
                 fail("horizontal swipe navigation runtime missing: " + marker)
         if not re.search(r"quietWindowMs\s*:\s*(?:12000|12e3)", startup_stability):
             fail("native startup quiet window is not packaged with the expected 12-second duration")
+        if 'v39-forgot-password-button' not in archive.read("assets/public/index.html").decode("utf-8", "replace"):
+            fail("customer forgot-password control has no stable accessible target")
+        if "state.applyAuthMode = applyAuthMode" not in startup_stability:
+            fail("native login/register recovery control mode guard is missing")
         for marker in ("aseel:native-startup-idle", "aseel-sidebar-open", "extra20-chat-mode", "auth-pass-confirm-wrap", "aseel-chat-close"):
             if marker not in startup_stability:
                 fail("native startup/UI stability control missing: " + marker)
