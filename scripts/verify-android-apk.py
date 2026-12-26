@@ -97,8 +97,16 @@ def main() -> None:
         safe_runtime = archive.read("assets/public/APP_ANDROID_SAFE_INTERACTIONS.js").decode("utf-8", "replace")
         if "root.switchTab = safeSwitchTab" not in safe_runtime or "aseel:android-back" not in safe_runtime:
             fail("Android tap-safe navigation/back recovery is missing")
+        # esbuild normalizes JavaScript string literals to double quotes in the
+        # packaged Chrome 69 bundle. Match either quote style while preserving
+        # the exact required z-index value and !important priority.
+        import re
+        bottom_nav_z_index = re.search(
+            r"""nav\\.style\\.setProperty\\(\\s*["']z-index["']\\s*,\\s*["']2000["']\\s*,\\s*["']important["']\\s*\\)""",
+            safe_runtime,
+        )
         if ("doc.body.appendChild(nav)" not in safe_runtime
-                or "nav.style.setProperty('z-index', '2000', 'important')" not in safe_runtime
+                or not bottom_nav_z_index
                 or "2147483647" in safe_runtime):
             fail("Android bottom navigation must stay below modal overlays at z-index 2000")
         if "#privacy-policy-modal { z-index:13000; }" not in index and "#privacy-policy-modal { z-index:13000;" not in index:
