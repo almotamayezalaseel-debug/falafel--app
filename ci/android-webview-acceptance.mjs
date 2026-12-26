@@ -1363,16 +1363,25 @@ try {
     return 'drawer opened and closed through the visible backdrop';
   });
 
-  await test('Assistant button opens and exits cleanly through home navigation', async () => {
+  await test('Assistant button opens and returns through its visible close control', async () => {
     await tap('#header-robot-btn', 'assistant');
     await waitTab('chat');
-    const opened=await page.evaluate(()=>({chatOpen:window.document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,bodyChatMode:window.document.body.classList.contains('extra20-chat-mode')}));
-    if(!opened.chatOpen||!opened.bodyChatMode)throw new Error('Assistant full-screen state did not open: '+JSON.stringify(opened));
-    await tap('#bnav-home','leave assistant for home');
+    const opened=await page.evaluate(()=>({chatOpen:window.document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,bodyChatMode:window.document.body.classList.contains('extra20-chat-mode'),closeButton:!!window.document.querySelector('#aseel-chat-close')}));
+    if(!opened.chatOpen||!opened.bodyChatMode||!opened.closeButton)throw new Error('Assistant full-screen state or visible return control is missing: '+JSON.stringify(opened));
+    // The bottom navigation is deliberately hidden while the assistant is full-screen.
+    // Return through the explicit close control instead of tapping a hidden nav item.
+    await tap('#aseel-chat-close','return from assistant to home');
     await waitTab('home');
-    const closed=await page.evaluate(()=>({chatOpen:window.document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,chatDisplay:getComputedStyle(window.document.getElementById('tab-chat')).display,bodyChatMode:window.document.body.classList.contains('extra20-chat-mode')}));
-    if(closed.chatOpen||closed.bodyChatMode||closed.chatDisplay!=='none')throw new Error('Assistant overlay remained after navigation: '+JSON.stringify(closed));
-    return 'assistant opened, then hid without intercepting home controls';
+    const closed=await page.evaluate(()=>{
+      const nav=window.document.getElementById('bnav-home'),rect=nav?.getBoundingClientRect(),style=nav?getComputedStyle(nav):null;
+      return {chatOpen:window.document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,
+        chatDisplay:getComputedStyle(window.document.getElementById('tab-chat')).display,
+        bodyChatMode:window.document.body.classList.contains('extra20-chat-mode'),
+        homeNavVisible:!!nav&&style?.display!=='none'&&style?.visibility!=='hidden'&&!!rect&&rect.width>0&&rect.height>0};
+    });
+    if(closed.chatOpen||closed.bodyChatMode||closed.chatDisplay!=='none'||!closed.homeNavVisible)
+      throw new Error('Assistant did not close cleanly and restore home navigation: '+JSON.stringify(closed));
+    return 'assistant opened, returned through its close control, and restored home navigation';
   });
 
   await test('Menu search filters local cached menu items and releases the keyboard', async () => {
