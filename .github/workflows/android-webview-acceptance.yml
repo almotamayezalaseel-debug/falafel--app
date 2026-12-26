@@ -157,7 +157,7 @@ jobs:
           "$SDK_ROOT/build-tools/37.0.0/apksigner" verify --verbose dist/Almotamayez-Alaseel-diagnostic.apk
           "$SDK_ROOT/build-tools/37.0.0/aapt" dump badging dist/Almotamayez-Alaseel-diagnostic.apk | grep "package: name='com.almotamayezalaseel.falafel' versionCode='${{ matrix.version_code }}'"
           sha256sum dist/Almotamayez-Alaseel-diagnostic.apk | tee dist/diagnostic-apk-sha256.txt
-          printf 'DIAGNOSTIC ONLY - for phone testing; not a final release. Run: %s\\n' "${{ github.run_number }}" > dist/DIAGNOSTIC-ONLY-READ-ME.txt
+          printf 'DIAGNOSTIC ONLY - for phone testing; not a final release. Run: %s\n' "${{ github.run_number }}" > dist/DIAGNOSTIC-ONLY-READ-ME.txt
           mkdir -p ci-artifacts
           python3 - <<'PY'
           import re
@@ -168,17 +168,17 @@ jobs:
               source = archive.read('assets/public/APP_BACK_NAVIGATION_V1.js').decode('utf-8', 'replace')
           lines = ['Extracted from the actual packaged assets/public/APP_BACK_NAVIGATION_V1.js']
           for event in ('popstate', 'aseel:android-back'):
-              pattern = r'root\\.addEventListener\\(\\s*["\\']' + re.escape(event) + r'["\\']'
+              pattern = r"""root\.addEventListener\(\s*["']""" + re.escape(event) + r"""["']"""
               match = re.search(pattern, source)
               if not match:
-                  lines.append('\\nMISSING listener: ' + event)
+                  lines.append('\nMISSING listener: ' + event)
                   continue
               end = source.find('});', match.start())
               if end < 0:
-                  lines.append('\\nUNTERMINATED listener: ' + event)
+                  lines.append('\nUNTERMINATED listener: ' + event)
                   continue
-              lines.append('\\n--- ' + event + ' ---\\n' + source[match.start():end+3])
-          output = '\\n'.join(lines) + '\\n'
+              lines.append('\n--- ' + event + ' ---\n' + source[match.start():end+3])
+          output = '\n'.join(lines) + '\n'
           Path('ci-artifacts/packaged-back-guard.txt').write_text(output, encoding='utf-8')
           print('=== ACTUAL PACKAGED BACK-GUARD EXTRACT BEGIN ===')
           print(output)

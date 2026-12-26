@@ -70,28 +70,28 @@ def main() -> None:
         # legacy listeners, not merely an unrelated token occurrence elsewhere.
         import re
         guard_pattern = re.compile(
-            r"if\\s*\\(\\s*(?:"
-            r"root\\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\\?\\.\\s*installed"
-            r"|root\\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\\s*==\\s*null\\s*\\?\\s*void\\s+0"
-            r"\\s*:\\s*root\\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\\.installed"
-            r"|\\(\\s*(?P<alias>_[A-Za-z0-9_$]+)\\s*=\\s*root\\.__ASEEL_ANDROID_SAFE_INTERACTIONS__"
-            r"\\s*\\)\\s*==\\s*null\\s*\\?\\s*void\\s+0\\s*:\\s*(?P=alias)\\.installed"
-            r")\\s*\\)\\s*return\\s*;"
+            r"if\s*\(\s*(?:"
+            r"root\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\?\.\s*installed"
+            r"|root\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\s*==\s*null\s*\?\s*void\s+0"
+            r"\s*:\s*root\.__ASEEL_ANDROID_SAFE_INTERACTIONS__\.installed"
+            r"|\(\s*(?P<alias>_[A-Za-z0-9_$]+)\s*=\s*root\.__ASEEL_ANDROID_SAFE_INTERACTIONS__"
+            r"\s*\)\s*==\s*null\s*\?\s*void\s+0\s*:\s*(?P=alias)\.installed"
+            r")\s*\)\s*return\s*;"
         )
         def listener_body(event_name: str, callback: str):
             pattern = (
-                r"root\\.addEventListener\\(\\s*[\"']" + re.escape(event_name) +
-                r"[\"']\\s*,\\s*" + callback + r"\\s*\\{(?P<body>.*?)\\}\\s*\\);"
+                r"root\.addEventListener\(\s*[\"']" + re.escape(event_name) +
+                r"[\"']\s*,\s*" + callback + r"\s*\{(?P<body>.*?)\}\s*\);"
             )
             match = re.search(pattern, back_runtime, re.DOTALL)
             return match.group("body") if match else None
 
-        popstate_body = listener_body("popstate", r"\\(event\\)\\s*=>")
-        android_back_body = listener_body("aseel:android-back", r"\\(\\)\\s*=>")
+        popstate_body = listener_body("popstate", r"\(event\)\s*=>")
+        android_back_body = listener_body("aseel:android-back", r"\(\)\s*=>")
         popstate_guard = bool(popstate_body and guard_pattern.search(popstate_body)
-                              and re.search(r"\\bonPopState\\s*\\(\\s*event\\s*\\)", popstate_body))
+                              and re.search(r"\bonPopState\s*\(\s*event\s*\)", popstate_body))
         android_back_guard = bool(android_back_body and guard_pattern.search(android_back_body)
-                                  and re.search(r"\\bgoBack\\s*\\(\\s*\\)", android_back_body))
+                                  and re.search(r"\bgoBack\s*\(\s*\)", android_back_body))
         if not popstate_guard or not android_back_guard:
             fail("Both legacy popstate and native Android-back listeners must stop when the safe router is installed")
         safe_runtime = archive.read("assets/public/APP_ANDROID_SAFE_INTERACTIONS.js").decode("utf-8", "replace")
