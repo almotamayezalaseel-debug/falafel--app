@@ -1291,7 +1291,7 @@ try {
     if (authModes.register.forgotDisplay !== 'none' || !authModes.register.forgotHidden ||
         authModes.register.confirmDisplay === 'none' || authModes.register.confirmHidden ||
         authModes.login.forgotDisplay === 'none' || authModes.login.forgotHidden ||
-        authModes.login.confirmDisplay === 'none' || !authModes.login.confirmHidden) {
+        authModes.login.confirmDisplay !== 'none' || !authModes.login.confirmHidden) {
       throw new Error('Forgot-password and confirm-password controls are not separated by auth mode: ' + JSON.stringify(authModes));
     }
     const finalState = await page.evaluate(() => ({
