@@ -219,17 +219,11 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           working-directory: source
-          script: |
-            set -eu
-            if [ "${{ matrix.api_level }}" = "26" ]; then
-              if adb shell pm list packages | grep -Fqx 'package:com.google.android.videos'; then
-                adb shell pm disable-user --user 0 com.google.android.videos
-                adb shell pm list packages -d | grep -Fqx 'package:com.google.android.videos'
-                echo "Disabled nonessential crashing Google Play Movies package in the Android 8 test emulator."
-              fi
-            fi
-            node ci/android-webview-acceptance.mjs
+          # This action executes each newline in "script" as a separate shell command.
+          # Keep the entry point on one line; the helper owns the multi-line shell logic.
+          script: bash ci/android-emulator-preflight.sh && node ci/android-webview-acceptance.mjs
         env:
+          ASEEL_ANDROID_API_LEVEL: ${{ matrix.api_level }}
           ASEEL_TEST_APK: dist/Almotamayez-Alaseel-diagnostic.apk
           ASEEL_TEST_LABEL: ${{ matrix.label }}
           ASEEL_EXPECT_SAFE_ROUTER: ${{ matrix.expect_safe_router }}
