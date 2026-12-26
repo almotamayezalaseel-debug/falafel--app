@@ -102,7 +102,7 @@ def main() -> None:
         # the exact required z-index value and !important priority.
         import re
         bottom_nav_z_index = re.search(
-            r"""nav\\.style\\.setProperty\\(\\s*["']z-index["']\\s*,\\s*["']2000["']\\s*,\\s*["']important["']\\s*\\)""",
+            r"""nav\.style\.setProperty\(\s*["']z-index["']\s*,\s*["']2000["']\s*,\s*["']important["']\s*\)""",
             safe_runtime,
         )
         if ("doc.body.appendChild(nav)" not in safe_runtime
