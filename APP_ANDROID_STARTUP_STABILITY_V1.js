@@ -221,16 +221,6 @@
     }, state.quietWindowMs);
   }
   root.addEventListener("aseel:main-ui-ready", scheduleQuietWindow, { once: true });
-  if (doc.getElementById("tab-home") &&
-      doc.getElementById("tab-home").classList.contains("active")) {
-    root.setTimeout(function () {
-      var gate = doc.getElementById("privacy-policy-modal");
-      var visible = gate && getComputedStyle(gate).display !== "none" &&
-        getComputedStyle(gate).visibility !== "hidden";
-      if (!visible) scheduleQuietWindow();
-    }, 0);
-  }
-
   state.getDiagnostics = function () {
     return {
       installed: state.installed, version: state.version, quiet: state.quiet,
