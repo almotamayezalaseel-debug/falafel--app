@@ -124,7 +124,8 @@ if (!startupStability.includes('quietWindowMs: 12000') ||
     !startupStability.includes('aseel:native-startup-idle') ||
     !startupStability.includes('aseel-sidebar-open') ||
     !startupStability.includes('body.extra20-chat-mode') ||
-    !startupStability.includes('auth-pass-confirm-wrap')) {
+    !startupStability.includes('auth-pass-confirm-wrap') ||
+    !startupStability.includes('aseel-chat-close')) {
   fail('Native startup stability, drawer chrome, assistant composer and login/register separation are missing.');
 }
 if (!safeInteractions.includes('55.16.0') ||

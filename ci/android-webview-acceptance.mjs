@@ -1145,6 +1145,20 @@ try {
     await waitTab('menu');
     await tap('#bnav-home', 'online home tap after five seconds');
     await waitTab('home');
+    await tap('button[onclick="openSidebar()"]', 'open drawer during connected startup');
+    await page.waitForFunction(() => window.document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
+    const drawer = await page.evaluate(() => ({
+      open:document.getElementById('sidebar')?.classList.contains('open') === true,
+      header:getComputedStyle(document.getElementById('main-header')).display,
+      bottomNav:getComputedStyle(document.querySelector('.bottom-nav')).display,
+      drawerZ:getComputedStyle(document.getElementById('sidebar')).zIndex
+    }));
+    if (!drawer.open || drawer.header !== 'none' || drawer.bottomNav !== 'none' || Number(drawer.drawerZ) < 30000) {
+      throw new Error('Drawer must cover the app while top and bottom chrome are hidden: ' + JSON.stringify(drawer));
+    }
+    await tap('.sidebar-backdrop', 'close drawer backdrop', {x:0.05,y:0.5});
+    await page.waitForFunction(() => window.document.getElementById('sidebar')?.classList.contains('open') !== true, null, { timeout: 5000 });
+
     await page.waitForTimeout(8500);
     await tap('#header-robot-btn', 'open assistant after cloud startup window');
     await waitTab('chat');
@@ -1165,8 +1179,33 @@ try {
         composer.bottomNav !== 'none' || composer.header !== 'none') {
       throw new Error('Assistant send composer is obscured on Android: ' + JSON.stringify(composer));
     }
-    await tap('button[onclick="closeBotPage()"]', 'close assistant');
+    await tap('button[onclick="closeBotPage()"]', 'close assistant using visible back control');
     await waitTab('home');
+    const authModes = await page.evaluate(() => {
+      window.setAuthMode('register');
+      const forgot = document.querySelector('button[onclick*="v39ForgotPassword"]');
+      const confirm = document.getElementById('auth-pass-confirm-wrap');
+      const register = {
+        forgotDisplay:forgot ? getComputedStyle(forgot).display : 'missing',
+        forgotHidden:forgot ? forgot.hidden : true,
+        confirmDisplay:confirm ? getComputedStyle(confirm).display : 'missing',
+        confirmHidden:confirm ? confirm.classList.contains('hidden') : true
+      };
+      window.setAuthMode('login');
+      const login = {
+        forgotDisplay:forgot ? getComputedStyle(forgot).display : 'missing',
+        forgotHidden:forgot ? forgot.hidden : true,
+        confirmDisplay:confirm ? getComputedStyle(confirm).display : 'missing',
+        confirmHidden:confirm ? confirm.classList.contains('hidden') : true
+      };
+      return {register,login};
+    });
+    if (authModes.register.forgotDisplay !== 'none' || !authModes.register.forgotHidden ||
+        authModes.register.confirmDisplay === 'none' || authModes.register.confirmHidden ||
+        authModes.login.forgotDisplay === 'none' || authModes.login.forgotHidden ||
+        authModes.login.confirmDisplay === 'none' || !authModes.login.confirmHidden) {
+      throw new Error('Forgot-password and confirm-password controls are not separated by auth mode: ' + JSON.stringify(authModes));
+    }
     const finalState = await page.evaluate(() => ({
       online:navigator.onLine,
       activeHome:document.getElementById('tab-home')?.classList.contains('active') === true,

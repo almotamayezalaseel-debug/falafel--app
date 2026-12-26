@@ -68,8 +68,24 @@
     "html.aseel-native-android #tab-chat.extra20-chat-open>div:last-child{position:sticky!important;bottom:0!important;z-index:31002!important;display:flex!important;flex:0 0 auto!important;width:100%!important;background:#111927!important;padding-bottom:max(12px,env(safe-area-inset-bottom))!important}",
     "html.aseel-native-android #tab-chat.extra20-chat-open #bot-input{display:block!important;min-width:0!important;flex:1 1 auto!important}",
     "html.aseel-native-android #tab-chat.extra20-chat-open button[onclick='sendBot()']{display:inline-flex!important;flex:0 0 auto!important;visibility:visible!important;opacity:1!important;min-width:68px!important;align-items:center!important;justify-content:center!important}"
+    ,"html.aseel-native-android #tab-chat #aseel-chat-close{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:58px!important;padding:8px 12px!important;border:1px solid rgba(15,23,42,.3)!important;border-radius:10px!important;background:#fff!important;color:#111827!important;font-size:12px!important;font-weight:900!important}"
   ].join("\n");
   (doc.head || doc.documentElement).appendChild(style);
+
+  function ensureChatCloseButton() {
+    var chat = doc.getElementById("tab-chat");
+    var header = chat && chat.firstElementChild;
+    if (!header || doc.getElementById("aseel-chat-close")) return;
+    var button = doc.createElement("button");
+    button.id = "aseel-chat-close";
+    button.type = "button";
+    button.textContent = "رجوع";
+    button.setAttribute("aria-label", "العودة إلى الرئيسية");
+    button.setAttribute("onclick", "closeBotPage()");
+    header.appendChild(button);
+    state.chatCloseButtonInstalled = true;
+  }
+  ensureChatCloseButton();
 
   function sidebarIsOpen() {
     var sidebar = doc.getElementById("sidebar");
@@ -221,7 +237,8 @@
       quietWindowMs: state.quietWindowMs, mainUiReadyAt: state.mainUiReadyAt,
       releasedAt: state.releasedAt, releaseReason: state.releaseReason,
       refreshStarted: state.refreshStarted, refreshFinishedAt: state.refreshFinishedAt || 0,
-      sidebarOpen: state.sidebarOpen === true, authMode: state.authMode || "login",
+      sidebarOpen: state.sidebarOpen === true, chatCloseButtonInstalled: state.chatCloseButtonInstalled === true,
+      authMode: state.authMode || "login",
       performanceObserverInstalled: state.performanceObserverInstalled === true,
       longTasks: state.longTasks.slice()
     };
