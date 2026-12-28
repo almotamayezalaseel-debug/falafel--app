@@ -1393,10 +1393,11 @@ try {
   await test('Bottom navigation returns home', () => navigate('home', 'bottom home'));
   await test('Swipe navigation is limited to the bottom bar and header controls stay clickable', async () => {
     await tap('#bnav-home','set swipe start at home'); await waitTab('home');
+    const swipeCountBeforeHeader=await page.evaluate(()=>window.AseelSwipeNavigation?.getState?.()?.navigationCount||0);
     await swipeElementHorizontally('#main-header','left','header swipe must not change page');await page.waitForTimeout(250);
     const headerSwipe=await page.evaluate(()=>({active:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',swipe:window.AseelSwipeNavigation?.getState?.()||null}));
-    if(headerSwipe.active!=='tab-home'||!headerSwipe.swipe?.installed||headerSwipe.swipe.navigationCount!==0)
-      throw new Error('A gesture in the top bar changed navigation: '+JSON.stringify(headerSwipe));
+    if(headerSwipe.active!=='tab-home'||!headerSwipe.swipe?.installed||headerSwipe.swipe.navigationCount!==swipeCountBeforeHeader)
+      throw new Error('A gesture in the top bar changed navigation: '+JSON.stringify({swipeCountBeforeHeader,headerSwipe}));
     await tap('#header-login-btn','header login remains tappable after ignored header swipe');await waitTab('auth');
     await tap('#bnav-home','return home after header button tap');await waitTab('home');
     await swipeElementHorizontally('.bottom-nav','left','bottom swipe home to menu'); await waitTab('menu');
