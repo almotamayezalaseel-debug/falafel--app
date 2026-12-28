@@ -117,7 +117,7 @@ if (!sourceHtml.includes("update({available:false})") ||
     !sourceHtml.includes('removed menu item remains pending')) {
   fail('Removed menu items are not safely disabled and verified in shared cloud data.');
 }
-const statusNormalizerMatch = hoursRuntime.match(/function normalizeStoreStatus\\(value\\)\\{[^}]*\\}/);
+const statusNormalizerMatch = hoursRuntime.match(/function normalizeStoreStatus\(value\)\{[^}]*\}/);
 if (!statusNormalizerMatch) fail('Service status normalization function is missing.');
 const statusNormalizer = vm.runInNewContext(
   '(' + statusNormalizerMatch[0].replace('function normalizeStoreStatus(value)', 'function(value)') + ')'
