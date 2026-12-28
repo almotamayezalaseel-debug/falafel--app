@@ -28,8 +28,10 @@ function compose(value,selectId){
  if(!digits)return '';
  if(rawValue.startsWith('+'))return supportedInternational(digits);
  if(digits.startsWith('00'))return supportedInternational(digits.slice(2));
- // A pasted complete international number is accepted only when its calling code belongs to OIC-57.
- if(dialCodes.some(code=>digits.startsWith(code)&&digits.length-code.length>=8))return supportedInternational(digits);
+ // Unprefixed digits belong to the selected country. Guessing any calling code from the first digit
+ // misreads Yemeni mobile numbers such as 777123456 as an international +7 number.
+ // Use + / 00 for a different country, or paste the selected country's code explicitly.
+
  const selected=document.getElementById(selectId);
  const code=String(selected?.value||'967');
  const iso=String(selected?.selectedOptions?.[0]?.dataset?.iso||'YE').toUpperCase();
