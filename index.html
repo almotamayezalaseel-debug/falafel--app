@@ -8226,7 +8226,7 @@ button[onclick^="v22ConfigureItem"],button[onclick^="addToCart"],button[onclick^
  // ---------- Automatic opening hours with a same-day owner override. ----------
  const STATUS_KEY='alaseel_restaurant_open_status_v40',OVERRIDE_KEY='almutamayiz_hours_override_v41';
  function nextBoundary(open){const d=new Date();d.setSeconds(0,0);if(open){d.setHours(22,0,0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);}else{d.setHours(9,0,0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);}return d.getTime();}
- function showHoursStatus(isOpen){try{localStorage.setItem(STATUS_KEY,isOpen?'open':'closed');}catch(_){}const b=$('v40-restaurant-status');if(b){b.classList.toggle('is-open',isOpen);b.classList.toggle('is-closed',!isOpen);b.textContent=isOpen?'🟢 الخدمة متاحة الآن':'🔴 الخدمة غير متاحة حالياً';}const btn=$('v40-owner-toggle');if(btn){btn.classList.toggle('is-closed',!isOpen);btn.textContent=isOpen?'مفتوح':'مغلق';}}
+ function showHoursStatus(isOpen){try{localStorage.setItem(STATUS_KEY,isOpen?'open':'closed');}catch(_){}const b=$('v40-restaurant-status');if(b){b.classList.toggle('is-open',isOpen);b.classList.toggle('is-closed',!isOpen);b.textContent=isOpen?'مفتوح':'مغلق';}const btn=$('v40-owner-toggle');if(btn){btn.classList.toggle('is-closed',!isOpen);btn.textContent=isOpen?'مفتوح':'مغلق';}}
  function refreshHours(){let override=read(OVERRIDE_KEY,null);if(override&&Number(override.until)>Date.now()){showHoursStatus(override.status==='open');return;}if(override)try{localStorage.removeItem(OVERRIDE_KEY);}catch(_){}const d=new Date(),minutes=d.getHours()*60+d.getMinutes();showHoursStatus(minutes>=9*60&&minutes<22*60);}
  function bindHoursOwnerOverride(){const btn=$('v40-owner-toggle');if(!btn||btn.dataset.v41HoursBound)return;btn.dataset.v41HoursBound='1';btn.addEventListener('click',()=>{const willOpen=btn.classList.contains('is-closed');write(OVERRIDE_KEY,{status:willOpen?'open':'closed',until:nextBoundary(willOpen)});},true);}
 
@@ -10770,7 +10770,7 @@ function paint(){
  const open=calcOpen();lastOpen=open;
  const banner=document.getElementById('v40-restaurant-status');
  if(banner){banner.classList.toggle('is-open',open);banner.classList.toggle('is-closed',!open);banner.textContent=open?'مفتوح':'مغلق';banner.title='حالة الخدمة';}
- const old=document.getElementById('v40-owner-toggle');if(old){old.classList.toggle('is-closed',!open);old.textContent=open?'الخدمة متاحة الآن':'الخدمة غير متاحة';old.style.display='none';}
+ const old=document.getElementById('v40-owner-toggle');if(old){old.classList.toggle('is-closed',!open);old.textContent=open?'مفتوح':'مغلق';old.style.display='none';}
  document.documentElement.dataset.v47StoreOpen=open?'1':'0';
  const submit=document.getElementById('v41-submit-order');if(submit){if(!open){if(!submit.dataset.v47OriginalText)submit.dataset.v47OriginalText=submit.textContent||'إتمام الطلب';submit.disabled=true;submit.textContent=storeStatus==='maintenance'?'الخدمة متوقفة للصيانة':storeStatus==='paused_additions'?'استقبال الطلبات متوقف':'الخدمة غير متاحة حالياً';}else if(submit.dataset.v47OriginalText){submit.disabled=false;submit.textContent=submit.dataset.v47OriginalText;delete submit.dataset.v47OriginalText;}}
  let contact=document.getElementById('v47-service-unavailable-help');
