@@ -362,7 +362,7 @@ jobs:
           export ANDROID_KEYSTORE_PATH="$KEYSTORE_PATH"
           (cd android && ./gradlew --no-daemon assembleRelease)
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk dist/Almotamayez-Alaseel-release.apk
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Alaseel.apk
 
       - name: Verify final APK signature, ID, version, SDK compatibility and payload
         shell: bash
@@ -370,7 +370,7 @@ jobs:
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           BUILD_TOOLS="$SDK_ROOT/build-tools/37.0.0"
-          APK="dist/Almotamayez-Alaseel-release.apk"
+          APK="dist/Alaseel.apk"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee dist/apk-signature-verification.txt
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee dist/apk-manifest-badging.txt
           grep -q "package: name='com.almotamayezalaseel.falafel' versionCode='162' versionName='1.0.162'" dist/apk-manifest-badging.txt
@@ -383,7 +383,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Almotamayez-Alaseel-SIGNED-QA-APK-${{ github.run_number }}
-          path: dist/Almotamayez-Alaseel-release.apk
+          path: dist/Alaseel.apk
           if-no-files-found: error
           retention-days: 90
 
