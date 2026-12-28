@@ -14,9 +14,10 @@
       root.__ASEEL_NATIVE_STARTUP_STABILITY__.installed) return;
 
   var state = {
-    installed: true, version: "55.16.0", quiet: true,
+    installed: true, version: "55.18.0", quiet: true,
     quietWindowMs: 12000, mainUiReadyAt: 0, releasedAt: 0,
-    releaseReason: "", refreshStarted: false, longTasks: []
+    releaseReason: "", refreshStarted: false, refreshDeferred: false,
+    refreshSkippedReason: "", longTasks: []
   };
   root.__ASEEL_NATIVE_STARTUP_STABILITY__ = state;
   doc.documentElement.classList.add("aseel-native-android");
@@ -204,12 +205,23 @@
   });
 
   function runBackgroundRefresh() {
-    if (state.refreshStarted) return;
+    if (state.refreshStarted) return true;
+    if (root.navigator.onLine === false) {
+      state.refreshDeferred = true;
+      state.refreshSkippedReason = "offline-at-startup-release";
+      return false;
+    }
     state.refreshStarted = true;
+    state.refreshDeferred = false;
     var chain = Promise.resolve();
     function enqueue(name, fn, args) {
       if (typeof fn !== "function") return;
       chain = chain.then(function () {
+        if (root.navigator.onLine === false) {
+          state.refreshDeferred = true;
+          state.refreshSkippedReason = "connection-lost-before-" + name;
+          return false;
+        }
         try { return Promise.resolve(fn.apply(root, args || [])); }
         catch (error) { return Promise.reject(error); }
       }).catch(function (error) {
@@ -233,7 +245,12 @@
       enqueue("customer order outbox", root.flushOrderQueueV21, []);
     }
     chain.then(function () { state.refreshFinishedAt = Date.now(); });
+    return true;
   }
+
+  root.addEventListener("online", function () {
+    if (!state.quiet && state.refreshDeferred) runBackgroundRefresh();
+  });
 
   function release(reason) {
     if (!state.quiet) return false;
@@ -266,7 +283,9 @@
       installed: state.installed, version: state.version, quiet: state.quiet,
       quietWindowMs: state.quietWindowMs, mainUiReadyAt: state.mainUiReadyAt,
       releasedAt: state.releasedAt, releaseReason: state.releaseReason,
-      refreshStarted: state.refreshStarted, refreshFinishedAt: state.refreshFinishedAt || 0,
+      refreshStarted: state.refreshStarted, refreshDeferred: state.refreshDeferred,
+      refreshSkippedReason: state.refreshSkippedReason,
+      refreshFinishedAt: state.refreshFinishedAt || 0,
       sidebarOpen: state.sidebarOpen === true, chatCloseButtonInstalled: state.chatCloseButtonInstalled === true,
       authMode: state.authMode || "login",
       performanceObserverInstalled: state.performanceObserverInstalled === true,
