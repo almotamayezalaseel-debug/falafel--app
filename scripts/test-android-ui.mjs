@@ -158,11 +158,10 @@ try {
     headerLogoWidth:document.getElementById('header-logo-img')?.getBoundingClientRect().width||0,
     brokenVisibleImages:[...document.images].filter(image=>image.complete && image.naturalWidth===0 && image.getBoundingClientRect().width>0).length
   }));
-  check('home header, service banner, bottom nav and local images',
-    home.cards>0 && home.statusVisible && home.statusText.includes('الخدمة') &&
+  check('home header, exact service status, bottom nav and local images',
+    home.cards>0 && home.statusVisible && ['مفتوح','مغلق'].includes(home.statusText.trim()) &&
     home.navItems>=4 && home.navHeight>=60 && Math.abs(home.navBottom-home.viewportHeight)<=2 &&
-    home.headerLogoWidth>0 && home.brokenVisibleImages===0 &&
-    !/(مفتوح|مفتوحة|مغلق|مغلقة|دائماً)/.test(home.statusText),JSON.stringify(home));
+    home.headerLogoWidth>0 && home.brokenVisibleImages===0,JSON.stringify(home));
 
   const safeRuntime = await page.evaluate(()=>({
     installed:window.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed===true,
