@@ -75,13 +75,17 @@ if (!hoursRuntime.includes("const KEYS={config:'restaurant_hours_config',mode:'r
   fail('Store-hours cloud keys do not match the existing RLS allow-list.');
 }
 for (const required of [
-  "storeStatus=String(read(LS.status,'auto')||'auto')",
+  "function normalizeStoreStatus(value)",
+  "storeStatus=normalizeStoreStatus(read(LS.status,'auto'))",
   "trialMode=false",
   'id="v47-enable-auto-hours"',
   "window.v47IsServiceAvailable=()=>calcOpen()",
   "storeStatus==='auto'?'auto':'manual'",
   "const PRELAUNCH_OPEN_LOCK='alaseel_prelaunch_open_lock_v1'",
+  "const PRELAUNCH_OWNER_RELEASED='alaseel_prelaunch_open_owner_released_v2'",
+  "const PRELAUNCH_TRIAL_MIGRATED='alaseel_prelaunch_open_trial_migrated_v2'",
   "function prelaunchOpenLocked()",
+  "function releasePrelaunchOpenLock()",
   "storeStatus='open';mode='manual';manualOpen=true",
   "window.v47PrelaunchOpenLocked=prelaunchOpenLocked",
   "if(prelaunchOpenLocked())storeStatus='open'"
@@ -101,20 +105,48 @@ if (!sourceHtml.includes('v546-prepare-sync') || !sourceHtml.includes('v546-pend
 if (!sourceHtml.includes('window.v546SyncProgressItem') || !sourceHtml.includes('v546-progress-eta')) {
   fail('Live sync item progress and remaining-time feedback are incomplete.');
 }
-if (!sourceHtml.includes('prelaunchOpenReleased:true') ||
-    !sourceHtml.includes('remoteConfigValue?.prelaunchOpenReleased===true') ||
+if (!sourceHtml.includes('prelaunchTrialReleasedByOwner:true') ||
+    !sourceHtml.includes('remoteConfigValue?.prelaunchTrialReleasedByOwner===true') ||
+    !sourceHtml.includes('write(PRELAUNCH_OWNER_RELEASED,true)') ||
     !sourceHtml.includes('releasePrelaunchOpenLock()') ||
+    sourceHtml.includes('remoteConfigValue?.prelaunchOpenReleased===true') ||
     sourceHtml.includes('KEYS.prelaunchReleased')) {
-  fail("The owner's explicit prelaunch-to-schedule decision is not synchronized through the existing public hours config.");
+  fail("The owner's explicit prelaunch-to-schedule decision is not synchronized through the versioned owner-release marker and existing public hours config.");
 }
 if (!sourceHtml.includes("update({available:false})") ||
     !sourceHtml.includes('removed menu item remains pending')) {
   fail('Removed menu items are not safely disabled and verified in shared cloud data.');
 }
-const legacyHoursNormalized = hoursRuntime.includes("if(String(storeStatus).toLowerCase()==='always_open')") &&
-  hoursRuntime.includes("storeStatus=['open','closed','maintenance','paused_additions'].includes(raw)?raw:'auto'") &&
-  hoursRuntime.includes("if(storeStatus==='open'){mode='manual';manualOpen=true;return true;}");
-if (!legacyHoursNormalized) fail('Legacy always-open values or manual-open state are not normalized to the schedule.');
+const statusNormalizerMatch = hoursRuntime.match(/function normalizeStoreStatus\\(value\\)\\{[^}]*\\}/);
+if (!statusNormalizerMatch) fail('Service status normalization function is missing.');
+const statusNormalizer = vm.runInNewContext(
+  '(' + statusNormalizerMatch[0].replace('function normalizeStoreStatus(value)', 'function(value)') + ')'
+);
+const statusCases = [
+  ['open', 'open'],
+  ['closed', 'closed'],
+  ['maintenance', 'closed'],
+  ['paused_additions', 'closed'],
+  ['always_open', 'auto'],
+  ['auto', 'auto'],
+  ['unknown', 'auto']
+];
+for (const [input, expected] of statusCases) {
+  const actual = statusNormalizer(input);
+  if (actual !== expected) fail('Service status normalization mismatch: ' + input + ' => ' + actual + ', expected ' + expected);
+}
+const legacyHoursNormalized =
+  hoursRuntime.includes("if(String(storeStatus).toLowerCase()==='always_open')") &&
+  hoursRuntime.includes("if(storeStatus==='open'){mode='manual';manualOpen=true;return true;}") &&
+  hoursRuntime.includes("if(['closed','maintenance','paused_additions'].includes(storeStatus))return false;") &&
+  hoursRuntime.includes("function prelaunchOpenLocked(){return read(PRELAUNCH_OPEN_LOCK,false)===true&&read(PRELAUNCH_OWNER_RELEASED,false)!==true;}") &&
+  hoursRuntime.includes("function releasePrelaunchOpenLock(){write(PRELAUNCH_OWNER_RELEASED,true);write(PRELAUNCH_OPEN_RELEASED,true);write(PRELAUNCH_OPEN_LOCK,false);}");
+if (!legacyHoursNormalized) fail('Legacy status normalization, manual open/closed behavior or owner-only trial release is incomplete.');
+if (!sourceHtml.includes("banner.textContent=open?'مفتوح':'مغلق'") ||
+    sourceHtml.includes('الخدمة متاحة بقرار الإدارة') ||
+    sourceHtml.includes('الخدمة متاحة حسب الجدول')) {
+  fail('Customer-facing service status must show only مفتوح or مغلق.');
+}
 
 const backNavigation = await fs.readFile(path.join(ROOT, 'APP_BACK_NAVIGATION_V1.js'), 'utf8');
 if (!backNavigation.includes("if (root.__ASEEL_ANDROID_SAFE_INTERACTIONS__?.installed) return;")) {
