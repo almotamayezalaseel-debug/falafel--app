@@ -36,6 +36,20 @@ for (const entry of rootEntries) {
   rootFilesCopied.push(entry.name);
 }
 
+// These three files control the critical native startup/gesture paths. Copy them
+// explicitly so staging cannot silently retain a stale or missing bundle.
+for (const runtime of [
+  'APP_SWIPE_NAVIGATION_V1.js',
+  'APP_ANDROID_STARTUP_STABILITY_V1.js',
+  'APP_MENU_IMAGE_LIVE_SYNC_V1.js'
+]) {
+  const source = path.join(ROOT, runtime);
+  const target = path.join(WEB, runtime);
+  await fs.access(source);
+  await fs.copyFile(source, target);
+  if (!rootFilesCopied.includes(runtime)) rootFilesCopied.push(runtime);
+}
+
 // Keep all runtime libraries on-device. No blocking Supabase CDN request and no
 // icon-font failure when the phone has no internet connection.
 const fontAwesomeCss = path.join(NODE_MODULES, '@fortawesome', 'fontawesome-free', 'css', 'all.min.css');
