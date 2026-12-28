@@ -932,27 +932,30 @@ try {
     JSON.stringify({ browserNetworkState: browserNetworkState, isolation: isolation }));
 
 
-  await test('A saved cloud prelaunch decision releases the default-open state on another device',async()=>{
+  await test('Cloud owner release is honored across devices while legacy release flags stay ignored',async()=>{
     const value=await page.evaluate(async()=>{
       const keys=['alaseel_prelaunch_open_lock_v1','alaseel_prelaunch_open_released_v1',
+        'alaseel_prelaunch_open_owner_released_v2','alaseel_prelaunch_open_trial_migrated_v2',
         'alaseel_v47_hours_mode','alaseel_restaurant_open_status_v40','alaseel_v47_hours_config',
         'alaseel_v47_hours_pending'];
       const saved=Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)]));
       const oldFetch=window.fetch;
       const oldPause=window.v45ShouldPauseBackgroundCloud;
       try{
-        // This is a mocked cloud-read contract test; allow its stubbed request while
-        // the surrounding acceptance run remains genuinely offline.
+        // Mock only the app_settings read; the rest of the acceptance run remains offline.
         window.v45ShouldPauseBackgroundCloud=()=>false;
         localStorage.setItem('alaseel_prelaunch_open_lock_v1','true');
-        localStorage.removeItem('alaseel_prelaunch_open_released_v1');
+        localStorage.setItem('alaseel_prelaunch_open_released_v1','true');
+        localStorage.setItem('alaseel_prelaunch_open_owner_released_v2','false');
+        localStorage.setItem('alaseel_prelaunch_open_trial_migrated_v2','true');
         localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('manual'));
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('open'));
         localStorage.setItem('alaseel_v47_hours_pending',JSON.stringify(false));
+        let remoteConfig={openTime:'09:00',closeTime:'22:00',days:[],dailyHours:{},prelaunchOpenReleased:true};
         window.fetch=async(url,options)=>{
           if(String(url).includes('/rest/v1/app_settings?key=in.('))return {
             ok:true,status:200,json:async()=>[
-              {key:'restaurant_hours_config',value:JSON.stringify({openTime:'09:00',closeTime:'22:00',days:[],dailyHours:{},prelaunchOpenReleased:true})},
+              {key:'restaurant_hours_config',value:JSON.stringify(remoteConfig)},
               {key:'restaurant_hours_mode',value:'auto'},
               {key:'restaurant_status',value:'auto'},
               {key:'restaurant_sync_mode',value:'active'}
@@ -960,14 +963,29 @@ try {
           };
           return oldFetch.apply(window,arguments);
         };
+        // Old cloud/local release markers must not override the pre-launch trial lock.
         await window.v47RefreshCloudSettings?.();
-        return {
+        const legacy={
           locked:window.v47PrelaunchOpenLocked?.()===true,
-          releaseFlag:localStorage.getItem('alaseel_prelaunch_open_released_v1'),
+          ownerRelease:localStorage.getItem('alaseel_prelaunch_open_owner_released_v2'),
           mode:JSON.parse(localStorage.getItem('alaseel_v47_hours_mode')||'null'),
           status:JSON.parse(localStorage.getItem('alaseel_restaurant_open_status_v40')||'null'),
           available:window.v47IsServiceAvailable?.()===true,
           banner:window.document.getElementById('v40-restaurant-status')?.textContent||''
+        };
+        // Only the new explicit owner decision may release the trial lock on another device.
+        remoteConfig={openTime:'09:00',closeTime:'22:00',days:[],dailyHours:{},prelaunchTrialReleasedByOwner:true};
+        await window.v47RefreshCloudSettings?.();
+        return {
+          legacy,
+          current:{
+            locked:window.v47PrelaunchOpenLocked?.()===true,
+            releaseFlag:localStorage.getItem('alaseel_prelaunch_open_owner_released_v2'),
+            mode:JSON.parse(localStorage.getItem('alaseel_v47_hours_mode')||'null'),
+            status:JSON.parse(localStorage.getItem('alaseel_restaurant_open_status_v40')||'null'),
+            available:window.v47IsServiceAvailable?.()===true,
+            banner:window.document.getElementById('v40-restaurant-status')?.textContent||''
+          }
         };
       }finally{
         window.fetch=oldFetch;
@@ -976,8 +994,12 @@ try {
         window.v47ApplySharedSettings?.();
       }
     });
-    if(value.locked||value.releaseFlag!=='true'||value.mode!=='auto'||value.status!=='auto'||value.available)
-      throw new Error(JSON.stringify(value));
+    const legacy=value.legacy||{},current=value.current||{};
+    if(!legacy.locked||legacy.ownerRelease!=='false'||legacy.mode!=='manual'||legacy.status!=='open'||
+       !legacy.available||String(legacy.banner).trim()!=='مفتوح')
+      throw new Error('Legacy cloud/local release marker incorrectly released the trial lock: '+JSON.stringify(legacy));
+    if(current.locked||current.releaseFlag!=='true'||current.mode!=='auto'||current.status!=='auto'||current.available)
+      throw new Error('Explicit cloud owner release did not sync to the other device: '+JSON.stringify(current));
     return JSON.stringify(value);
   });
   await test('Pre-sync preview detects an empty queue and reports that no repeat sync is needed',async()=>{
