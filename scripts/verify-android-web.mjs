@@ -306,8 +306,14 @@ const swipeCommitDistance = swipeRuntime.match(/COMMIT_DISTANCE\s*=\s*(\d+)/);
 if (!swipeCommitDistance || Number(swipeCommitDistance[1]) !== 68) {
   throw new Error('Bottom-only swipe navigation must use a 68px commit threshold.');
 }
-for (const marker of ['nav.addEventListener("touchstart"','nav.addEventListener("touchmove"','nav.addEventListener("touchend"','closest(target,".bottom-nav")']) {
+for (const marker of ['nav.addEventListener("touchstart"','nav.addEventListener("touchmove"','nav.addEventListener("touchend"']) {
   if (!swipeRuntime.includes(marker)) throw new Error('Bottom-only swipe navigation is missing safe gesture handling: ' + marker);
+}
+const canStartIndex=swipeRuntime.indexOf('function canStart(target)');
+const navigateIndex=swipeRuntime.indexOf('function navigate(direction)',canStartIndex);
+const canStartSource=canStartIndex>=0&&navigateIndex>canStartIndex?swipeRuntime.slice(canStartIndex,navigateIndex):'';
+if (!canStartSource.includes('.bottom-nav') || !canStartSource.includes('closest(target')) {
+  throw new Error('Swipe start region is not constrained to the bottom navigation bar.');
 }
 const bottomNavTabs=['home','menu','cart','orders','auth'];
 const bottomNavPositions=bottomNavTabs.map(tab=>swipeRuntime.indexOf('"'+tab+'"'));
