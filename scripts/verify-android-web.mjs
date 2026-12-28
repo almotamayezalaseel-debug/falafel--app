@@ -18,6 +18,8 @@ for (const file of [
   'APP_ANDROID_LAYOUT_RUNTIME.js',
   'APP_STARTUP_GATE_V55_11.js',
   'APP_ANDROID_SAFE_INTERACTIONS.js',
+  'APP_ANDROID_STARTUP_STABILITY_V1.js',
+  'APP_MENU_IMAGE_LIVE_SYNC_V1.js',
   'APP_SHARED_CLOUD_SYNC_V57.js',
   'APP_ORDER_FEE_PREVIEW_V57.js',
   'APP_ANDROID_UPDATER.js',
@@ -290,6 +292,9 @@ const releaseFs = await import('node:fs/promises');
 const releasePath = await import('node:path');
 const releaseWebDir = releasePath.resolve('www');
 const releaseManifest = JSON.parse(await releaseFs.readFile(releasePath.join(releaseWebDir, 'manifest.webmanifest'), 'utf8'));
+if (releaseManifest.name !== 'المتميز الأصيل للفلافل' || releaseManifest.short_name !== 'المتميز الأصيل للفلافل') {
+  throw new Error('Manifest must expose the complete Arabic app name.');
+}
 const normalizedIconSource = value => String(value || '').replace('./', '');
 if (!releaseManifest.icons?.some(icon => normalizedIconSource(icon.src) === 'icon-512.png' && String(icon.purpose || 'any').split(' ').includes('any'))) {
   throw new Error('PWA manifest must use the complete brand icon without forced maskable crop.');
@@ -297,8 +302,19 @@ if (!releaseManifest.icons?.some(icon => normalizedIconSource(icon.src) === 'ico
 await releaseFs.access(releasePath.join(releaseWebDir, '5e8a75377e913c03.png'));
 const releaseHtml = await releaseFs.readFile(releasePath.join(releaseWebDir, 'index.html'), 'utf8');
 const swipeRuntime = await releaseFs.readFile(releasePath.join(releaseWebDir, 'APP_SWIPE_NAVIGATION_V1.js'), 'utf8');
-for (const marker of ['COMMIT_DISTANCE = 68','touchstart','touchmove','touchend','ORDER = ["home", "menu", "cart", "orders", "auth"]']) {
-  if (!swipeRuntime.includes(marker)) throw new Error('Horizontal swipe navigation is missing safe gesture handling: ' + marker);
+for (const marker of ['COMMIT_DISTANCE=68','nav.addEventListener("touchstart"','nav.addEventListener("touchmove"','nav.addEventListener("touchend"','ORDER=["home","menu","cart","orders","auth"]','closest(target,".bottom-nav")']) {
+  if (!swipeRuntime.includes(marker)) throw new Error('Bottom-only swipe navigation is missing safe gesture handling: ' + marker);
+}
+if (swipeRuntime.includes('doc.addEventListener("touchstart"') || swipeRuntime.includes('doc.addEventListener("touchmove"')) {
+  throw new Error('Swipe listener still captures touches outside the bottom navigation bar.');
+}
+const startupRuntime = await releaseFs.readFile(releasePath.join(releaseWebDir, 'APP_ANDROID_STARTUP_STABILITY_V1.js'), 'utf8');
+for (const marker of ['offline-at-startup-release','connection-lost-before-','root.addEventListener("online"']) {
+  if (!startupRuntime.includes(marker)) throw new Error('Native startup cloud work is not safely deferred offline: ' + marker);
+}
+const realtimeRuntime = await releaseFs.readFile(releasePath.join(releaseWebDir, 'APP_MENU_IMAGE_LIVE_SYNC_V1.js'), 'utf8');
+for (const marker of ['waiting-startup-idle','waiting-online','removeChannel','if(!root.navigator?.onLine)']) {
+  if (!realtimeRuntime.includes(marker)) throw new Error('Realtime channel does not remain idle while offline/startup is protected: ' + marker);
 }
 for (const marker of ['5e8a75377e913c03.png','menu-search-submit','r7-order-delivery-fee-preview','aseel-shared-cloud-refresh-v57','APP_SHARED_CLOUD_SYNC_V57.js','APP_ORDER_FEE_PREVIEW_V57.js','APP_SWIPE_NAVIGATION_V1.js']) {
   if (!releaseHtml.includes(marker)) throw new Error('Android web bundle is missing release feature: ' + marker);
