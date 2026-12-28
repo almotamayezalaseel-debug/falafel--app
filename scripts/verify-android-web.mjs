@@ -302,7 +302,11 @@ if (!releaseManifest.icons?.some(icon => normalizedIconSource(icon.src) === 'ico
 await releaseFs.access(releasePath.join(releaseWebDir, '5e8a75377e913c03.png'));
 const releaseHtml = await releaseFs.readFile(releasePath.join(releaseWebDir, 'index.html'), 'utf8');
 const swipeRuntime = await releaseFs.readFile(releasePath.join(releaseWebDir, 'APP_SWIPE_NAVIGATION_V1.js'), 'utf8');
-for (const marker of ['COMMIT_DISTANCE=68','nav.addEventListener("touchstart"','nav.addEventListener("touchmove"','nav.addEventListener("touchend"','ORDER=["home","menu","cart","orders","auth"]','closest(target,".bottom-nav")']) {
+const swipeCommitDistance = swipeRuntime.match(/COMMIT_DISTANCE\\s*=\\s*(\\d+)/);
+if (!swipeCommitDistance || Number(swipeCommitDistance[1]) !== 68) {
+  throw new Error('Bottom-only swipe navigation must use a 68px commit threshold.');
+}
+for (const marker of ['nav.addEventListener("touchstart"','nav.addEventListener("touchmove"','nav.addEventListener("touchend"','ORDER=["home","menu","cart","orders","auth"]','closest(target,".bottom-nav")']) {
   if (!swipeRuntime.includes(marker)) throw new Error('Bottom-only swipe navigation is missing safe gesture handling: ' + marker);
 }
 if (swipeRuntime.includes('doc.addEventListener("touchstart"') || swipeRuntime.includes('doc.addEventListener("touchmove"')) {
