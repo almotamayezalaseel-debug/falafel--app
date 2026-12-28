@@ -343,8 +343,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sed -i -E "s/^([[:space:]]*versionCode)[[:space:]]+[0-9]+/\\1 162/" android/app/build.gradle
-          sed -i -E "s/^([[:space:]]*versionName)[[:space:]]+\"[^\"]+\"/\\1 \"1.0.162\"/" android/app/build.gradle
+          sed -i -E "s/^([[:space:]]*versionCode)[[:space:]]+[0-9]+/\\1 163/" android/app/build.gradle
+          sed -i -E "s/^([[:space:]]*versionName)[[:space:]]+\"[^\"]+\"/\\1 \"1.0.163\"/" android/app/build.gradle
           grep -E '^[[:space:]]*versionCode[[:space:]]+' android/app/build.gradle
           grep -E '^[[:space:]]*versionName[[:space:]]+' android/app/build.gradle
           npm run android:sync
@@ -374,7 +374,8 @@ jobs:
           APK="dist/Alaseel.apk"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee dist/apk-signature-verification.txt
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee dist/apk-manifest-badging.txt
-          grep -q "package: name='com.almotamayezalaseel.falafel' versionCode='162' versionName='1.0.162'" dist/apk-manifest-badging.txt
+          grep -q "package: name='com.almotamayezalaseel.falafel' versionCode='163' versionName='1.0.163'" dist/apk-manifest-badging.txt
+          grep -q "المتميز الأصيل للفلافل" dist/apk-manifest-badging.txt
           grep -q "sdkVersion:'26'" dist/apk-manifest-badging.txt
           grep -q "targetSdkVersion:'37'" dist/apk-manifest-badging.txt
           python3 scripts/verify-android-apk.py "$APK" | tee dist/apk-integrity-verification.txt
