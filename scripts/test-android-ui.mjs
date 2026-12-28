@@ -217,18 +217,35 @@ try {
   check('top robot button opens the assistant and answers from the local menu',
     bot.active && /4 حبات فلافل|هذه تشكيلة/.test(bot.answer),bot.answer.slice(-400));
 
-  console.log('Consent accepted; home screen rendered.');
-  await page.locator('#bnav-menu').click({timeout:5000});
-  await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
+  console.log('Assistant is full-screen; close it through its visible back control before using bottom navigation.');
+  const assistantClose = await page.evaluate(()=>{
+    const button=document.getElementById('aseel-chat-close');
+    if(!button)return {exists:false,visible:false};
+    const rect=button.getBoundingClientRect(),style=getComputedStyle(button);
+    return {exists:true,visible:rect.width>0&&rect.height>0&&style.display!=='none'&&style.visibility!=='hidden'};
+  });
+  check('assistant exposes a visible back control while full-screen',assistantClose.exists&&assistantClose.visible,JSON.stringify(assistantClose));
+  await page.locator('#aseel-chat-close').click({timeout:5000});
+  await page.waitForFunction(()=>{
+    const chat=document.getElementById('tab-chat');
+    return !chat?.classList.contains('active') && !chat?.classList.contains('extra20-chat-open') &&
+      getComputedStyle(chat).display==='none' && !document.body.classList.contains('extra20-chat-mode');
+  },null,{timeout:5000});
   const chatClosed = await page.evaluate(()=>({
     active:document.getElementById('tab-chat')?.classList.contains('active')===true,
     pinned:document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,
     display:getComputedStyle(document.getElementById('tab-chat')).display,
-    bodyLocked:document.body.classList.contains('extra20-chat-mode')
+    bodyLocked:document.body.classList.contains('extra20-chat-mode'),
+    homeActive:document.getElementById('tab-home')?.classList.contains('active')===true,
+    bottomNavVisible:getComputedStyle(document.querySelector('.bottom-nav')).display!=='none'
   }));
-  check('leaving assistant hides its overlay and releases the rest of the interface',
-    !chatClosed.active && !chatClosed.pinned && chatClosed.display==='none' && !chatClosed.bodyLocked,
-    JSON.stringify(chatClosed));
+  check('assistant close restores home, bottom navigation and page interaction',
+    !chatClosed.active && !chatClosed.pinned && chatClosed.display==='none' &&
+    !chatClosed.bodyLocked && chatClosed.homeActive && chatClosed.bottomNavVisible,JSON.stringify(chatClosed));
+  await page.locator('#bnav-menu').click({timeout:5000});
+  await page.waitForFunction(()=>document.getElementById('tab-menu')?.classList.contains('active'),null,{timeout:5000});
+  check('bottom menu remains responsive immediately after assistant closes',
+    await page.evaluate(()=>document.getElementById('tab-menu')?.classList.contains('active')===true));
   const menu = await page.evaluate(()=>({
     cards:document.querySelectorAll('#menu-items-grid > *').length,
     categories:[...document.querySelectorAll('#v37-category-nav button')].map(button=>button.textContent),
