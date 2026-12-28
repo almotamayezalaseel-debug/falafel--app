@@ -302,7 +302,7 @@ if (!releaseManifest.icons?.some(icon => normalizedIconSource(icon.src) === 'ico
 await releaseFs.access(releasePath.join(releaseWebDir, '5e8a75377e913c03.png'));
 const releaseHtml = await releaseFs.readFile(releasePath.join(releaseWebDir, 'index.html'), 'utf8');
 const swipeRuntime = await releaseFs.readFile(releasePath.join(releaseWebDir, 'APP_SWIPE_NAVIGATION_V1.js'), 'utf8');
-const swipeCommitDistance = swipeRuntime.match(/COMMIT_DISTANCE\\s*=\\s*(\\d+)/);
+const swipeCommitDistance = swipeRuntime.match(/COMMIT_DISTANCE\s*=\s*(\d+)/);
 if (!swipeCommitDistance || Number(swipeCommitDistance[1]) !== 68) {
   throw new Error('Bottom-only swipe navigation must use a 68px commit threshold.');
 }
