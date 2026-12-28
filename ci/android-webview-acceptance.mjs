@@ -1053,12 +1053,14 @@ try {
     await test('Pre-launch service stays available until the owner explicitly enables the schedule', async () => {
       const value = await page.evaluate(() => {
         const readStored=key=>{const raw=localStorage.getItem(key);if(raw===null)return null;try{return JSON.parse(raw);}catch(_){return raw;}};
+        const editor=window.document.getElementById('v56-hours-config'),selector=window.document.getElementById('v56-store-status');
         return {lock:window.v47PrelaunchOpenLocked?.()===true,mode:readStored('alaseel_v47_hours_mode'),
           status:readStored('alaseel_restaurant_open_status_v40'),checker:typeof window.v47IsServiceAvailable==='function',
-          available:window.v47IsServiceAvailable?.()===true,banner:window.document.getElementById('v40-restaurant-status')?.textContent||''};
+          available:window.v47IsServiceAvailable?.()===true,banner:window.document.getElementById('v40-restaurant-status')?.textContent||'',
+          hoursEditorVisible:!!editor&&getComputedStyle(editor).display!=='none',statusOptions:[...(selector?.options||[])].map(option=>option.value)};
       });
       if(!value.lock||value.mode!=='manual'||value.status!=='open'||!value.checker||!value.available||
-        !/الخدمة متاحة بقرار الإدارة/.test(value.banner)||/المطعم|مفتوح|مغلق/.test(value.banner))throw new Error(JSON.stringify(value));
+        value.banner.trim()!=='مفتوح'||!value.hoursEditorVisible||value.statusOptions.join(',')!=='auto,open,closed')throw new Error(JSON.stringify(value));
       return JSON.stringify(value);
     });
 
@@ -1080,18 +1082,19 @@ try {
         window.v47ApplySharedSettings?.();
         const manuallyClosed = window.v47IsServiceAvailable?.() === false;
         const closedBanner = window.document.getElementById('v40-restaurant-status')?.textContent || '';
-        const closedBannerCapturedWhileClosed = /الخدمة غير متاحة/.test(closedBanner);
+        const closedBannerCapturedWhileClosed = closedBanner.trim()==='مغلق';
         localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('manual'));
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('open'));
         window.v47ApplySharedSettings?.();
         const manuallyOpened = window.v47IsServiceAvailable?.() === true;
+        const openBanner = window.document.getElementById('v40-restaurant-status')?.textContent || '';
         localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('auto'));
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('auto'));
         window.v47ApplySharedSettings?.();
-        return {automaticOpen,manuallyClosed,manuallyOpened,closedBanner,closedBannerCapturedWhileClosed};
+        return {automaticOpen,manuallyClosed,manuallyOpened,closedBanner,openBanner,closedBannerCapturedWhileClosed};
       });
       if (!value.automaticOpen || !value.manuallyClosed || !value.manuallyOpened || !value.closedBannerCapturedWhileClosed ||
-          /مفتوح|مغلق|المطعم/.test(value.closedBanner)) throw new Error(JSON.stringify(value));
+          value.openBanner.trim()!=='مفتوح' || value.closedBanner.trim()!=='مغلق') throw new Error(JSON.stringify(value));
       return JSON.stringify(value);
     });
   } else {
@@ -1366,8 +1369,11 @@ try {
   await test('Assistant button opens and returns through its visible close control', async () => {
     await tap('#header-robot-btn', 'assistant');
     await waitTab('chat');
-    const opened=await page.evaluate(()=>({chatOpen:window.document.getElementById('tab-chat')?.classList.contains('extra20-chat-open')===true,bodyChatMode:window.document.body.classList.contains('extra20-chat-mode'),closeButton:!!window.document.querySelector('#aseel-chat-close')}));
-    if(!opened.chatOpen||!opened.bodyChatMode||!opened.closeButton)throw new Error('Assistant full-screen state or visible return control is missing: '+JSON.stringify(opened));
+    const opened=await page.evaluate(()=>{const status=window.document.getElementById('v55-network-status'),statusStyle=status?getComputedStyle(status):null,chat=window.document.getElementById('tab-chat'),chatStyle=chat?getComputedStyle(chat):null;return {chatOpen:chat?.classList.contains('extra20-chat-open')===true,bodyChatMode:window.document.body.classList.contains('extra20-chat-mode'),closeButton:!!window.document.querySelector('#aseel-chat-close'),networkStatusPointerEvents:statusStyle?.pointerEvents||null,networkStatusZIndex:statusStyle?.zIndex||null,chatZIndex:chatStyle?.zIndex||null};});
+    if(!opened.chatOpen||!opened.bodyChatMode||!opened.closeButton||
+      (opened.networkStatusPointerEvents!==null&&opened.networkStatusPointerEvents!=='none')||
+      (opened.networkStatusZIndex!==null&&opened.chatZIndex!==null&&Number(opened.networkStatusZIndex)>=Number(opened.chatZIndex)))
+      throw new Error('Assistant or network-toast touch layering is invalid: '+JSON.stringify(opened));
     // The bottom navigation is deliberately hidden while the assistant is full-screen.
     // Return through the explicit close control instead of tapping a hidden nav item.
     await tap('#aseel-chat-close','return from assistant to home');
