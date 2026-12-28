@@ -1380,6 +1380,7 @@ try {
   if (!onlineStartupStable) throw new Error('Connected startup stability failed; stopping before offline acceptance to preserve a clear diagnosis.');
   enableOfflineModeForTest();
   await page.connection.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0,connectionType:'none'});
+  report.androidDevice.webViewNetworkEmulation={method:'CDP Network.emulateNetworkConditions',offline:true};
 
   async function navigate(tab, label) {
     await tap('#bnav-' + tab, label);
