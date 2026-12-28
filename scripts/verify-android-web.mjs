@@ -306,8 +306,13 @@ const swipeCommitDistance = swipeRuntime.match(/COMMIT_DISTANCE\s*=\s*(\d+)/);
 if (!swipeCommitDistance || Number(swipeCommitDistance[1]) !== 68) {
   throw new Error('Bottom-only swipe navigation must use a 68px commit threshold.');
 }
-for (const marker of ['nav.addEventListener("touchstart"','nav.addEventListener("touchmove"','nav.addEventListener("touchend"','ORDER=["home","menu","cart","orders","auth"]','closest(target,".bottom-nav")']) {
+for (const marker of ['nav.addEventListener("touchstart"','nav.addEventListener("touchmove"','nav.addEventListener("touchend"','closest(target,".bottom-nav")']) {
   if (!swipeRuntime.includes(marker)) throw new Error('Bottom-only swipe navigation is missing safe gesture handling: ' + marker);
+}
+const bottomNavTabs=['home','menu','cart','orders','auth'];
+const bottomNavPositions=bottomNavTabs.map(tab=>swipeRuntime.indexOf('"'+tab+'"'));
+if (bottomNavPositions.some(position=>position<0) || bottomNavPositions.some((position,index)=>index>0&&position<=bottomNavPositions[index-1])) {
+  throw new Error('Bottom navigation order is incomplete or not home → menu → cart → orders → account: '+JSON.stringify(bottomNavPositions));
 }
 if (swipeRuntime.includes('doc.addEventListener("touchstart"') || swipeRuntime.includes('doc.addEventListener("touchmove"')) {
   throw new Error('Swipe listener still captures touches outside the bottom navigation bar.');
