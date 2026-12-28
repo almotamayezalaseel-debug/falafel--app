@@ -1596,6 +1596,83 @@ try {
     const value=await page.evaluate(()=>({input:window.document.getElementById('r7-order-delivery-fee')?.value||'',preview:window.document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()||'',visible:getComputedStyle(window.document.getElementById('r7-order-delivery-fee-preview')).display!=='none'}));
     if(value.input!=='35'||value.preview!=='35'||!value.visible)throw new Error(JSON.stringify(value));await screenshot(page,'06-delivery-fee-preview.png');return JSON.stringify(value);
   });
+
+  await test('Guest completes a full cash delivery order while offline and it is saved locally',async()=>{
+    const start=await page.evaluate(()=>({
+      online:navigator.onLine,
+      airplane:window.__ASEEL_TEST_NETWORK__?.offline||null,
+      orders:JSON.parse(localStorage.getItem('almutamayiz_orders_v13')||'[]').length
+    }));
+    // Physical airplane mode and the CDP WebView network block were confirmed earlier.
+    if(report.androidDevice.networkIsolation?.airplaneMode!=='1'||report.androidDevice.webViewNetworkEmulation?.offline!==true)
+      throw new Error('Checkout test is not running under confirmed Android + WebView offline isolation: '+JSON.stringify({start,network:report.androidDevice.networkIsolation,webView:report.androidDevice.webViewNetworkEmulation}));
+    await page.evaluate(()=>{
+      window.__ASEEL_QA_ALERTS__=[];
+      window.alert=message=>window.__ASEEL_QA_ALERTS__.push(String(message));
+      window.confirm=()=>true;
+      // Pin navigator.onLine to the offline state for application logic as well as the real radio/CDP block.
+      window.__ASEEL_QA_ONLINE_DESCRIPTOR__=Object.getOwnPropertyDescriptor(navigator,'onLine')||null;
+      Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});
+    });
+    try{
+      await tap('#r7-order-fulfillment-buttons [data-fulfillment="delivery"]','choose delivery for full offline guest order');
+      await tap('#r7-order-priority-buttons [data-priority="urgent"]','choose urgent priority for full offline guest order');
+      await tap('#aseel-cash-on-delivery','choose cash on delivery for full offline guest order');
+      const branch=await page.evaluate(()=>{
+        const select=document.getElementById('checkout-branch-v21');
+        if(!select)return {exists:false,value:''};
+        const option=[...select.options].find(item=>String(item.value||'').trim()&& !/اختر|تحميل|select/i.test(item.textContent||''));
+        if(option){select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));}
+        return {exists:true,value:select.value||'',options:select.options.length};
+      });
+      await page.locator('#c-name').fill('زائرة اختبار');
+      await page.locator('#c-phone').fill('777123456');
+      await page.locator('#c-address').fill('صنعاء - شارع مجاهد - عنوان اختبار محلي');
+      await page.locator('#r7-order-delivery-fee').fill('35');
+      await page.evaluate(()=>window.updateDeliveryFeePreviewV57?.());
+      const submit=await page.evaluate(()=>document.getElementById('v41-submit-order')?'#v41-submit-order':'button[onclick="confirmOrderV21()"]');
+      await tap(submit,'press final submit button for offline guest order');
+      await page.waitForFunction(()=>{
+        const orders=JSON.parse(localStorage.getItem('almutamayiz_orders_v13')||'[]');
+        return orders.some(order=>order.customerName==='زائرة اختبار'&&order.userPhone==='777123456');
+      },null,{timeout:10000});
+      const saved=await page.evaluate(()=>{
+        const orders=JSON.parse(localStorage.getItem('almutamayiz_orders_v13')||'[]');
+        const order=orders.find(item=>item.customerName==='زائرة اختبار'&&item.userPhone==='777123456');
+        const queue=JSON.parse(localStorage.getItem('almutamayiz_order_outbox_v41_1')||'[]');
+        return {
+          online:navigator.onLine,
+          order:order?{
+            id:order.id,status:order.status,syncState:order.syncState,
+            fulfillmentType:order.fulfillmentType||order.fulfillment_type,
+            priority:order.priority,paymentMethod:order.paymentMethod,
+            deliveryFee:order.customerDeliveryFee??order.customer_delivery_fee??order.deliveryFee,
+            total:order.total,address:order.address,itemsSummary:order.itemsSummary,
+            itemCount:Array.isArray(order.items)?order.items.length:0
+          }:null,
+          queueHasOrder:Array.isArray(queue)&&queue.some(entry=>String(entry.id)===String(order?.id)),
+          queueCount:Array.isArray(queue)?queue.length:-1,
+          alerts:window.__ASEEL_QA_ALERTS__||[]
+        };
+      });
+      if(saved.online!==false||!saved.order||saved.order.syncState!=='pending_local'||
+        saved.order.fulfillmentType!=='delivery'||saved.order.priority!=='urgent'||
+        !/كاش|نقد/.test(saved.order.paymentMethod||'')||Number(saved.order.deliveryFee)!==35||
+        !saved.order.address||saved.order.itemCount<1||!saved.order.itemsSummary||
+        !saved.queueHasOrder)
+        throw new Error('Full offline order was not durably saved with its selected details: '+JSON.stringify({branch,saved}));
+      report.androidDevice.offlineGuestOrder={branch,...saved};
+      await screenshot(page,'07-offline-guest-order-saved.png');
+      return JSON.stringify({branch,...saved});
+    }finally{
+      await page.evaluate(()=>{
+        const descriptor=window.__ASEEL_QA_ONLINE_DESCRIPTOR__;
+        try{if(descriptor)Object.defineProperty(navigator,'onLine',descriptor);else delete navigator.onLine;}catch(_){}
+        delete window.__ASEEL_QA_ONLINE_DESCRIPTOR__;
+      });
+    }
+  });
+
   await test('Native Android Back returns from cart to previous tab', async () => {
     // Navigate menu -> cart so the previous tab is deterministic.
     await tapTabFromDifferentState('menu', 'open menu before back test');
