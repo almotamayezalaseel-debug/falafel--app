@@ -1631,16 +1631,23 @@ try {
       await page.locator('#c-phone').fill('777123456');
       await page.locator('#c-address').fill('صنعاء - شارع مجاهد - عنوان اختبار محلي');
       await page.locator('#r7-order-delivery-fee').fill('35');
-      await page.evaluate(()=>window.updateDeliveryFeePreviewV57?.());
+      const expectedPhone=await page.evaluate(()=>window.v55NormalizePhoneInput?.('777123456','v55-checkout-country')||'');
+      if(!/^967777123456$/.test(expectedPhone))throw new Error('Yemeni phone normalizer returned an unexpected test number: '+expectedPhone);
+      await page.evaluate(()=>{window.updateDeliveryFeePreviewV57?.();document.activeElement?.blur();});
+      const inputMethod=adb(['shell','dumpsys','input_method']).slice(-12000);
+      if(/mInputShown=true|mShowRequested=true|isInputViewShown=true/i.test(inputMethod)){
+        adb(['shell','input','keyevent','4']);
+        await page.waitForTimeout(350);
+      }
       const submit=await page.evaluate(()=>document.getElementById('v41-submit-order')?'#v41-submit-order':'button[onclick="confirmOrderV21()"]');
       await tap(submit,'press final submit button for offline guest order');
-      await page.waitForFunction(()=>{
+      await page.waitForFunction(phone=>{
         const orders=JSON.parse(localStorage.getItem('almutamayiz_orders_v13')||'[]');
-        return orders.some(order=>order.customerName==='زائرة اختبار'&&order.userPhone==='777123456');
-      },null,{timeout:10000});
-      const saved=await page.evaluate(()=>{
+        return orders.some(order=>order.customerName==='زائرة اختبار'&&order.userPhone===phone);
+      },expectedPhone,{timeout:10000});
+      const saved=await page.evaluate(phone=>{
         const orders=JSON.parse(localStorage.getItem('almutamayiz_orders_v13')||'[]');
-        const order=orders.find(item=>item.customerName==='زائرة اختبار'&&item.userPhone==='777123456');
+        const order=orders.find(item=>item.customerName==='زائرة اختبار'&&item.userPhone===phone);
         const queue=JSON.parse(localStorage.getItem('almutamayiz_order_outbox_v41_1')||'[]');
         return {
           online:navigator.onLine,
@@ -1656,7 +1663,7 @@ try {
           queueCount:Array.isArray(queue)?queue.length:-1,
           alerts:window.__ASEEL_QA_ALERTS__||[]
         };
-      });
+      },expectedPhone);
       if(saved.online!==false||!saved.order||saved.order.syncState!=='pending_local'||
         saved.order.fulfillmentType!=='delivery'||saved.order.priority!=='urgent'||
         !/كاش|نقد/.test(saved.order.paymentMethod||'')||Number(saved.order.deliveryFee)!==35||
