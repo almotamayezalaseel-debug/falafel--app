@@ -1223,11 +1223,13 @@ try {
       const watch=window.__ASEEL_OFFLINE_DWELL_WATCH__||{};
       if(watch.timer)clearInterval(watch.timer);
       watch.observer?.disconnect();watch.mutationObserver?.disconnect();
-      return {elapsedMs:Date.now()-(watch.startedAt||Date.now()),ticks:watch.ticks||0,maxGapMs:Math.round(watch.maxGapMs||0),gaps:watch.gaps||[],longTasks:(watch.longTasks||[]).filter(ms=>ms>=1000),mutationRecords:watch.mutationRecords||0,addedNodes:watch.addedNodes||0,online:navigator.onLine,activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',swipe:window.AseelSwipeNavigation?.getState?.()||null,cloud:window.AseelSharedCloudSyncV57?.getState?.()||null,realtime:window.__ASEEL_MENU_IMAGE_LIVE_SYNC__?{status:window.__ASEEL_MENU_IMAGE_LIVE_SYNC__.status,reconnectCount:window.__ASEEL_MENU_IMAGE_LIVE_SYNC__.reconnectCount}:null};
+      return {elapsedMs:Date.now()-(watch.startedAt||Date.now()),ticks:watch.ticks||0,maxGapMs:Math.round(watch.maxGapMs||0),gaps:watch.gaps||[],longTasks:(watch.longTasks||[]).filter(ms=>ms>=1000),mutationRecords:watch.mutationRecords||0,addedNodes:watch.addedNodes||0,online:navigator.onLine,activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',swipe:window.AseelSwipeNavigation?.getState?.()||null,cloud:window.AseelSharedCloudSyncV57?.getState?.()||null,startup:window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null,realtime:window.__ASEEL_MENU_IMAGE_LIVE_SYNC__?{status:window.__ASEEL_MENU_IMAGE_LIVE_SYNC__.status,reconnectCount:window.__ASEEL_MENU_IMAGE_LIVE_SYNC__.reconnectCount}:null};
     });
     report.androidDevice.offlineDwell=result;
-    if(result.online!==false||result.elapsedMs<35000||result.maxGapMs>1500||result.longTasks.length||result.activeTab!=='tab-home'||!result.swipe?.installed||result.swipe.navigationCount<4)
-      throw new Error('Offline dwell or post-wait navigation failed: '+JSON.stringify(result));
+    if(result.online!==false||result.elapsedMs<35000||result.maxGapMs>1500||result.longTasks.length||result.activeTab!=='tab-home'||!result.swipe?.installed||result.swipe.navigationCount<4||
+      !result.startup||result.startup.refreshStarted!==false||result.startup.refreshDeferred!==true||result.startup.refreshSkippedReason!=='offline-at-startup-release'||
+      !result.realtime||result.realtime.reconnectCount!==0||result.realtime.status!=='waiting-online')
+      throw new Error('Offline dwell, deferred cloud work, idle Realtime, or post-wait navigation failed: '+JSON.stringify(result));
     return JSON.stringify(result);
   });
 
