@@ -167,8 +167,8 @@ if (!gradle.includes('ANDROID_KEYSTORE_PATH')) {
 
 const stringsPath = path.join(ANDROID, 'app', 'src', 'main', 'res', 'values', 'strings.xml');
 let strings = await fs.readFile(stringsPath, 'utf8');
-strings = strings.replace(/<string name="app_name">[^<]*<\/string>/, '<string name="app_name">المتميز الأصيل</string>');
-strings = strings.replace(/<string name="title_activity_main">[^<]*<\/string>/, '<string name="title_activity_main">المتميز الأصيل</string>');
+strings = strings.replace(/<string name="app_name">[^<]*<\/string>/, '<string name="app_name">‏المتميز الأصيل للفلافل‏</string>');
+strings = strings.replace(/<string name="title_activity_main">[^<]*<\/string>/, '<string name="title_activity_main">‏المتميز الأصيل للفلافل‏</string>');
 await fs.writeFile(stringsPath, strings, 'utf8');
 
 const res = path.join(ANDROID, 'app', 'src', 'main', 'res');
