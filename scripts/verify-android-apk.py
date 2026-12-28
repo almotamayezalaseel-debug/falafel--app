@@ -17,6 +17,7 @@ REQUIRED = {
     "assets/public/APP_STARTUP_GATE_V55_11.js",
     "assets/public/APP_ANDROID_SAFE_INTERACTIONS.js",
     "assets/public/APP_ANDROID_STARTUP_STABILITY_V1.js",
+    "assets/public/APP_MENU_IMAGE_LIVE_SYNC_V1.js",
     "assets/public/APP_SWIPE_NAVIGATION_V1.js",
     "assets/public/APP_SHARED_CLOUD_SYNC_V57.js",
     "assets/public/APP_ORDER_FEE_PREVIEW_V57.js",
@@ -99,11 +100,40 @@ def main() -> None:
         safe_runtime = archive.read("assets/public/APP_ANDROID_SAFE_INTERACTIONS.js").decode("utf-8", "replace")
         startup_stability = archive.read("assets/public/APP_ANDROID_STARTUP_STABILITY_V1.js").decode("utf-8", "replace")
         swipe_runtime = archive.read("assets/public/APP_SWIPE_NAVIGATION_V1.js").decode("utf-8", "replace")
-        for marker in ('COMMIT_DISTANCE = 68', 'touchstart', 'touchmove', 'touchend', 'ORDER = ["home", "menu", "cart", "orders", "auth"]'):
-            if marker not in swipe_runtime:
-                fail("horizontal swipe navigation runtime missing: " + marker)
+        swipe_threshold = re.search(r"COMMIT_DISTANCE\s*=\s*68\b", swipe_runtime)
+        if not swipe_threshold:
+            fail("bottom-only swipe navigation must retain its 68px commit threshold")
+        for event_name in ("touchstart", "touchmove", "touchend"):
+            listener = re.search(
+                r"nav\.addEventListener\(\s*['\"]" + event_name + r"['\"]",
+                swipe_runtime,
+            )
+            if not listener:
+                fail("bottom navigation is missing its " + event_name + " listener")
+        can_start = re.search(
+            r"function\s+canStart\s*\(\s*target\s*\)\s*\{(?P<body>[^{}]*)\}",
+            swipe_runtime,
+            re.DOTALL,
+        )
+        if not can_start or ".bottom-nav" not in can_start.group("body") or "closest" not in can_start.group("body"):
+            fail("swipe start region is not restricted to the bottom navigation bar")
+        if re.search(r"doc\.addEventListener\(\s*['\"]touch(?:start|move|end)['\"]", swipe_runtime):
+            fail("swipe handlers must not capture gestures on the header or page")
+        expected_tabs = ("home", "menu", "cart", "orders", "auth")
+        tab_positions = [swipe_runtime.find('"' + tab + '"') for tab in expected_tabs]
+        if any(position < 0 for position in tab_positions) or any(
+            tab_positions[index] <= tab_positions[index - 1] for index in range(1, len(tab_positions))
+        ):
+            fail("bottom navigation order must be home, menu, cart, orders, account")
         if not re.search(r"quietWindowMs\s*:\s*(?:12000|12e3)", startup_stability):
             fail("native startup quiet window is not packaged with the expected 12-second duration")
+        for marker in ("offline-at-startup-release", "connection-lost-before-"):
+            if marker not in startup_stability:
+                fail("native startup cloud-work offline guard is missing: " + marker)
+        realtime_runtime = archive.read("assets/public/APP_MENU_IMAGE_LIVE_SYNC_V1.js").decode("utf-8", "replace")
+        for marker in ("waiting-startup-idle", "waiting-online", "removeChannel"):
+            if marker not in realtime_runtime:
+                fail("Realtime offline/startup guard is missing from the APK: " + marker)
         if 'v39-forgot-password-button' not in archive.read("assets/public/index.html").decode("utf-8", "replace"):
             fail("customer forgot-password control has no stable accessible target")
         if "state.applyAuthMode = applyAuthMode" not in startup_stability:
