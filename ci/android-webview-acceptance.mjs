@@ -1054,12 +1054,16 @@ try {
       const value = await page.evaluate(() => {
         const readStored=key=>{const raw=localStorage.getItem(key);if(raw===null)return null;try{return JSON.parse(raw);}catch(_){return raw;}};
         const editor=window.document.getElementById('v56-hours-config'),selector=window.document.getElementById('v56-store-status');
-        return {lock:window.v47PrelaunchOpenLocked?.()===true,mode:readStored('alaseel_v47_hours_mode'),
+        const oldConfig=readStored('alaseel_v47_hours_config')||{};
+        localStorage.setItem('alaseel_v47_hours_config',JSON.stringify({...oldConfig,prelaunchOpenReleased:true}));
+        localStorage.setItem('alaseel_prelaunch_open_released_v1',JSON.stringify(true));
+        window.v47ApplySharedSettings?.();
+        return {legacyReleaseIgnored:window.v47PrelaunchOpenLocked?.()===true,lock:window.v47PrelaunchOpenLocked?.()===true,mode:readStored('alaseel_v47_hours_mode'),
           status:readStored('alaseel_restaurant_open_status_v40'),checker:typeof window.v47IsServiceAvailable==='function',
           available:window.v47IsServiceAvailable?.()===true,banner:window.document.getElementById('v40-restaurant-status')?.textContent||'',
           hoursEditorVisible:!!editor&&getComputedStyle(editor).display!=='none',statusOptions:[...(selector?.options||[])].map(option=>option.value)};
       });
-      if(!value.lock||value.mode!=='manual'||value.status!=='open'||!value.checker||!value.available||
+      if(!value.legacyReleaseIgnored||!value.lock||value.mode!=='manual'||value.status!=='open'||!value.checker||!value.available||
         value.banner.trim()!=='مفتوح'||!value.hoursEditorVisible||value.statusOptions.join(',')!=='auto,open,closed')throw new Error(JSON.stringify(value));
       return JSON.stringify(value);
     });
@@ -1070,9 +1074,7 @@ try {
           openTime:'00:00', closeTime:'23:59',
           days:['Sat','Sun','Mon','Tue','Wed','Thu','Fri'], dailyHours:{}
         };
-        localStorage.removeItem('alaseel_prelaunch_open_lock_v1');
-        localStorage.setItem('alaseel_prelaunch_open_released_v1',JSON.stringify(true));
-        localStorage.setItem('alaseel_v47_hours_config', JSON.stringify(config));
+        localStorage.setItem('alaseel_v47_hours_config', JSON.stringify({...config,prelaunchTrialReleasedByOwner:true}));
         localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('auto'));
         localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('auto'));
         window.v47ApplySharedSettings?.();
