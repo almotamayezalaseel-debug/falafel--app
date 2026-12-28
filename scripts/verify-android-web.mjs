@@ -301,7 +301,8 @@ if (!releaseManifest.icons?.some(icon => normalizedIconSource(icon.src) === 'ico
 }
 await releaseFs.access(releasePath.join(releaseWebDir, '5e8a75377e913c03.png'));
 const releaseHtml = await releaseFs.readFile(releasePath.join(releaseWebDir, 'index.html'), 'utf8');
-const swipeRuntime = await releaseFs.readFile(releasePath.join(releaseWebDir, 'APP_SWIPE_NAVIGATION_V1.js'), 'utf8');
+// Validate behavior against source; the staged web files are transpiled to Chrome 69 below.
+const swipeRuntime = await releaseFs.readFile(releasePath.resolve('APP_SWIPE_NAVIGATION_V1.js'), 'utf8');
 const swipeCommitDistance = swipeRuntime.match(/COMMIT_DISTANCE\s*=\s*(\d+)/);
 if (!swipeCommitDistance || Number(swipeCommitDistance[1]) !== 68) {
   throw new Error('Bottom-only swipe navigation must use a 68px commit threshold.');
@@ -323,11 +324,11 @@ if (bottomNavPositions.some(position=>position<0) || bottomNavPositions.some((po
 if (swipeRuntime.includes('doc.addEventListener("touchstart"') || swipeRuntime.includes('doc.addEventListener("touchmove"')) {
   throw new Error('Swipe listener still captures touches outside the bottom navigation bar.');
 }
-const startupRuntime = await releaseFs.readFile(releasePath.join(releaseWebDir, 'APP_ANDROID_STARTUP_STABILITY_V1.js'), 'utf8');
+const startupRuntime = await releaseFs.readFile(releasePath.resolve('APP_ANDROID_STARTUP_STABILITY_V1.js'), 'utf8');
 for (const marker of ['offline-at-startup-release','connection-lost-before-','root.addEventListener("online"']) {
   if (!startupRuntime.includes(marker)) throw new Error('Native startup cloud work is not safely deferred offline: ' + marker);
 }
-const realtimeRuntime = await releaseFs.readFile(releasePath.join(releaseWebDir, 'APP_MENU_IMAGE_LIVE_SYNC_V1.js'), 'utf8');
+const realtimeRuntime = await releaseFs.readFile(releasePath.resolve('APP_MENU_IMAGE_LIVE_SYNC_V1.js'), 'utf8');
 for (const marker of ['waiting-startup-idle','waiting-online','removeChannel','if(!root.navigator?.onLine)']) {
   if (!realtimeRuntime.includes(marker)) throw new Error('Realtime channel does not remain idle while offline/startup is protected: ' + marker);
 }
