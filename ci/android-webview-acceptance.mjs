@@ -1633,8 +1633,14 @@ try {
       await page.locator('#c-phone').fill('777123456');
       await page.locator('#c-address').fill('صنعاء - شارع مجاهد - عنوان اختبار محلي');
       await page.locator('#r7-order-delivery-fee').fill('35');
-      const expectedPhone=await page.evaluate(()=>window.v55NormalizePhoneInput?.('777123456','v55-checkout-country')||'');
-      if(!/^967777123456$/.test(expectedPhone))throw new Error('Yemeni phone normalizer returned an unexpected test number: '+expectedPhone);
+      const phoneFormats=await page.evaluate(()=>({
+        national:window.v55NormalizePhoneInput?.('777123456','v55-checkout-country')||'',
+        plus:window.v55NormalizePhoneInput?.('+967777123456','v55-checkout-country')||'',
+        international00:window.v55NormalizePhoneInput?.('00967777123456','v55-checkout-country')||''
+      }));
+      const expectedPhone=phoneFormats.national;
+      if(!/^967777123456$/.test(expectedPhone)||phoneFormats.plus!==expectedPhone||phoneFormats.international00!==expectedPhone)
+        throw new Error('Yemeni phone normalization differs between local, +967 and 00967 formats: '+JSON.stringify(phoneFormats));
       await page.evaluate(()=>{window.updateDeliveryFeePreviewV57?.();document.activeElement?.blur();});
       const inputMethod=adb(['shell','dumpsys','input_method']).slice(-12000);
       if(/mInputShown=true|mShowRequested=true|isInputViewShown=true/i.test(inputMethod)){
