@@ -1194,6 +1194,43 @@ try {
     record('Privacy consent already accepted on this fresh test install', true, 'No consent modal displayed');
   }
 
+  await test('Offline guest remains responsive after a 36-second post-entry wait', async () => {
+    await page.evaluate(() => {
+      const watch={startedAt:Date.now(),lastBeat:performance.now(),maxGapMs:0,gaps:[],longTasks:[],mutationRecords:0,addedNodes:0,ticks:0,timer:null,observer:null,mutationObserver:null};
+      watch.timer=setInterval(()=>{
+        const now=performance.now(),gap=now-watch.lastBeat;watch.lastBeat=now;watch.ticks++;
+        if(gap>watch.maxGapMs)watch.maxGapMs=gap;
+        if(gap>500)watch.gaps.push(Math.round(gap));
+        if(watch.gaps.length>30)watch.gaps.shift();
+      },100);
+      try{watch.observer=new PerformanceObserver(list=>{for(const entry of list.getEntries())watch.longTasks.push(Math.round(entry.duration));});watch.observer.observe({entryTypes:['longtask']});}catch(_){}
+      try{watch.mutationObserver=new MutationObserver(records=>{watch.mutationRecords+=records.length;for(const record of records)watch.addedNodes+=record.addedNodes?.length||0;});watch.mutationObserver.observe(document.body,{childList:true,subtree:true});}catch(_){}
+      window.__ASEEL_OFFLINE_DWELL_WATCH__=watch;
+    });
+    await page.waitForTimeout(6000);
+    await tap('#bnav-menu','offline delayed menu tap after six seconds');await waitTab('menu');
+    await page.waitForTimeout(6000);
+    await tap('#bnav-home','offline delayed home tap after twelve seconds');await waitTab('home');
+    await page.waitForTimeout(6000);
+    await swipeElementHorizontally('.bottom-nav','left','offline bottom swipe home to menu after eighteen seconds');await waitTab('menu');
+    await page.waitForTimeout(6000);
+    await swipeElementHorizontally('.bottom-nav','left','offline bottom swipe menu to cart after twenty-four seconds');await waitTab('cart');
+    await page.waitForTimeout(6000);
+    await swipeElementHorizontally('.bottom-nav','right','offline bottom swipe cart to menu after thirty seconds');await waitTab('menu');
+    await page.waitForTimeout(6000);
+    await swipeElementHorizontally('.bottom-nav','right','offline bottom swipe menu to home after thirty-six seconds');await waitTab('home');
+    const result=await page.evaluate(()=>{
+      const watch=window.__ASEEL_OFFLINE_DWELL_WATCH__||{};
+      if(watch.timer)clearInterval(watch.timer);
+      watch.observer?.disconnect();watch.mutationObserver?.disconnect();
+      return {elapsedMs:Date.now()-(watch.startedAt||Date.now()),ticks:watch.ticks||0,maxGapMs:Math.round(watch.maxGapMs||0),gaps:watch.gaps||[],longTasks:(watch.longTasks||[]).filter(ms=>ms>=1000),mutationRecords:watch.mutationRecords||0,addedNodes:watch.addedNodes||0,online:navigator.onLine,activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',swipe:window.AseelSwipeNavigation?.getState?.()||null,cloud:window.AseelSharedCloudSyncV57?.getState?.()||null,realtime:window.__ASEEL_MENU_IMAGE_LIVE_SYNC__?{status:window.__ASEEL_MENU_IMAGE_LIVE_SYNC__.status,reconnectCount:window.__ASEEL_MENU_IMAGE_LIVE_SYNC__.reconnectCount}:null};
+    });
+    report.androidDevice.offlineDwell=result;
+    if(result.online!==false||result.elapsedMs<35000||result.maxGapMs>1500||result.longTasks.length||result.activeTab!=='tab-home'||!result.swipe?.installed||result.swipe.navigationCount<4)
+      throw new Error('Offline dwell or post-wait navigation failed: '+JSON.stringify(result));
+    return JSON.stringify(result);
+  });
+
   await enableOnlineModeForTest();
   const onlineStartupStable = await test('Connected native startup stays responsive across the first cloud refresh window', async () => {
     const onlineNetwork = await page.evaluate(async () => {
@@ -1353,19 +1390,25 @@ try {
   await test('Bottom navigation opens menu', () => navigate('menu', 'bottom menu'));
   await screenshot(page, '03-menu.png');
   await test('Bottom navigation returns home', () => navigate('home', 'bottom home'));
-  await test('Horizontal swipe navigation works from the top and bottom bars in both directions', async () => {
+  await test('Swipe navigation is limited to the bottom bar and header controls stay clickable', async () => {
     await tap('#bnav-home','set swipe start at home'); await waitTab('home');
-    await swipeElementHorizontally('#main-header','left','header swipe home to menu'); await waitTab('menu');
+    await swipeElementHorizontally('#main-header','left','header swipe must not change page');await page.waitForTimeout(250);
+    const headerSwipe=await page.evaluate(()=>({active:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',swipe:window.AseelSwipeNavigation?.getState?.()||null}));
+    if(headerSwipe.active!=='tab-home'||!headerSwipe.swipe?.installed||headerSwipe.swipe.navigationCount!==0)
+      throw new Error('A gesture in the top bar changed navigation: '+JSON.stringify(headerSwipe));
+    await tap('#header-login-btn','header login remains tappable after ignored header swipe');await waitTab('auth');
+    await tap('#bnav-home','return home after header button tap');await waitTab('home');
+    await swipeElementHorizontally('.bottom-nav','left','bottom swipe home to menu'); await waitTab('menu');
     await swipeElementHorizontally('.bottom-nav','left','bottom swipe menu to cart'); await waitTab('cart');
-    await swipeElementHorizontally('#main-header','right','header swipe cart to menu'); await waitTab('menu');
+    await swipeElementHorizontally('.bottom-nav','right','bottom swipe cart to menu'); await waitTab('menu');
     await swipeElementHorizontally('.bottom-nav','right','bottom swipe menu to home'); await waitTab('home');
     const state=await page.evaluate(()=>({
       active:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(x=>x.id),
       swipe:window.AseelSwipeNavigation?.getState?.()||null
     }));
     if(state.active.length!==1||state.active[0]!=='tab-home'||!state.swipe?.installed||state.swipe.navigationCount<4)
-      throw new Error(JSON.stringify(state));
-    return JSON.stringify(state);
+      throw new Error(JSON.stringify({headerSwipe,state}));
+    return JSON.stringify({headerSwipe,state});
   });
   await test('Bottom navigation opens orders', () => navigate('orders', 'bottom orders'));
   await test('Bottom navigation opens account', () => navigate('auth', 'bottom account'));
