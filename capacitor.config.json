@@ -1,6 +1,6 @@
 {
   "appId": "com.almotamayezalaseel.falafel",
-  "appName": "المتميز الأصيل",
+  "appName": "المتميز الأصيل للفلافل",
   "webDir": "www",
   "server": { "androidScheme": "https" },
   "android": { "allowMixedContent": false }
