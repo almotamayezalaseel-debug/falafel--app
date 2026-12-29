@@ -21,6 +21,7 @@ function adb(args, options = {}) {
   });
 }
 
+let webViewNetworkOffline = true;
 function enableOfflineModeForTest() {
   const attempts = [];
   const attempt = (name, args) => {
@@ -63,6 +64,7 @@ function enableOfflineModeForTest() {
   if (airplane !== '1') {
     throw new Error('Could not confirm Android emulator airplane mode. Offline acceptance was not started: ' + JSON.stringify(report.androidDevice.networkIsolation));
   }
+  webViewNetworkOffline = true;
   return report.androidDevice.networkIsolation;
 }
 async function enableOnlineModeForTest() {
@@ -102,6 +104,7 @@ async function enableOnlineModeForTest() {
     await page.connection.send('Network.emulateNetworkConditions', {
       offline:false, latency:0, downloadThroughput:-1, uploadThroughput:-1, connectionType:'wifi'
     });
+    webViewNetworkOffline = false;
     report.androidDevice.webViewNetworkEmulation = { method:'CDP Network.emulateNetworkConditions', offline:false };
   } catch (error) { report.androidDevice.webViewNetworkOnlineResetError = String(error); }
   try {
@@ -174,7 +177,7 @@ class AndroidCdpConnection {
       report.cdpSocketError = 'Android WebView CDP socket error.';
     });
   }
-  static async connect(url) {
+  static async connect(url, networkOffline = true) {
     if (typeof WebSocket !== 'function') throw new Error('Node.js WebSocket API is unavailable; Node 24 is required.');
     const socket = new WebSocket(url);
     await new Promise((resolve, reject) => {
@@ -187,9 +190,12 @@ class AndroidCdpConnection {
     await connection.send('Page.enable');
     await connection.send('Network.enable');
     await connection.send('Network.emulateNetworkConditions',{
-      offline:true,latency:0,downloadThroughput:0,uploadThroughput:0,connectionType:'none'
+      offline:networkOffline,latency:0,
+      downloadThroughput:networkOffline?0:-1,
+      uploadThroughput:networkOffline?0:-1,
+      connectionType:networkOffline?'none':'wifi'
     });
-    report.androidDevice.webViewNetworkEmulation={method:'CDP Network.emulateNetworkConditions',offline:true};
+    report.androidDevice.webViewNetworkEmulation={method:'CDP Network.emulateNetworkConditions',offline:networkOffline};
     return connection;
   }
   on(method, listener) {
@@ -819,12 +825,48 @@ let devtoolsPortForwarded = false;
 
 async function connectToCurrentWebView(){
  const target=await waitUntil(async()=>{const response=await fetch('http://127.0.0.1:9222/json/list');if(!response.ok)return null;const targets=await response.json();return targets.find(item=>item.type==='page'&&item.webSocketDebuggerUrl&&/localhost/i.test(item.url||''))||targets.find(item=>item.type==='page'&&item.webSocketDebuggerUrl)||null;},45000,'Android WebView page target after load/reload');
- const hadPage=!!report.androidDevice.webViewUrl;browser=await AndroidCdpConnection.connect(target.webSocketDebuggerUrl);page=new AndroidWebViewPage(browser);page.setDefaultTimeout(6000);
+ const hadPage=!!report.androidDevice.webViewUrl;browser=await AndroidCdpConnection.connect(target.webSocketDebuggerUrl,webViewNetworkOffline);page=new AndroidWebViewPage(browser);page.setDefaultTimeout(6000);
  if(hadPage)report.androidDevice.webViewReconnections=Number(report.androidDevice.webViewReconnections||0)+1;report.androidDevice.webViewUrl=target.url||'';
  page.on('pageerror',error=>report.jsErrors.push(String(error&&error.stack||error)));
  page.on('console',message=>{if(message.type()==='error'&&/Uncaught|ReferenceError|TypeError|SyntaxError|is not a function|Cannot read properties/i.test(message.text()))report.consoleErrors.push(message.text());});
  webViewBounds=null;return target;
 }
+async function restartAppForFreshOnlineLaunch(){
+ const previousPid=report.androidDevice.appPid||'';
+ if(browser){try{await browser.close();}catch(_){}}
+ browser=null;page=null;webViewBounds=null;
+ if(devtoolsPortForwarded){try{adb(['forward','--remove','tcp:9222']);}catch(_){}devtoolsPortForwarded=false;}
+ adb(['shell','am','force-stop',APP_ID]);
+ await waitUntil(()=>{
+  try{return adb(['shell','pidof',APP_ID]).trim()?null:'stopped';}
+  catch(_){return 'stopped';}
+ },20000,'old Android app process to stop before fresh online launch');
+ adb(['shell','monkey','-p',APP_ID,'-c','android.intent.category.LAUNCHER','1'],{timeout:20000});
+ const pid=await waitUntil(()=>{
+  try{return adb(['shell','pidof',APP_ID]).trim()||null;}
+  catch(_){return null;}
+ },30000,'fresh online Android app process');
+ const socketName=await waitUntil(()=>{
+  try{
+   const unixSockets=adb(['shell','cat','/proc/net/unix'],{timeout:12000});
+   const matches=[...unixSockets.matchAll(/(?:@|\/)webview_devtools_remote_(\d+)/g)].map(match=>({
+    name:'webview_devtools_remote_'+match[1],pid:match[1]
+   }));
+   return matches.find(match=>pid.split(/\s+/).includes(match.pid))?.name||null;
+  }catch(_){return null;}
+ },60000,'fresh online WebView remote debugging socket');
+ adb(['forward','tcp:9222','localabstract:'+socketName]);
+ devtoolsPortForwarded=true;
+ report.androidDevice.previousAppPid=previousPid;
+ report.androidDevice.onlineFreshLaunch={pid,socketName,networkMode:'online-cdp-and-android-radio'};
+ await connectToCurrentWebView();
+ const boot=await waitForAndroidLocalStartup(45000);
+ report.androidDevice.onlineFreshLaunch.boot=boot;
+ report.androidDevice.appPid=pid;
+ report.androidDevice.webViewSocket=socketName;
+ return boot;
+}
+
 async function waitForAndroidLocalStartup(timeoutMs=45000){
  const end=Date.now()+timeoutMs;let last={};
  while(Date.now()<end){
@@ -1270,20 +1312,52 @@ try {
     });
     report.androidDevice.onlineStartupProbe = onlineNetwork;
     if (!onlineNetwork.reachable) throw new Error('Emulator internet probe did not reach Supabase REST after CDP/Wi-Fi reconnect: ' + JSON.stringify(onlineNetwork));
-    await page.evaluate(() => {
-      window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__ = [];
-      try {
-        const observer = new PerformanceObserver(list => {
-          for (const entry of list.getEntries()) window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__.push(Math.round(entry.duration));
-        });
-        observer.observe({ entryTypes:['longtask'] });
-      } catch (_) {}
+    // Reopen from a stopped process while Android Wi-Fi and CDP stay online.
+    // This tests the reported 5–7 second freeze on a true fresh connected launch.
+    await restartAppForFreshOnlineLaunch();
+    const freshOnlineProbe=await page.evaluate(async()=>{
+      const probe=await new Promise(resolve=>{
+        const xhr=new XMLHttpRequest();
+        xhr.open('GET','https://cvoicturjwrzqnqufjwu.supabase.co/rest/v1/app_settings?select=key&limit=1',true);
+        xhr.timeout=8000;
+        xhr.onload=()=>resolve({reachable:true,status:xhr.status});
+        xhr.onerror=()=>resolve({reachable:false,kind:'network-error'});
+        xhr.ontimeout=()=>resolve({reachable:false,kind:'timeout'});
+        try{xhr.send();}catch(error){resolve({reachable:false,kind:String(error&&error.message||error)});}
+      });
+      const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
+      return {online:navigator.onLine,probe,startup,
+        activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||''};
     });
-    await page.waitForTimeout(4700);
-    await tap('#bnav-menu', 'online menu tap after five seconds');
+    const mainUiReadyAt=Number(freshOnlineProbe.startup?.mainUiReadyAt||0);
+    const startupLongTasks=(freshOnlineProbe.startup?.longTasks||[])
+      .filter(item=>Number(item?.duration??item)>=1200);
+    if(!freshOnlineProbe.online||!freshOnlineProbe.probe?.reachable||!mainUiReadyAt||startupLongTasks.length)
+      throw new Error('Fresh online launch did not complete without blocking the UI: '+JSON.stringify({freshOnlineProbe,startupLongTasks}));
+    report.androidDevice.onlineFreshLaunch.probe=freshOnlineProbe;
+    report.androidDevice.onlineFreshLaunch.startupLongTasks=startupLongTasks;
+    await page.evaluate(()=>{
+      window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__=[];
+      try{
+        const observer=new PerformanceObserver(list=>{
+          for(const entry of list.getEntries())window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__.push(Math.round(entry.duration));
+        });
+        observer.observe({entryTypes:['longtask']});
+      }catch(_){}
+    });
+    await page.waitForTimeout(Math.max(0,mainUiReadyAt+5500-Date.now()));
+    const firstOnlineTapAt=Date.now();
+    await tap('#bnav-menu','fresh online launch menu touch at 5–7 seconds');
     await waitTab('menu');
-    await tap('#bnav-home', 'online home tap after five seconds');
+    const firstOnlineTapOffsetMs=firstOnlineTapAt-mainUiReadyAt;
+    await page.waitForTimeout(Math.max(0,mainUiReadyAt+8000-Date.now()));
+    const secondOnlineTapAt=Date.now();
+    await tap('#bnav-home','fresh online launch home touch after menu navigation');
     await waitTab('home');
+    const secondOnlineTapOffsetMs=secondOnlineTapAt-mainUiReadyAt;
+    report.androidDevice.onlineFreshLaunch.interactions={firstOnlineTapOffsetMs,secondOnlineTapOffsetMs};
+    if(firstOnlineTapOffsetMs<5000||firstOnlineTapOffsetMs>7000||secondOnlineTapOffsetMs<7000||secondOnlineTapOffsetMs>10000)
+      throw new Error('Fresh online physical touches were outside the planned 5–10 second startup window: '+JSON.stringify(report.androidDevice.onlineFreshLaunch.interactions));
     await tap('button[onclick="openSidebar()"]', 'open drawer during connected startup');
     await page.waitForFunction(() => window.document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
     const drawer = await page.evaluate(() => ({
@@ -1795,6 +1869,19 @@ try {
         const button=modal?.querySelector('[data-v557-channel="application"]');
         return !!modal && getComputedStyle(modal).display!=='none' && !!button && !button.disabled;
       },null,{timeout:5000});
+      const dialogGeometry=await page.evaluate(()=>{
+        const modal=document.getElementById('v557-order-method-dialog');
+        if(!modal)return null;
+        const rect=modal.getBoundingClientRect(),style=getComputedStyle(modal);
+        return {position:style.position,top:style.top,right:style.right,bottom:style.bottom,left:style.left,
+          rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height,top:rect.top,bottom:rect.bottom},
+          viewport:{width:innerWidth,height:innerHeight,scrollY:scrollY}};
+      });
+      report.androidDevice.offlineOrderMethodGeometry=dialogGeometry;
+      if(!dialogGeometry||dialogGeometry.position!=='fixed'||Math.abs(dialogGeometry.rect.top)>4||
+        Math.abs(dialogGeometry.rect.left)>4||dialogGeometry.rect.width<dialogGeometry.viewport.width-8||
+        dialogGeometry.rect.height<dialogGeometry.viewport.height-8)
+        throw new Error('Order-method dialog is not anchored to the visible WebView viewport: '+JSON.stringify(dialogGeometry));
       const methodChoice=await page.evaluate(()=>{
         const modal=document.getElementById('v557-order-method-dialog');
         const button=modal?.querySelector('[data-v557-channel="application"]');

@@ -583,7 +583,10 @@
     let modal=$('v557-order-method-dialog');
     if(!modal){
       modal=doc.createElement('div');modal.id='v557-order-method-dialog';modal.dir='rtl';
-      modal.style.cssText='position:fixed;inset:0;z-index:70000;background:rgba(2,6,23,.82);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:14px;overflow:auto';
+      const modalEdges = nativeAndroid
+        ? 'top:0;right:0;bottom:0;left:0;'
+        : 'inset:0;';
+      modal.style.cssText='position:fixed;'+modalEdges+'z-index:70000;background:rgba(2,6,23,.82);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:14px;overflow:auto';
       modal.innerHTML=`<section role="dialog" aria-modal="true" aria-labelledby="v557-order-method-title" style="width:min(100%,520px);max-height:92vh;overflow:auto;background:#f8faf7;color:#172d22;border:2px solid #d5b44a;border-radius:22px;padding:16px;box-shadow:0 20px 70px #0009">
         <header style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><h2 id="v557-order-method-title" style="font-size:19px;font-weight:1000;color:#075b43;margin:0">إتمام الطلب</h2><p style="font-size:11px;color:#52645a;line-height:1.8;margin:4px 0 0">اختر طريقة إبلاغ الإدارة. الطلب الخارجي يحتاج تأكيداً بعد الإرسال، والطلب داخل التطبيق يُحفظ للمزامنة.</p></div><button type="button" data-v557-close aria-label="إغلاق" style="width:38px;height:38px;border-radius:50%;background:#e5ece7;color:#164a35;font-size:23px;font-weight:900">×</button></header>
         <div style="margin-top:14px;border:1px solid #d8e3da;background:#fff;border-radius:15px;padding:12px"><h3 style="font-size:14px;font-weight:1000;color:#7c3f08;margin:0 0 5px">1. بدون إنترنت — اتصال أو رسالة نصية</h3><p style="font-size:10px;color:#64756a;line-height:1.7;margin:0 0 9px">يفتح تطبيق الهاتف. لن يصل الطلب تلقائياً إلى لوحة الإدارة؛ أكّد بعد الاتصال أو إرسال الرسالة.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px"><button type="button" data-v557-channel="call" style="background:#c77a13;color:#fff;border-radius:10px;padding:11px 6px;font-size:11px;font-weight:900">اتصال 734620405</button><button type="button" data-v557-channel="call2" style="background:#b45309;color:#fff;border-radius:10px;padding:11px 6px;font-size:11px;font-weight:900">اتصال 779592211</button><button type="button" data-v557-channel="sms" style="background:#475569;color:#fff;border-radius:10px;padding:11px 6px;font-size:11px;font-weight:900">SMS للرقم الأول</button><button type="button" data-v557-channel="sms2" style="background:#334155;color:#fff;border-radius:10px;padding:11px 6px;font-size:11px;font-weight:900">SMS للرقم الثاني</button></div></div>
@@ -591,10 +594,10 @@
         <div style="margin-top:10px;border:1px solid #b8d9c3;background:#eaf6ed;border-radius:15px;padding:12px"><h3 style="font-size:14px;font-weight:1000;color:#075b43;margin:0 0 5px">3. داخل التطبيق — الإدارة والسحابة</h3><p style="font-size:10px;color:#466052;line-height:1.7;margin:0 0 9px">يحفظ الطلب في التطبيق ويضعه في قائمة المزامنة، ثم يظهر للإدارة بعد تأكيد وصوله إلى الخادم.</p><button type="button" data-v557-channel="application" style="width:100%;background:#075b43;color:#fff;border-radius:11px;padding:13px 8px;font-size:13px;font-weight:1000">حفظ الطلب وإرساله داخل التطبيق</button></div>
         <button type="button" data-v557-close style="width:100%;margin-top:10px;padding:10px;border-radius:10px;background:#e5e7eb;color:#334155;font-size:11px;font-weight:900">العودة إلى السلة</button>
       </section>`;
-      // Android System WebView API 26 can anchor fixed BODY descendants
-      // to the scrolled document after long checkout forms. Mount this modal
-      // at the document root on Android so fixed inset coordinates match
-      // the actual visible WebView viewport. Keep PWA/desktop unchanged.
+      // Android 8's Chrome 69 WebView predates CSS inset shorthand support.
+      // The native branch uses explicit top/right/bottom/left offsets above,
+      // and mounts at the document root to keep the dialog in the WebView viewport.
+      // PWA/desktop keep their existing body-mounted inset-based layout.
       if (nativeAndroid) doc.documentElement.appendChild(modal);
       else doc.body.appendChild(modal);
       modal.addEventListener('click',event=>{

@@ -11318,6 +11318,13 @@ setTimeout(()=>window.v48RenderUpdatesPage(),0);
  window.v45CustomerEmailMode=()=>{const w=$('v45-customer-email-wrap');if(w)w.classList.toggle('hidden',authMode!=='register');};
  window.setAuthMode=function(mode){
   authMode=mode==='register'?'register':'login';
+  const forgot=$('v39-forgot-password-button');
+  if(forgot){
+   const hideForgot=authMode!=='login';
+   forgot.hidden=hideForgot;
+   forgot.classList.toggle('hidden',hideForgot);
+   forgot.setAttribute('aria-hidden',String(hideForgot));
+  }
   const name=$('auth-name-wrap');if(name)name.classList.toggle('hidden',authMode!=='register');
   const emailWrap=$('v45-customer-email-wrap');if(emailWrap)emailWrap.classList.toggle('hidden',mode!=='register');
   const email=$('v45-customer-email');if(email){email.required=false;email.placeholder='البريد الإلكتروني (اختياري)';email.autocomplete='email';}
