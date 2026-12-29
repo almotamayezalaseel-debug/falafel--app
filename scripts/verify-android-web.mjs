@@ -174,6 +174,13 @@ if (!safeInteractions.includes('55.16.0') ||
   fail('Android tap-safe router and back-event recovery are missing.');
 }
 
+const androidPatcher = await fs.readFile(path.join(ROOT, 'scripts/patch-android.mjs'), 'utf8');
+if (!androidPatcher.includes('hideKeyboardBeforeAppBack') ||
+    !androidPatcher.includes('getWindowVisibleDisplayFrame') ||
+    !androidPatcher.includes('InputMethodManager.HIDE_NOT_ALWAYS')) {
+  fail('Native Android Back must dismiss a visible keyboard before routing Back into the app.');
+}
+
 const sharedSync = await fs.readFile(path.join(ROOT, 'APP_SHARED_CLOUD_SYNC_V57.js'), 'utf8');
 if (!sharedSync.includes('POLL_INTERVAL=45000') || !sharedSync.includes('pollIntervalMs:POLL_INTERVAL') ||
     !sharedSync.includes('v45IsCloudOwner') || !sharedSync.includes('v21OwnerIsVerified') ||
