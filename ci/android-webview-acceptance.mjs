@@ -1633,6 +1633,26 @@ try {
       window.__ASEEL_QA_ONLINE_DESCRIPTOR__=Object.getOwnPropertyDescriptor(navigator,'onLine')||null;
       Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});
     });
+    // The checkout acceptance case is independent of the hours/schedule cases above.
+    // Prepare the agreed pre-launch trial state locally: service open, with no cloud dependency.
+    const serviceReady=await page.evaluate(()=>{
+      localStorage.setItem('alaseel_v47_hours_mode',JSON.stringify('manual'));
+      localStorage.setItem('almutamayiz_restaurant_open_status_v40',JSON.stringify('open'));
+      localStorage.setItem('alaseel_restaurant_open_status_v40',JSON.stringify('open'));
+      window.v47ApplySharedSettings?.();
+      const button=document.getElementById('v41-submit-order');
+      return {
+        available:window.v47IsServiceAvailable?.()===true,
+        banner:document.getElementById('v40-restaurant-status')?.textContent?.trim()||'',
+        mode:JSON.parse(localStorage.getItem('alaseel_v47_hours_mode')||'null'),
+        status:JSON.parse(localStorage.getItem('alaseel_restaurant_open_status_v40')||'null'),
+        locked:window.v47PrelaunchOpenLocked?.()===true,
+        buttonDisabled:!!button?.disabled,
+        buttonText:button?.textContent?.trim()||''
+      };
+    });
+    if(!serviceReady.available||serviceReady.banner!=='مفتوح'||serviceReady.buttonDisabled)
+      throw new Error('Checkout precondition failed: service must be open before testing local order save: '+JSON.stringify(serviceReady));
     try{
       await tap('#r7-order-fulfillment-buttons [data-fulfillment="delivery"]','choose delivery for full offline guest order');
       await tap('#r7-order-priority-buttons [data-priority="urgent"]','choose urgent priority for full offline guest order');
@@ -1658,9 +1678,19 @@ try {
         throw new Error('Yemeni phone normalization differs between local, +967 and 00967 formats: '+JSON.stringify(phoneFormats));
       await page.evaluate(()=>{window.updateDeliveryFeePreviewV57?.();document.activeElement?.blur();});
       const inputMethod=adb(['shell','dumpsys','input_method']).slice(-12000);
+      let keyboardBack={attempted:false,activeTabs:[],nativeRouter:null};
       if(/mInputShown=true|mShowRequested=true|isInputViewShown=true/i.test(inputMethod)){
+        // This is a real Android Back while the IME is still reported visible.
+        // The native Activity must dismiss the keyboard without leaving the cart.
+        keyboardBack.attempted=true;
         adb(['shell','input','keyevent','4']);
-        await page.waitForTimeout(350);
+        await page.waitForTimeout(450);
+        keyboardBack=await page.evaluate(()=>{
+          const router=window.AseelAndroidSafeInteractions?.getState?.()||null;
+          return {attempted:true,activeTabs:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(x=>x.id),nativeRouter:router};
+        });
+        if(!keyboardBack.activeTabs.includes('tab-cart'))
+          throw new Error('Android Back navigated away from checkout instead of dismissing the keyboard: '+JSON.stringify(keyboardBack));
       }
       const submit=await page.evaluate(()=>document.getElementById('v41-submit-order')?'#v41-submit-order':'button[onclick="confirmOrderV21()"]');
       await page.evaluate(()=>{
@@ -1703,7 +1733,11 @@ try {
             fulfillment:document.getElementById('r7-order-fulfillment')?.value||'',
             fee:document.getElementById('r7-order-delivery-fee')?.value||'',
             priority:document.getElementById('r7-order-priority')?.value||'',
-            payment:window.p2CurrentPaymentMethod?.()||''};
+            payment:window.p2CurrentPaymentMethod?.()||'',
+            service:{available:window.v47IsServiceAvailable?.()===true,banner:document.getElementById('v40-restaurant-status')?.textContent?.trim()||'',
+              mode:localStorage.getItem('alaseel_v47_hours_mode'),status:localStorage.getItem('alaseel_restaurant_open_status_v40'),
+              locked:window.v47PrelaunchOpenLocked?.()===true,gateDisabled:!!document.getElementById('v41-submit-order')?.disabled},
+            keyboardBack
         });
         throw new Error('Order was not persisted before timeout; checkout diagnostic='+JSON.stringify(diagnostic)+'; cause='+String(error));
       }
