@@ -2281,9 +2281,36 @@ try {
   try {
     const logcat = adb(['logcat', '-d', '-v', 'threadtime'], { timeout: 30000 });
     await fs.writeFile(path.join(EVIDENCE, 'logcat.txt'), logcat);
-    report.logcatFindings = logcat.split(/\r?\n/).filter(line =>
-      /ANR in com\.almotamayezalaseel\.falafel|Input dispatching timed out|FATAL EXCEPTION|chromium.*(?:ERROR|FATAL)/i.test(line)
+    const logcatLines = logcat.split(/\r?\n/);
+    // Keep every noteworthy device log for diagnosis, but only fail acceptance
+    // for ANR/fatal/input-timeout events attributable to this app or its WebView
+    // renderer. Android 14's UIAutomator accessibility process can itself emit
+    // "FATAL EXCEPTION: UiAutomation" with a dead Binder descriptor after a
+    // hierarchy dump; that is a test-system process, not an app crash.
+    report.logcatFindings = logcatLines.filter(line =>
+      /ANR in|Input dispatching timed out|FATAL EXCEPTION|chromium.*(?:ERROR|FATAL)/i.test(line)
     ).slice(-150);
+    const appRelatedPids = new Set();
+    const recordedAppPid = String(report.androidDevice?.appPid || '').trim();
+    if (recordedAppPid) appRelatedPids.add(recordedAppPid);
+    for (const line of logcatLines) {
+      const started = line.match(/Start proc\s+(\d+):([^\s]+)/i);
+      if (!started) continue;
+      const processName = String(started[2] || '').split('/')[0];
+      if (/^(?:com\.almotamayezalaseel\.falafel|com\.google\.android\.webview:sandboxed_process)/i.test(processName))
+        appRelatedPids.add(started[1]);
+    }
+    report.appLogcatFailures = [];
+    for (let i = 0; i < logcatLines.length; i++) {
+      if (!/ANR in|Input dispatching timed out|FATAL EXCEPTION/i.test(logcatLines[i])) continue;
+      const block = logcatLines.slice(i, Math.min(logcatLines.length, i + 36)).join('\n');
+      const pid = block.match(/\bPID:\s*(\d+)/i)?.[1] || '';
+      const processName = block.match(/\bProcess:\s*([^,\s]+)/i)?.[1] || '';
+      const belongsToApp = /com\.almotamayezalaseel\.falafel|com\.google\.android\.webview:sandboxed_process/i.test(block) ||
+        (pid && appRelatedPids.has(pid)) ||
+        /^(?:com\.almotamayezalaseel\.falafel|com\.google\.android\.webview:sandboxed_process)/i.test(processName);
+      if (belongsToApp) report.appLogcatFailures.push({ line:logcatLines[i], pid, processName, context:block.slice(0,5000) });
+    }
   } catch (error) {
     report.logcatError = String(error);
   }
@@ -2320,7 +2347,7 @@ try {
 }
 
 const failed = report.tests.filter(test => !test.passed);
-if (failed.length || report.fatal || report.logcatFindings.some(line => /ANR in|Input dispatching timed out|FATAL EXCEPTION/i.test(line))) {
+if (failed.length || report.fatal || (report.appLogcatFailures || []).length) {
   console.error('Android WebView acceptance failed: ' + failed.length + ' test(s) failed.');
   process.exitCode = 1;
 } else {
