@@ -1649,8 +1649,33 @@ try {
     await page.locator('#r7-order-delivery-fee').fill('35');
     await page.waitForFunction(()=>window.document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()==='35',null,{timeout:4000});
     await page.waitForFunction(()=>window.AseelAndroidLayoutIme?.keyboardOpen===true,null,{timeout:4000});
-    const value=await page.evaluate(()=>({input:window.document.getElementById('r7-order-delivery-fee')?.value||'',preview:window.document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()||'',visible:getComputedStyle(window.document.getElementById('r7-order-delivery-fee-preview')).display!=='none',ime:window.AseelAndroidLayoutIme||null,headerHidden:document.documentElement.classList.contains('aseel-keyboard-open')&&getComputedStyle(document.getElementById('main-header')).pointerEvents==='none',navHidden:getComputedStyle(document.querySelector('.bottom-nav')).pointerEvents==='none'}));
-    if(value.input!=='35'||value.preview!=='35'||!value.visible||!value.ime?.keyboardOpen||!value.headerHidden||!value.navHidden)throw new Error('Keyboard chrome did not move out of the touch viewport: '+JSON.stringify(value));await screenshot(page,'06-delivery-fee-preview.png');return JSON.stringify(value);
+    await page.waitForFunction(()=>{
+      const navs=[...document.querySelectorAll('.bottom-nav')];
+      return document.documentElement.classList.contains('aseel-keyboard-open') &&
+        navs.length>0 && navs.every(nav=>{
+          const style=getComputedStyle(nav);
+          return style.pointerEvents==='none' && Number(style.opacity)===0;
+        });
+    },null,{timeout:3000});
+    await screenshot(page,'06-delivery-fee-preview.png');
+    const value=await page.evaluate(()=>{
+      const navs=[...document.querySelectorAll('.bottom-nav')].map(nav=>{
+        const style=getComputedStyle(nav);
+        return {className:String(nav.className||''),pointerEvents:style.pointerEvents,
+          opacity:style.opacity,transform:style.transform,inline:nav.getAttribute('style')||''};
+      });
+      return {input:document.getElementById('r7-order-delivery-fee')?.value||'',
+        preview:document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()||'',
+        visible:getComputedStyle(document.getElementById('r7-order-delivery-fee-preview')).display!=='none',
+        ime:window.AseelAndroidLayoutIme||null,
+        headerHidden:document.documentElement.classList.contains('aseel-keyboard-open')&&
+          getComputedStyle(document.getElementById('main-header')).pointerEvents==='none',
+        navHidden:navs.length>0&&navs.every(nav=>nav.pointerEvents==='none'&&Number(nav.opacity)===0),
+        navs};
+    });
+    if(value.input!=='35'||value.preview!=='35'||!value.visible||!value.ime?.keyboardOpen||!value.headerHidden||!value.navHidden)
+      throw new Error('Keyboard chrome did not move out of the touch viewport: '+JSON.stringify(value));
+    return JSON.stringify(value);
   });
 
   await test('Guest completes a full cash delivery order while offline and it is saved locally',async()=>{

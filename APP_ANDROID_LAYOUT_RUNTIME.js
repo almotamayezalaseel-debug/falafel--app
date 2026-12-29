@@ -127,6 +127,40 @@
     baseline: Math.max(0, Number(window.innerHeight || document.documentElement.clientHeight) || 0),
     open: false
   };
+  const imeChromeOriginals = new WeakMap();
+  function applyImeChromeElement(element, hidden, offset) {
+    if (!element) return;
+    const style = element.style;
+    if (hidden) {
+      if (!imeChromeOriginals.has(element)) {
+        imeChromeOriginals.set(element, {
+          transform: [style.getPropertyValue('transform'), style.getPropertyPriority('transform')],
+          opacity: [style.getPropertyValue('opacity'), style.getPropertyPriority('opacity')],
+          pointerEvents: [style.getPropertyValue('pointer-events'), style.getPropertyPriority('pointer-events')]
+        });
+      }
+      // Inline important styles override later scroll-bar CSS in legacy WebView.
+      style.setProperty('transform', 'translate3d(0,' + offset + ',0)', 'important');
+      style.setProperty('opacity', '0', 'important');
+      style.setProperty('pointer-events', 'none', 'important');
+      return;
+    }
+    const saved = imeChromeOriginals.get(element);
+    if (!saved) return;
+    const restore = (property, value) => {
+      if (value[0]) style.setProperty(property, value[0], value[1]);
+      else style.removeProperty(property);
+    };
+    restore('transform', saved.transform);
+    restore('opacity', saved.opacity);
+    restore('pointer-events', saved.pointerEvents);
+    imeChromeOriginals.delete(element);
+  }
+  function applyImeChrome(hidden) {
+    applyImeChromeElement(document.getElementById('main-header'), hidden, '-115%');
+    document.querySelectorAll('.bottom-nav').forEach(element =>
+      applyImeChromeElement(element, hidden, '115%'));
+  }
   const imeEditable = () => {
     const el = document.activeElement;
     if (!el) return false;
@@ -151,6 +185,7 @@
     const keyboardOpen = shrink > Math.max(110, imeViewport.baseline * 0.18);
     imeViewport.open = keyboardOpen;
     document.documentElement.classList.toggle('aseel-keyboard-open', keyboardOpen);
+    applyImeChrome(keyboardOpen);
     if (!keyboardOpen && !focused && height >= imeViewport.baseline - 80) {
       imeViewport.baseline = height;
     }

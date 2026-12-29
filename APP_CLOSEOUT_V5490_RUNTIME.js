@@ -19,6 +19,12 @@
     externalDraft: null
   };
   const $ = id => doc.getElementById(id);
+  const nativeAndroid = (() => {
+    try {
+      return !!(root.Capacitor && root.Capacitor.isNativePlatform?.() &&
+        root.Capacitor.getPlatform?.() === 'android');
+    } catch (_) { return false; }
+  })();
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   const safeJson = (value, fallback) => { try { const x = JSON.parse(value); return x ?? fallback; } catch (_) { return fallback; } };
   const uuid = () => root.crypto?.randomUUID?.() || ('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
@@ -585,7 +591,12 @@
         <div style="margin-top:10px;border:1px solid #b8d9c3;background:#eaf6ed;border-radius:15px;padding:12px"><h3 style="font-size:14px;font-weight:1000;color:#075b43;margin:0 0 5px">3. داخل التطبيق — الإدارة والسحابة</h3><p style="font-size:10px;color:#466052;line-height:1.7;margin:0 0 9px">يحفظ الطلب في التطبيق ويضعه في قائمة المزامنة، ثم يظهر للإدارة بعد تأكيد وصوله إلى الخادم.</p><button type="button" data-v557-channel="application" style="width:100%;background:#075b43;color:#fff;border-radius:11px;padding:13px 8px;font-size:13px;font-weight:1000">حفظ الطلب وإرساله داخل التطبيق</button></div>
         <button type="button" data-v557-close style="width:100%;margin-top:10px;padding:10px;border-radius:10px;background:#e5e7eb;color:#334155;font-size:11px;font-weight:900">العودة إلى السلة</button>
       </section>`;
-      doc.body.appendChild(modal);
+      // Android System WebView API 26 can anchor fixed BODY descendants
+      // to the scrolled document after long checkout forms. Mount this modal
+      // at the document root on Android so fixed inset coordinates match
+      // the actual visible WebView viewport. Keep PWA/desktop unchanged.
+      if (nativeAndroid) doc.documentElement.appendChild(modal);
+      else doc.body.appendChild(modal);
       modal.addEventListener('click',event=>{
         if(event.target===modal||event.target?.closest?.('[data-v557-close]')){modal.style.display='none';return;}
         const button=event.target?.closest?.('[data-v557-channel]');if(!button)return;
