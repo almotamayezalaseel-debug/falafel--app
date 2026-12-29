@@ -166,8 +166,17 @@
         }
       }
     } catch (_) {}
-    try { window.renderMenu?.(); } catch (_) {}
-    try { window.renderHomeItems?.(); } catch (_) {}
+    // The native Android startup gate owns the first home render, and the
+    // Android-safe router renders the menu only when the customer opens it.
+    // Keep image mapping/renderer wrapping here, but avoid duplicate full-grid
+    // renders during the launch window. Browser/PWA behavior remains unchanged.
+    const cap = window.Capacitor;
+    const nativeAndroid = !!(cap && typeof cap.isNativePlatform === 'function' &&
+      cap.isNativePlatform() && typeof cap.getPlatform === 'function' && cap.getPlatform() === 'android');
+    if (!nativeAndroid) {
+      try { window.renderMenu?.(); } catch (_) {}
+      try { window.renderHomeItems?.(); } catch (_) {}
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh, { once: true });
   else refresh();
