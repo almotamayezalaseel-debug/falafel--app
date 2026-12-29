@@ -1016,6 +1016,18 @@ try {
   record('Bundled Supabase SDK and client initialize locally without a CDN',boot.supabaseSdkReady&&boot.supabaseClientReady,JSON.stringify({sdk:boot.supabaseSdkReady,client:boot.supabaseClientReady}));
   record('Android 8 Chrome 69 JavaScript APIs are available',boot.chrome69CompatibilityReady,JSON.stringify({target:boot.androidJsTarget,compatibility:boot.compatibility}));
   record('Local startup splash is bounded and independent from cloud',boot.localBoot?.completed===true&&Number(boot.localBoot.elapsedMs)<=2500&&!boot.startupOverlayVisible,JSON.stringify(boot.localBoot));
+  record('Native Android uses the single 55.11 startup coordinator',await page.evaluate(()=>({
+    nativeAndroid:window.Capacitor?.isNativePlatform?.()===true&&window.Capacitor?.getPlatform?.()==='android',
+    legacySkipped:window.__ASEEL_55_5_LEGACY_STARTUP_SKIPPED__===true,
+    owner:window.__ASEEL_55_5_NATIVE_STARTUP_OWNER__||'',
+    startupGate:!!window.AseelStartupGate
+  })).then(v=>v.nativeAndroid&&v.legacySkipped&&v.owner==='APP_STARTUP_GATE_V55_11.js'&&v.startupGate),
+    JSON.stringify(await page.evaluate(()=>({
+      nativeAndroid:window.Capacitor?.isNativePlatform?.()===true&&window.Capacitor?.getPlatform?.()==='android',
+      legacySkipped:window.__ASEEL_55_5_LEGACY_STARTUP_SKIPPED__===true,
+      owner:window.__ASEEL_55_5_NATIVE_STARTUP_OWNER__||'',
+      startupGate:!!window.AseelStartupGate
+    }))));
   if(!boot.nativeAndroid||boot.itemCount<10||!boot.localBoot?.localReady||!boot.policyControlsReady||!boot.supabaseClientReady||!boot.chrome69CompatibilityReady)throw new Error('Android local startup prerequisites failed: '+JSON.stringify(boot));
   await screenshot(page,'01-first-screen.png');
   const browserNetworkState = await page.evaluate(async () => {
@@ -1406,12 +1418,19 @@ try {
           scrollTop:Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0)};
       };
       const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
-      return {online:navigator.onLine,startup,activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',
+      return {online:navigator.onLine,startup,
+        legacyStartupSkipped:window.__ASEEL_55_5_LEGACY_STARTUP_SKIPPED__===true,
+        startupOwner:window.__ASEEL_55_5_NATIVE_STARTUP_OWNER__||'',
+        startupGate:!!window.AseelStartupGate,
+        activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',
         width:innerWidth,height:innerHeight,menu:hitPoint('#bnav-menu'),home:hitPoint('#bnav-home')};
     });
     const mainUiReadyAt=Number(freshOnlineProbe.startup?.mainUiReadyAt||0);
-    if(!freshOnlineProbe.online||!mainUiReadyAt)
-      throw new Error('Fresh online launch did not become ready: '+JSON.stringify(freshOnlineProbe));
+    if(!freshOnlineProbe.online||!mainUiReadyAt||
+       freshOnlineProbe.legacyStartupSkipped!==true||
+       freshOnlineProbe.startupOwner!=='APP_STARTUP_GATE_V55_11.js'||
+       freshOnlineProbe.startupGate!==true)
+      throw new Error('Fresh online launch did not use the single native startup coordinator: '+JSON.stringify(freshOnlineProbe));
     report.androidDevice.onlineFreshLaunch.startupProbe={
       online:freshOnlineProbe.online,activeTab:freshOnlineProbe.activeTab,
       startupAtFirstRead:freshOnlineProbe.startup
