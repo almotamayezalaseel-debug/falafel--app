@@ -489,11 +489,14 @@ async function discoverWebViewBounds(){
     throw new Error('Calculated Android touch viewport is outside the display: '+JSON.stringify(debug));
   return viewport;
 }
-async function touchCoordinates(cssX, cssY) {
-  // Re-read Android display metrics and the live WebView viewport for every
-  // physical tap. The viewport can change after scrolling, keyboard, dialogs,
-  // edge-to-edge insets, and navigation; a cached mapping is never reused.
-  const viewport = await discoverWebViewBounds();
+async function touchCoordinates(cssX, cssY, options = {}) {
+  // Native hierarchy/window dumps are expensive. Keep full recalibration for
+  // ordinary diagnostics, but timing-critical taps may reuse the immediately
+  // preceding measured WebView frame and read the live CSS viewport only.
+  const refreshNativeBounds = options.refreshNativeBounds !== false;
+  const viewport = (refreshNativeBounds || !webViewBounds)
+    ? await discoverWebViewBounds()
+    : await page.evaluate(() => ({width:innerWidth,height:innerHeight,dpr:devicePixelRatio}));
   const live = await page.evaluate(() => ({
     width:window.innerWidth,height:window.innerHeight,
     visual:window.visualViewport?{
@@ -514,7 +517,7 @@ async function touchCoordinates(cssX, cssY) {
   report.lastTouchCalibration={point,webViewBounds,viewport,live,calibratedAt:Date.now()};
   return point;
 }
-async function tap(selector, label, position = {x:0.5,y:0.5}) {
+async function tap(selector, label, position = {x:0.5,y:0.5}, options = {}) {
   const locator = page.locator(selector).first();
   if (!(await locator.count())) throw new Error('Missing control: ' + selector);
   // The bottom bar is fixed to the WebView viewport. A prior customizer or
@@ -636,11 +639,21 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
     }
     throw new Error('Touch target is obscured: '+JSON.stringify({hit,sidebarDebug,targetGeometryBefore}));
   }
-  const point = await touchCoordinates(cssX,cssY);
+  const point = await touchCoordinates(cssX,cssY,{refreshNativeBounds:options.refreshNativeBounds !== false});
+  const expectedTab = /^#bnav-(home|menu|cart|chat|orders|profile)$/.exec(selector)?.[1] || null;
+  const tapStartedAt = Date.now();
   adb(['shell', 'input', 'tap', String(point.x), String(point.y)]);
-  await page.waitForTimeout(350);
+  // Measure only from the real Android touch command until the WebView reports
+  // the requested tab active. Do not include UIAutomator/dumpsys evidence reads.
+  if (expectedTab) {
+    await page.waitForFunction(tab => window.document.getElementById('tab-' + tab)?.classList.contains('active') === true,
+      expectedTab, {timeout: options.responseTimeoutMs || 3000});
+  } else {
+    await page.waitForTimeout(350);
+  }
+  const tapResponseMs = Date.now() - tapStartedAt;
   const after=await snapshot();
-  const nativeWebViewAfter=await captureNativeWebViewBounds();
+  const nativeWebViewAfter=options.lightweight ? null : await captureNativeWebViewBounds();
   const targetGeometryAfter=await page.evaluate(({x,y,selector})=>{
     const target=window.document.querySelector(selector),rect=target?.getBoundingClientRect(),element=window.document.elementFromPoint(x,y);
     return {rect:rect?{x:rect.x,y:rect.y,width:rect.width,height:rect.height,top:rect.top,right:rect.right,bottom:rect.bottom,left:rect.left}:null,
@@ -650,11 +663,13 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
       hit:element?.id||element?.getAttribute('aria-label')||element?.tagName||'none'};
   },{x:cssX,y:cssY,selector});
   let windowAfter='';
-  try{windowAfter=adb(['shell','dumpsys','window','windows'],{timeout:12000,maxBuffer:8*1024*1024});}catch(error){windowAfter='ERROR '+String(error);}
+  if (!options.lightweight) {
+    try{windowAfter=adb(['shell','dumpsys','window','windows'],{timeout:12000,maxBuffer:8*1024*1024});}
+    catch(error){windowAfter='ERROR '+String(error);}
+  }
   const afterWindowLines=windowAfter.split(/\\r?\\n/);
   const afterAppLine=afterWindowLines.findIndex(line=>line.includes('com.almotamayezalaseel.falafel')&&(/MainActivity|Window\\{|mAttrs|mFrame|frame=/i.test(line)));
   const afterWindowBlock=afterAppLine>=0?afterWindowLines.slice(Math.max(0,afterAppLine-3),Math.min(afterWindowLines.length,afterAppLine+35)).join('\\n'):'';
-  const expectedTab = /^#bnav-(home|menu|cart|chat|orders|profile)$/.exec(selector)?.[1] || null;
   const expected = expectedTab ? {tab:'tab-'+expectedTab} :
     selector==='#header-robot-btn' ? {assistant:true} :
     selector==='button[onclick="openSidebar()"]' ? {sidebar:true} :
@@ -676,6 +691,7 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
     throw new Error('Physical tap did not open settings.');
   }
   const record={label,selector,cssX,cssY,androidX:point.x,androidY:point.y,hit,before,after,expected,webViewBounds,
+    tapResponseMs,
     calibration:report.lastTouchCalibration,targetGeometryBefore,targetGeometryAfter,
     nativeWebViewBefore:report.touchBoundsDebug?.nativeWebViewBounds||null,nativeWebViewAfter,
     androidWindowFrameBefore:report.touchBoundsDebug?.measuredAppWindowFrame||null,
@@ -684,6 +700,7 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   report.lastTap=record;
   report.tapHistory ||= [];
   report.tapHistory.push(record);
+  return record;
 }
 async function tapWithTopOffsetFallback(selector,label,expected){
   await page.evaluate(({selector})=>{
@@ -1429,14 +1446,12 @@ try {
   });
 
   await test('After the offline 10-second idle wait, menu, home and Android Back respond', async () => {
-    let started=Date.now();
-    await tap('#bnav-menu','first real menu touch after 10-second offline idle');
-    await waitTab('menu');
-    const menuMs=Date.now()-started;
-    started=Date.now();
-    await tap('#bnav-home','home touch after offline idle menu touch');
-    await waitTab('home');
-    const homeMs=Date.now()-started;
+    const menuTap=await tap('#bnav-menu','first real menu touch after 10-second offline idle',
+      {x:0.5,y:0.5},{refreshNativeBounds:false,lightweight:true,responseTimeoutMs:2500});
+    const menuMs=menuTap.tapResponseMs;
+    const homeTap=await tap('#bnav-home','home touch after offline idle menu touch',
+      {x:0.5,y:0.5},{refreshNativeBounds:false,lightweight:true,responseTimeoutMs:2500});
+    const homeMs=homeTap.tapResponseMs;
     started=Date.now();
     adb(['shell','input','keyevent','4']);
     await page.waitForFunction(()=>{
@@ -1896,14 +1911,12 @@ try {
     }
 
     // No physical input is sent until after the completed idle snapshot above.
-    let began=Date.now();
-    await tap('#bnav-menu','first physical menu touch after 10-second connected idle');
-    await waitTab('menu');
-    const menuMs=Date.now()-began;
-    began=Date.now();
-    await tap('#bnav-home','home touch after 10-second connected idle');
-    await waitTab('home');
-    const homeMs=Date.now()-began;
+    const menuTap=await tap('#bnav-menu','first physical menu touch after 10-second connected idle',
+      {x:0.5,y:0.5},{refreshNativeBounds:false,lightweight:true,responseTimeoutMs:2500});
+    const menuMs=menuTap.tapResponseMs;
+    const homeTap=await tap('#bnav-home','home touch after 10-second connected idle',
+      {x:0.5,y:0.5},{refreshNativeBounds:false,lightweight:true,responseTimeoutMs:2500});
+    const homeMs=homeTap.tapResponseMs;
     began=Date.now();
     adb(['shell','input','keyevent','4']);
     await page.waitForFunction(()=>{
