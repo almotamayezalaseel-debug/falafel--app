@@ -858,10 +858,10 @@ async function restartAppForFreshOnlineLaunch(){
  const socketName=await waitUntil(()=>{
   try{
    const unixSockets=adb(['shell','cat','/proc/net/unix'],{timeout:12000});
-   const matches=[...unixSockets.matchAll(/(?:@|\\/)webview_devtools_remote_(\\d+)/g)].map(match=>({
+   const matches=[...unixSockets.matchAll(/(?:@|\/)webview_devtools_remote_(\d+)/g)].map(match=>({
     name:'webview_devtools_remote_'+match[1],pid:match[1]
    }));
-   return matches.find(match=>pid.split(/\\s+/).includes(match.pid))?.name||null;
+   return matches.find(match=>pid.split(/\s+/).includes(match.pid))?.name||null;
   }catch(_){return null;}
  },60000,'fresh online WebView remote debugging socket');
  adb(['forward','tcp:9222','localabstract:'+socketName]);
