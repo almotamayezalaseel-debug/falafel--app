@@ -1644,11 +1644,13 @@ try {
 
   await test('Delivery fee amount updates immediately while typing',async()=>{
     await tap('#r7-order-fulfillment-buttons [data-fulfillment="delivery"]','choose delivery for fee');
+    await page.evaluate(()=>{const h=Math.min(window.innerHeight||0,window.visualViewport?.height||window.innerHeight||0);window.__ASEEL_QA_VIEWPORT_BASELINE__={height:h,innerHeight:window.innerHeight,visualHeight:window.visualViewport?.height||0};});
     await tap('#r7-order-delivery-fee','focus delivery fee');
     await page.locator('#r7-order-delivery-fee').fill('35');
     await page.waitForFunction(()=>window.document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()==='35',null,{timeout:4000});
-    const value=await page.evaluate(()=>({input:window.document.getElementById('r7-order-delivery-fee')?.value||'',preview:window.document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()||'',visible:getComputedStyle(window.document.getElementById('r7-order-delivery-fee-preview')).display!=='none'}));
-    if(value.input!=='35'||value.preview!=='35'||!value.visible)throw new Error(JSON.stringify(value));await screenshot(page,'06-delivery-fee-preview.png');return JSON.stringify(value);
+    await page.waitForFunction(()=>window.AseelAndroidLayoutIme?.keyboardOpen===true,null,{timeout:4000});
+    const value=await page.evaluate(()=>({input:window.document.getElementById('r7-order-delivery-fee')?.value||'',preview:window.document.getElementById('r7-order-delivery-fee-preview-value')?.textContent.trim()||'',visible:getComputedStyle(window.document.getElementById('r7-order-delivery-fee-preview')).display!=='none',ime:window.AseelAndroidLayoutIme||null,headerHidden:document.documentElement.classList.contains('aseel-keyboard-open')&&getComputedStyle(document.getElementById('main-header')).pointerEvents==='none',navHidden:getComputedStyle(document.querySelector('.bottom-nav')).pointerEvents==='none'}));
+    if(value.input!=='35'||value.preview!=='35'||!value.visible||!value.ime?.keyboardOpen||!value.headerHidden||!value.navHidden)throw new Error('Keyboard chrome did not move out of the touch viewport: '+JSON.stringify(value));await screenshot(page,'06-delivery-fee-preview.png');return JSON.stringify(value);
   });
 
   await test('Guest completes a full cash delivery order while offline and it is saved locally',async()=>{
@@ -1712,20 +1714,33 @@ try {
       if(!/^967777123456$/.test(expectedPhone)||phoneFormats.plus!==expectedPhone||phoneFormats.international00!==expectedPhone)
         throw new Error('Yemeni phone normalization differs between local, +967 and 00967 formats: '+JSON.stringify(phoneFormats));
       await page.evaluate(()=>{window.updateDeliveryFeePreviewV57?.();});
-      const inputMethod=adb(['shell','dumpsys','input_method']).slice(-12000);
-      let keyboardBack={attempted:false,activeTabs:[],nativeRouter:null};
-      if(/mInputShown=true|mShowRequested=true|isInputViewShown=true/i.test(inputMethod)){
-        // This is a real Android Back while the IME is still reported visible.
-        // The native Activity must dismiss the keyboard without leaving the cart.
+      const imeBefore=await page.evaluate(()=>{
+        const h=Math.min(window.innerHeight||0,window.visualViewport?.height||window.innerHeight||0);
+        const base=window.__ASEEL_QA_VIEWPORT_BASELINE__?.height||0;
+        return {ime:window.AseelAndroidLayoutIme||null,height:h,baselineHeight:base,
+          focused:document.activeElement?.id||document.activeElement?.tagName||''};
+      });
+      let keyboardBack={attempted:false,activeTabs:[],nativeRouter:null,imeBefore};
+      const keyboardActuallyVisible=imeBefore.ime?.keyboardOpen===true||
+        (imeBefore.baselineHeight>0&&imeBefore.height<imeBefore.baselineHeight-100);
+      if(keyboardActuallyVisible){
+        // Send a physical Android Back and judge closure by the real WebView viewport,
+        // not stale mShowRequested flags which can remain true during IME teardown.
         keyboardBack.attempted=true;
         adb(['shell','input','keyevent','4']);
-        await page.waitForTimeout(450);
+        await page.waitForTimeout(900);
         const inputMethodAfter=adb(['shell','dumpsys','input_method']).slice(-12000);
-        const keyboardStillVisible=/mInputShown=true|mShowRequested=true|isInputViewShown=true/i.test(inputMethodAfter);
-        keyboardBack=await page.evaluate((keyboardStillVisible)=>{
+        keyboardBack=await page.evaluate((inputMethodAfter)=>{
+          const ime=window.AseelAndroidLayoutIme||null;
+          const baseline=window.__ASEEL_QA_VIEWPORT_BASELINE__?.height||ime?.baselineHeight||0;
+          const height=Math.min(window.innerHeight||0,window.visualViewport?.height||window.innerHeight||0);
           const router=window.AseelAndroidSafeInteractions?.getState?.()||null;
-          return {attempted:true,keyboardStillVisible,activeTabs:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(x=>x.id),nativeRouter:router};
-        },keyboardStillVisible);
+          const signals=(inputMethodAfter.match(/mInputShown=[^,\\s}]+|mShowRequested=[^,\\s}]+|isInputViewShown=[^,\\s}]+/g)||[]).slice(-8);
+          return {attempted:true,keyboardStillVisible:!!ime?.keyboardOpen||(baseline>0&&height<baseline-80),
+            viewport:{height,baseline,innerHeight:window.innerHeight,visualHeight:window.visualViewport?.height||0},
+            ime,focus:document.activeElement?.id||document.activeElement?.tagName||'',
+            dumpsysSignals:signals,activeTabs:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(x=>x.id),nativeRouter:router};
+        },inputMethodAfter);
         if(!keyboardBack.activeTabs.includes('tab-cart')||keyboardBack.keyboardStillVisible)
           throw new Error('Android Back must dismiss the keyboard without leaving checkout: '+JSON.stringify(keyboardBack));
       }
