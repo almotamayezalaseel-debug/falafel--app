@@ -1711,7 +1711,7 @@ try {
       const expectedPhone=phoneFormats.national;
       if(!/^967777123456$/.test(expectedPhone)||phoneFormats.plus!==expectedPhone||phoneFormats.international00!==expectedPhone)
         throw new Error('Yemeni phone normalization differs between local, +967 and 00967 formats: '+JSON.stringify(phoneFormats));
-      await page.evaluate(()=>{window.updateDeliveryFeePreviewV57?.();document.activeElement?.blur();});
+      await page.evaluate(()=>{window.updateDeliveryFeePreviewV57?.();});
       const inputMethod=adb(['shell','dumpsys','input_method']).slice(-12000);
       let keyboardBack={attempted:false,activeTabs:[],nativeRouter:null};
       if(/mInputShown=true|mShowRequested=true|isInputViewShown=true/i.test(inputMethod)){
@@ -1749,9 +1749,25 @@ try {
           }catch(error){trace.error=String(error?.stack||error);trace.after=snapshot();throw error;}
         };
       });
-      await tap(submit,'press final submit button for offline guest order');
-      try{
-        await page.waitForFunction(phone=>{
+      await tap(submit,'open order method choices for offline guest order');
+      await page.waitForFunction(()=>{
+        const modal=document.getElementById('v557-order-method-dialog');
+        const button=modal?.querySelector('[data-v557-channel="application"]');
+        return !!modal && getComputedStyle(modal).display!=='none' && !!button && !button.disabled;
+      },null,{timeout:5000});
+      const methodChoice=await page.evaluate(()=>{
+        const modal=document.getElementById('v557-order-method-dialog');
+        const button=modal?.querySelector('[data-v557-channel="application"]');
+        return {visible:!!modal&&getComputedStyle(modal).display!=='none',
+          applicationAvailable:!!button&&!button.disabled,
+          label:button?.textContent?.trim()||''};
+      });
+      if(!methodChoice.visible||!methodChoice.applicationAvailable)
+        throw new Error('Offline checkout did not expose the in-app order-save option: '+JSON.stringify(methodChoice));
+      report.androidDevice.offlineOrderMethod=methodChoice;
+      await tap('#v557-order-method-dialog [data-v557-channel="application"]','choose in-app save for offline guest order');
+      await page.waitForFunction(phone=>{
+
           const orders=JSON.parse(localStorage.getItem('almutamayiz_orders_v13')||'[]');
           return orders.some(order=>order.customerName==='زائرة اختبار'&&order.userPhone===phone);
         },expectedPhone,{timeout:10000});
