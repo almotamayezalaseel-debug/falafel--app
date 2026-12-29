@@ -550,9 +550,24 @@ async function tap(selector, label, position = {x:0.5,y:0.5}) {
   if (!box || box.width <= 0 || box.height <= 0) {
     const geometry = await page.evaluate(selector => {
       const el=window.document.querySelector(selector),r=el?.getBoundingClientRect(),cs=el?getComputedStyle(el):null;
+      const ancestors=[];let node=el;
+      for(let depth=0;node&&depth<12;depth++,node=node.parentElement){
+        const st=getComputedStyle(node),br=node.getBoundingClientRect();
+        ancestors.push({tag:node.tagName,id:node.id||'',className:String(node.className||''),
+          rect:{x:br.x,y:br.y,width:br.width,height:br.height},display:st.display,visibility:st.visibility,
+          position:st.position,overflow:st.overflow,overflowY:st.overflowY,transform:st.transform,
+          contentVisibility:st.contentVisibility,minHeight:st.minHeight,height:st.height,
+          scrollHeight:node.scrollHeight,clientHeight:node.clientHeight});
+      }
       return {exists:!!el,rect:r?{x:r.x,y:r.y,width:r.width,height:r.height,top:r.top,right:r.right,bottom:r.bottom,left:r.left}:null,
         className:String(el?.className||''),hidden:el?.hidden??null,display:cs?.display||null,visibility:cs?.visibility||null,
         position:cs?.position||null,zIndex:cs?.zIndex||null,pointerEvents:cs?.pointerEvents||null,
+        activeTabs:[...window.document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(n=>n.id),
+        navActive:[...window.document.querySelectorAll('.nav-item.active')].map(n=>n.id),
+        cartTab:(()=>{const n=window.document.getElementById('tab-cart'),b=n?.getBoundingClientRect(),c=n?getComputedStyle(n):null;
+          return n?{className:n.className,rect:{x:b.x,y:b.y,width:b.width,height:b.height},display:c.display,visibility:c.visibility,overflow:c.overflow,scrollHeight:n.scrollHeight,clientHeight:n.clientHeight}:null;})(),
+        viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio,scrollY:scrollY,activeElement:document.activeElement?.id||document.activeElement?.tagName||''},
+        ancestors,
         scroll:{document:window.document.scrollingElement?.scrollTop||0,body:window.document.body?.scrollTop||0,html:window.document.documentElement?.scrollTop||0},
         sidebarOpen:window.document.getElementById('sidebar')?.classList.contains('open')||false,
         backdropOpen:window.document.getElementById('sidebar-backdrop')?.classList.contains('open')||false};
@@ -1648,11 +1663,50 @@ try {
         await page.waitForTimeout(350);
       }
       const submit=await page.evaluate(()=>document.getElementById('v41-submit-order')?'#v41-submit-order':'button[onclick="confirmOrderV21()"]');
+      await page.evaluate(()=>{
+        const original=window.confirmOrderV21;
+        const trace=window.__ASEEL_QA_ORDER_TRACE__={available:typeof original==='function',calls:0,startedAt:null,returned:null,error:null,before:null,after:null};
+        const snapshot=()=>({
+          orderCount:(()=>{try{return JSON.parse(localStorage.getItem('almutamayiz_orders_v13')||'[]').length}catch(e){return 'parse-error:'+e.message}})(),
+          outboxCount:(()=>{try{return JSON.parse(localStorage.getItem('almutamayiz_order_outbox_v41_1')||'[]').length}catch(e){return 'parse-error:'+e.message}})(),
+          cartCount:Array.isArray(window.cart)?window.cart.length:null,
+          alerts:[...(window.__ASEEL_QA_ALERTS__||[])],
+          button:(()=>{const b=document.getElementById('v41-submit-order'),r=b?.getBoundingClientRect();return b?{text:b.textContent,disabled:b.disabled,rect:r?{x:r.x,y:r.y,width:r.width,height:r.height}:null}:null})()
+        });
+        if(typeof original==='function')window.confirmOrderV21=function(...args){
+          trace.calls++;trace.startedAt=Date.now();trace.before=snapshot();
+          try{
+            const result=original.apply(this,args);
+            if(result&&typeof result.then==='function')return result.then(value=>{trace.returned=value===null?'null':value===undefined?'undefined':typeof value;trace.after=snapshot();return value;},error=>{trace.error=String(error?.stack||error);trace.after=snapshot();throw error;});
+            trace.returned=result===null?'null':result===undefined?'undefined':typeof result;trace.after=snapshot();return result;
+          }catch(error){trace.error=String(error?.stack||error);trace.after=snapshot();throw error;}
+        };
+      });
       await tap(submit,'press final submit button for offline guest order');
-      await page.waitForFunction(phone=>{
-        const orders=JSON.parse(localStorage.getItem('almutamayiz_orders_v13')||'[]');
-        return orders.some(order=>order.customerName==='زائرة اختبار'&&order.userPhone===phone);
-      },expectedPhone,{timeout:10000});
+      try{
+        await page.waitForFunction(phone=>{
+          const orders=JSON.parse(localStorage.getItem('almutamayiz_orders_v13')||'[]');
+          return orders.some(order=>order.customerName==='زائرة اختبار'&&order.userPhone===phone);
+        },expectedPhone,{timeout:10000});
+      }catch(error){
+        const diagnostic=await page.evaluate(()=>{
+          const read=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return 'parse-error:'+e.message}};
+          const orders=read('almutamayiz_orders_v13'),queue=read('almutamayiz_order_outbox_v41_1'),b=document.getElementById('v41-submit-order'),r=b?.getBoundingClientRect();
+          return {trace:window.__ASEEL_QA_ORDER_TRACE__||null,alerts:window.__ASEEL_QA_ALERTS__||[],
+            orderCount:Array.isArray(orders)?orders.length:orders,outboxCount:Array.isArray(queue)?queue.length:queue,
+            matchingOrders:Array.isArray(orders)?orders.filter(x=>x.customerName==='زائرة اختبار').slice(0,3):[],
+            cartCount:Array.isArray(window.cart)?window.cart.length:null,
+            button:b?{text:b.textContent,disabled:b.disabled,rect:r?{x:r.x,y:r.y,width:r.width,height:r.height}:null}:null,
+            activeTabs:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(x=>x.id),
+            phone:document.getElementById('c-phone')?.value||'',name:document.getElementById('c-name')?.value||'',
+            address:document.getElementById('c-address')?.value||'',branch:document.getElementById('checkout-branch-v21')?.value||'',
+            fulfillment:document.getElementById('r7-order-fulfillment')?.value||'',
+            fee:document.getElementById('r7-order-delivery-fee')?.value||'',
+            priority:document.getElementById('r7-order-priority')?.value||'',
+            payment:window.p2CurrentPaymentMethod?.()||''};
+        });
+        throw new Error('Order was not persisted before timeout; checkout diagnostic='+JSON.stringify(diagnostic)+'; cause='+String(error));
+      }
       const saved=await page.evaluate(phone=>{
         const orders=JSON.parse(localStorage.getItem('almutamayiz_orders_v13')||'[]');
         const order=orders.find(item=>item.customerName==='زائرة اختبار'&&item.userPhone===phone);
