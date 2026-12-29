@@ -7,6 +7,15 @@
   if (!root || !doc || root.__ASEEL_55_5_STABILITY_SETTINGS__) return;
   root.__ASEEL_55_5_STABILITY_SETTINGS__ = true;
   const $ = id => doc.getElementById(id);
+  const isNativeAndroid = () => {
+    try {
+      return !!(root.Capacitor &&
+        typeof root.Capacitor.isNativePlatform === 'function' &&
+        root.Capacitor.isNativePlatform() &&
+        typeof root.Capacitor.getPlatform === 'function' &&
+        root.Capacitor.getPlatform() === 'android');
+    } catch (_) { return false; }
+  };
   const POLICY_KEY = 'almutamayiz_policy_consent_v21';
   const POLICY_VERSION = '44.0';
   const DEVICE_KEYS = {
@@ -129,6 +138,14 @@
   }
 
   function bootStartup() {
+    // Native Android startup is owned exclusively by APP_STARTUP_GATE_V55_11.js.
+    // Running this legacy coordinator as well invokes switchTab + full synchronous
+    // home/menu renders more than once and blocks the WebView main thread.
+    if (isNativeAndroid()) {
+      root.__ASEEL_55_5_LEGACY_STARTUP_SKIPPED__ = true;
+      root.__ASEEL_55_5_NATIVE_STARTUP_OWNER__ = 'APP_STARTUP_GATE_V55_11.js';
+      return;
+    }
     // Retain the branded circular-chef welcome screen beneath the privacy dialog.
     const welcome = $('v39-first-screen');
     if (welcome) setLayerHidden(welcome, false);
@@ -648,9 +665,13 @@
     setTimeout(refreshPackagedImages, 1100);
     // Enter Home once after the existing app scripts have completed their DOM boot.
     // Repeated forced routing caused tab changes to be overwritten during startup.
-    if (readConsent()) requestAnimationFrame(() => { if (readConsent()) enterHome(); });
+    if (!isNativeAndroid() && readConsent()) requestAnimationFrame(() => { if (readConsent()) enterHome(); });
     root.addEventListener('pageshow', () => {
-      if (readConsent()) enterHome(); else showPolicy();
+      // APP_STARTUP_GATE_V55_11.js owns the native Android route after pageshow too.
+      // Keep the legacy pageshow re-entry only for PWA/browser sessions.
+      if (!isNativeAndroid()) {
+        if (readConsent()) enterHome(); else showPolicy();
+      }
       const splash = $('aseel-v56-startup-splash'); if (splash) { splash.style.pointerEvents = 'none'; setLayerHidden(splash, true); }
       refreshPackagedImages();
     });
