@@ -860,6 +860,9 @@ async function restartAppForFreshOnlineLaunch(){
  report.androidDevice.previousAppPid=previousPid;
  report.androidDevice.onlineFreshLaunch={pid,socketName,networkMode:'online-cdp-and-android-radio'};
  await connectToCurrentWebView();
+ // Capture the exact native WebView touch viewport before the measured startup window.
+ // This keeps UIAutomator/dumpsys inspection outside the 5–10 second tap window.
+ await discoverWebViewBounds();
  const boot=await waitForAndroidLocalStartup(45000);
  report.androidDevice.onlineFreshLaunch.boot=boot;
  report.androidDevice.appPid=pid;
@@ -1345,19 +1348,95 @@ try {
         observer.observe({entryTypes:['longtask']});
       }catch(_){}
     });
-    await page.waitForTimeout(Math.max(0,mainUiReadyAt+5500-Date.now()));
-    const firstOnlineTapAt=Date.now();
-    await tap('#bnav-menu','fresh online launch menu touch at 5–7 seconds');
-    await waitTab('menu');
-    const firstOnlineTapOffsetMs=firstOnlineTapAt-mainUiReadyAt;
-    await page.waitForTimeout(Math.max(0,mainUiReadyAt+8000-Date.now()));
-    const secondOnlineTapAt=Date.now();
-    await tap('#bnav-home','fresh online launch home touch after menu navigation');
-    await waitTab('home');
-    const secondOnlineTapOffsetMs=secondOnlineTapAt-mainUiReadyAt;
-    report.androidDevice.onlineFreshLaunch.interactions={firstOnlineTapOffsetMs,secondOnlineTapOffsetMs};
-    if(firstOnlineTapOffsetMs<5000||firstOnlineTapOffsetMs>7000||secondOnlineTapOffsetMs<7000||secondOnlineTapOffsetMs>10000)
-      throw new Error('Fresh online physical touches were outside the planned 5–10 second startup window: '+JSON.stringify(report.androidDevice.onlineFreshLaunch.interactions));
+    // Prepare the two fixed navigation hit points before the timed window.
+    // Do not call tap() here: it performs UIAutomator + dumpsys after each tap,
+    // which consumed ~6 seconds and made the second touch miss its deadline.
+    const onlineTouchViewport=await page.evaluate(()=>{
+      const hitPoint=selector=>{
+        const el=document.querySelector(selector),r=el?.getBoundingClientRect();
+        if(!el||!r)return {exists:false};
+        const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+        const cs=getComputedStyle(el);
+        return {exists:true,x,y,width:r.width,height:r.height,
+          visible:r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'&&cs.pointerEvents!=='none',
+          receivesTouch:!!(hit&&(hit===el||el.contains(hit))),
+          hit:hit?.id||hit?.getAttribute('aria-label')||hit?.tagName||'none',
+          scrollTop:Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0)};
+      };
+      return {width:innerWidth,height:innerHeight,menu:hitPoint('#bnav-menu'),home:hitPoint('#bnav-home')};
+    });
+    if(!webViewBounds||!onlineTouchViewport.width||!onlineTouchViewport.height||
+       !onlineTouchViewport.menu.visible||!onlineTouchViewport.menu.receivesTouch||
+       !onlineTouchViewport.home.visible||!onlineTouchViewport.home.receivesTouch||
+       onlineTouchViewport.menu.scrollTop>8||onlineTouchViewport.home.scrollTop>8){
+      throw new Error('Fresh online navigation hit targets are not physically ready: '+JSON.stringify({onlineTouchViewport,webViewBounds}));
+    }
+    const toNativePoint=target=>{
+      const point={
+        x:Math.round(webViewBounds.left+target.x*webViewBounds.width/onlineTouchViewport.width),
+        y:Math.round(webViewBounds.top+target.y*webViewBounds.height/onlineTouchViewport.height)
+      };
+      if(point.x<webViewBounds.left||point.x>=webViewBounds.right||point.y<webViewBounds.top||point.y>=webViewBounds.bottom)
+        throw new Error('Timed startup touch maps outside the measured WebView: '+JSON.stringify({point,webViewBounds,target,onlineTouchViewport}));
+      return point;
+    };
+    const menuNativePoint=toNativePoint(onlineTouchViewport.menu);
+    const homeNativePoint=toNativePoint(onlineTouchViewport.home);
+    // Date.now() in the emulator WebView can differ from the GitHub runner clock.
+    // Measure the offset once, then schedule ADB touches against the WebView clock.
+    const browserClockNow=await page.evaluate(()=>Date.now());
+    const nodeClockNow=Date.now();
+    const browserNodeClockOffsetMs=browserClockNow-nodeClockNow;
+    report.androidDevice.onlineFreshLaunch.timedTouchCalibration={
+      webViewBounds,onlineTouchViewport,menuNativePoint,homeNativePoint,browserNodeClockOffsetMs
+    };
+    const timedPhysicalNavTap=async({offsetMs,point,tab,label})=>{
+      const nodeDeadline=mainUiReadyAt+offsetMs-browserNodeClockOffsetMs;
+      const delay=nodeDeadline-Date.now();
+      if(delay>0)await page.waitForTimeout(delay);
+      const sentNodeAt=Date.now();
+      adb(['shell','input','tap',String(point.x),String(point.y)]);
+      try{
+        await page.waitForFunction(tabId=>{
+          return document.getElementById(tabId)?.classList.contains('active')===true;
+        },'tab-'+tab,{timeout:1800});
+      }catch(error){
+        const state=await page.evaluate(()=>({
+          activeTabs:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(el=>el.id),
+          scrollTop:Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0),
+          startup:window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null
+        })).catch(()=>({unavailable:true}));
+        await screenshot(page,'online-startup-timed-touch-failure.png').catch(()=>{});
+        throw new Error(label+' did not respond within 1800ms after a real ADB touch: '+JSON.stringify({state,error:String(error)}));
+      }
+      const responseNodeAt=Date.now();
+      const browserResponseAt=await page.evaluate(()=>Date.now());
+      return {
+        sentOffsetMs:sentNodeAt+browserNodeClockOffsetMs-mainUiReadyAt,
+        responseOffsetMs:browserResponseAt-mainUiReadyAt,
+        responseMs:responseNodeAt-sentNodeAt,
+        nativePoint:point,tab
+      };
+    };
+    const firstTimedTap=await timedPhysicalNavTap({
+      offsetMs:5500,point:menuNativePoint,tab:'menu',
+      label:'Fresh online launch menu touch at 5–7 seconds'
+    });
+    const secondTimedTap=await timedPhysicalNavTap({
+      offsetMs:8500,point:homeNativePoint,tab:'home',
+      label:'Fresh online launch home touch at 8–10 seconds'
+    });
+    const firstOnlineTapOffsetMs=firstTimedTap.sentOffsetMs;
+    const secondOnlineTapOffsetMs=secondTimedTap.sentOffsetMs;
+    report.androidDevice.onlineFreshLaunch.interactions={
+      firstOnlineTapOffsetMs,secondOnlineTapOffsetMs,firstTimedTap,secondTimedTap
+    };
+    if(firstOnlineTapOffsetMs<5000||firstOnlineTapOffsetMs>7000||
+       secondOnlineTapOffsetMs<7000||secondOnlineTapOffsetMs>10000||
+       firstTimedTap.responseMs>1800||secondTimedTap.responseMs>1800){
+      throw new Error('Fresh online physical touch timing or response exceeded the measured startup window: '+JSON.stringify(report.androidDevice.onlineFreshLaunch.interactions));
+    }
+    await screenshot(page,'online-startup-after-timed-taps.png').catch(()=>{});
     await tap('button[onclick="openSidebar()"]', 'open drawer during connected startup');
     await page.waitForFunction(() => window.document.getElementById('sidebar')?.classList.contains('open') === true, null, { timeout: 5000 });
     const drawer = await page.evaluate(() => ({
