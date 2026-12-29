@@ -1800,13 +1800,55 @@ try {
     const timerStart = await page.evaluate(() => {
       const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
       const readyAt=Number(startup?.mainUiReadyAt||0);
-      const watch=window.__ASEEL_CONNECTED_IDLE_WATCH__||{};
-      if(!readyAt||!watch.startedAt||!watch.timer)
-        throw new Error('Connected no-input monitor was not installed before main UI readiness: '+JSON.stringify({readyAt,watchStartedAt:watch.startedAt||0}));
+      if(!readyAt)throw new Error('Missing mainUiReadyAt for connected no-input test.');
+      let watch=window.__ASEEL_CONNECTED_IDLE_WATCH__||{};
+      let monitorReinstalledAfterReady=false;
+      // A native first-run cleanup can reload the WebView while the native
+      // process stays alive. If that replaced the early monitor, install a
+      // fresh one now and require a complete ten-second observation from both
+      // this monitor and main UI readiness; never count the missing interval.
+      if(!watch.startedAt||!watch.timer){
+        monitorReinstalledAfterReady=true;
+        watch={
+          startedAt:Date.now(),lastBeat:performance.now(),lastFrame:performance.now(),
+          ticks:0,frameCount:0,maxTimerGapMs:0,maxFrameGapMs:0,longTasks:[],
+          timer:null,rafId:0,observer:null
+        };
+        watch.timer=setInterval(()=>{
+          const now=performance.now(),gap=now-watch.lastBeat;
+          watch.lastBeat=now;watch.ticks++;
+          watch.maxTimerGapMs=Math.max(watch.maxTimerGapMs,gap);
+        },100);
+        const frame=now=>{
+          const gap=now-watch.lastFrame;watch.lastFrame=now;watch.frameCount++;
+          watch.maxFrameGapMs=Math.max(watch.maxFrameGapMs,gap);
+          watch.rafId=requestAnimationFrame(frame);
+        };
+        watch.rafId=requestAnimationFrame(frame);
+        try{
+          watch.observer=new PerformanceObserver(list=>{
+            for(const entry of list.getEntries())watch.longTasks.push({
+              duration:Math.round(entry.duration),startTime:Math.round(entry.startTime)
+            });
+          });
+          watch.observer.observe({entryTypes:['longtask']});
+        }catch(error){watch.observerError=String(error);}
+        window.__ASEEL_CONNECTED_IDLE_WATCH__=watch;
+        window.__ASEEL_CONNECTED_IDLE_PROBE__=new Promise(resolve=>{
+          const xhr=new XMLHttpRequest();
+          xhr.open('GET','https://cvoicturjwrzqnqufjwu.supabase.co/rest/v1/app_settings?select=key&limit=1',true);
+          xhr.timeout=5000;
+          xhr.onload=()=>resolve({reachable:true,status:xhr.status});
+          xhr.onerror=()=>resolve({reachable:false,kind:'network-error'});
+          xhr.ontimeout=()=>resolve({reachable:false,kind:'timeout'});
+          try{xhr.send();}catch(error){resolve({reachable:false,kind:String(error&&error.message||error)});}
+        });
+      }
       const watchDeadline=watch.startedAt+10000;
       const uiDeadline=readyAt+10000;
       return {
-        readyAt,elapsedAtWatchStartMs:watch.startedAt-readyAt,
+        readyAt,monitorReinstalledAfterReady,
+        elapsedAtWatchStartMs:watch.startedAt-readyAt,
         monitorDurationMs:Date.now()-watch.startedAt,
         remainingMs:Math.max(0,Math.max(watchDeadline,uiDeadline)-Date.now())+100
       };
@@ -1903,9 +1945,27 @@ try {
     const interactions={menuMs,homeMs,backPromptMs:backMs,exitPromptVisible:true};
     report.androidDevice.onlineIdleInteractions=interactions;
     report.androidDevice.onlineNoTouchPostWindow=postWindow;
+    // When WebView frame production stalls, preserve native graphics and
+    // Choreographer evidence after the physical controls have been exercised.
+    const frameStallObserved=idleAtTenSeconds.maxFrameGapMs>1500||postWindow.maxFrameGapMs>1500;
+    if(frameStallObserved){
+      const diagnostics={capturedAt:new Date().toISOString(),idleAtTenSeconds,interactions,postWindow};
+      try{
+        const gfx=adb(['shell','dumpsys','gfxinfo',APP_ID,'framestats'],{timeout:15000,maxBuffer:16*1024*1024});
+        await fs.writeFile(path.join(EVIDENCE,'online-idle-gfxinfo-framestats.txt'),gfx);
+        diagnostics.gfxinfo='captured';
+      }catch(error){diagnostics.gfxinfoError=String(error);}
+      try{
+        const systemLogs=adb(['logcat','-d','-v','threadtime','-s','Choreographer:W','OpenGLRenderer:W','EGL_emulation:W','AndroidRuntime:E'],{timeout:15000,maxBuffer:16*1024*1024});
+        await fs.writeFile(path.join(EVIDENCE,'online-idle-render-logcat.txt'),systemLogs);
+        diagnostics.logcat='captured';
+      }catch(error){diagnostics.logcatError=String(error);}
+      report.androidDevice.onlineFrameDiagnostics=diagnostics;
+    }
     if(!postWindow.online||postWindow.activeTab!=='tab-home'||!postWindow.sameProcess||
        postWindow.longTasks.length||postWindow.startupLongTasks.length||
-       postWindow.maxTimerGapMs>1500||
+       postWindow.maxTimerGapMs>1500||idleAtTenSeconds.maxTimerGapMs>1500||
+       idleAtTenSeconds.maxFrameGapMs>1500||postWindow.maxFrameGapMs>1500||
        !postWindow.refreshStarted||postWindow.cloud?.refreshInProgress===true||
        menuMs>7000||homeMs>7000||backMs>5000){
       throw new Error('Connected app did not stay responsive through its 10-second idle and cloud refresh: '+JSON.stringify({idleAtTenSeconds,interactions,postWindow}));
