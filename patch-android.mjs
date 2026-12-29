@@ -110,7 +110,8 @@ strings = strings.replace(/<string name="app_name">[^<]*<\/string>/, '<string na
 strings = strings.replace(/<string name="title_activity_main">[^<]*<\/string>/, '<string name="title_activity_main">المتميز الأصيل</string>');
 await fs.writeFile(stringsPath, strings, 'utf8');
 
-const iconSource = path.join(ROOT, 'icon-512.png');
+// Use the owner's compact supplied 192px launcher logo; Android scales it for each mipmap density.
+const iconSource = path.join(ROOT, 'icon-192.png');
 const res = path.join(ANDROID, 'app', 'src', 'main', 'res');
 for (const density of ['mipmap-mdpi','mipmap-hdpi','mipmap-xhdpi','mipmap-xxhdpi','mipmap-xxxhdpi']) {
   const target = path.join(res, density);

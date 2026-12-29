@@ -1750,6 +1750,152 @@ try {
     });
   });
   if (!onlineStartupStable) throw new Error('Connected startup stability failed; stopping before offline acceptance to preserve a clear diagnosis.');
+
+  const onlineNoTouchStable = await test('Connected Android launch stays alive for 10 seconds without input, then menu, home and Back respond', async () => {
+    // Use a second fresh process so no click can accidentally hide a freeze
+    // before the requested ten-second connected idle window has elapsed.
+    await restartAppForFreshOnlineLaunch();
+    const pidBefore = String(report.androidDevice.appPid || adb(['shell','pidof',APP_ID]).trim());
+    const timerStart = await page.evaluate(() => {
+      const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
+      const readyAt=Number(startup?.mainUiReadyAt||0);
+      if(!readyAt)throw new Error('Missing mainUiReadyAt for connected no-input test.');
+      const watch={
+        readyAt,startedAt:Date.now(),lastBeat:performance.now(),lastFrame:performance.now(),
+        ticks:0,frameCount:0,maxTimerGapMs:0,maxFrameGapMs:0,longTasks:[],
+        timer:null,rafId:0,observer:null
+      };
+      watch.timer=setInterval(()=>{
+        const now=performance.now(),gap=now-watch.lastBeat;
+        watch.lastBeat=now;watch.ticks++;
+        watch.maxTimerGapMs=Math.max(watch.maxTimerGapMs,gap);
+      },100);
+      const frame=now=>{
+        const gap=now-watch.lastFrame;watch.lastFrame=now;watch.frameCount++;
+        watch.maxFrameGapMs=Math.max(watch.maxFrameGapMs,gap);
+        watch.rafId=requestAnimationFrame(frame);
+      };
+      watch.rafId=requestAnimationFrame(frame);
+      try{
+        watch.observer=new PerformanceObserver(list=>{
+          for(const entry of list.getEntries())watch.longTasks.push({
+            duration:Math.round(entry.duration),startTime:Math.round(entry.startTime)
+          });
+        });
+        watch.observer.observe({entryTypes:['longtask']});
+      }catch(error){watch.observerError=String(error);}
+      window.__ASEEL_CONNECTED_IDLE_WATCH__=watch;
+      // Asynchronous network probe only; no buttons, touches, key events or swipes.
+      window.__ASEEL_CONNECTED_IDLE_PROBE__=new Promise(resolve=>{
+        const xhr=new XMLHttpRequest();
+        xhr.open('GET','https://cvoicturjwrzqnqufjwu.supabase.co/rest/v1/app_settings?select=key&limit=1',true);
+        xhr.timeout=5000;
+        xhr.onload=()=>resolve({reachable:true,status:xhr.status});
+        xhr.onerror=()=>resolve({reachable:false,kind:'network-error'});
+        xhr.ontimeout=()=>resolve({reachable:false,kind:'timeout'});
+        try{xhr.send();}catch(error){resolve({reachable:false,kind:String(error&&error.message||error)});}
+      });
+      return {readyAt,elapsedAtWatchStartMs:Date.now()-readyAt,
+        remainingMs:Math.max(0,readyAt+10000-Date.now())+100};
+    });
+    if(timerStart.remainingMs>0)await page.waitForTimeout(timerStart.remainingMs);
+
+    const idleAtTenSeconds=await page.evaluate(()=>{
+      const w=window.__ASEEL_CONNECTED_IDLE_WATCH__||{};
+      const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
+      return {
+        elapsedSinceMainUiReadyMs:startup?.mainUiReadyAt?Date.now()-startup.mainUiReadyAt:0,
+        observedMs:Date.now()-(w.startedAt||Date.now()),
+        ticks:w.ticks||0,frameCount:w.frameCount||0,
+        maxTimerGapMs:Math.round(w.maxTimerGapMs||0),
+        maxFrameGapMs:Math.round(w.maxFrameGapMs||0),
+        longTasks:(w.longTasks||[]).filter(item=>Number(item.duration)>=1000),
+        observerError:w.observerError||'',
+        online:navigator.onLine,visibility:document.visibilityState,
+        activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',
+        startup
+      };
+    });
+    const pidAfterIdle=adb(['shell','pidof',APP_ID]).trim();
+    const probe=await page.evaluate(async()=>{
+      try{return await Promise.race([
+        window.__ASEEL_CONNECTED_IDLE_PROBE__||Promise.resolve({reachable:false,kind:'missing-probe'}),
+        new Promise(resolve=>setTimeout(()=>resolve({reachable:false,kind:'probe-pending-after-2500ms'}),2500))
+      ]);}catch(error){return {reachable:false,kind:String(error)};}
+    });
+    idleAtTenSeconds.pidBefore=pidBefore;
+    idleAtTenSeconds.pidAfter=pidAfterIdle;
+    idleAtTenSeconds.sameProcess=!!pidBefore&&pidBefore===pidAfterIdle;
+    idleAtTenSeconds.networkProbe=probe;
+    report.androidDevice.onlineNoTouchIdle=idleAtTenSeconds;
+    if(idleAtTenSeconds.elapsedSinceMainUiReadyMs<10000||idleAtTenSeconds.ticks<85||
+       idleAtTenSeconds.frameCount<150||idleAtTenSeconds.maxTimerGapMs>1500||
+       idleAtTenSeconds.maxFrameGapMs>1500||idleAtTenSeconds.longTasks.length||
+       idleAtTenSeconds.online!==true||idleAtTenSeconds.visibility!=='visible'||
+       idleAtTenSeconds.activeTab!=='tab-home'||!idleAtTenSeconds.sameProcess||!probe.reachable){
+      throw new Error('Connected app froze or stopped painting during the 10-second zero-input window: '+JSON.stringify(idleAtTenSeconds));
+    }
+
+    // No physical input is sent until after the completed idle snapshot above.
+    let began=Date.now();
+    await tap('#bnav-menu','first physical menu touch after 10-second connected idle');
+    await waitTab('menu');
+    const menuMs=Date.now()-began;
+    began=Date.now();
+    await tap('#bnav-home','home touch after 10-second connected idle');
+    await waitTab('home');
+    const homeMs=Date.now()-began;
+    began=Date.now();
+    adb(['shell','input','keyevent','4']);
+    await page.waitForFunction(()=>{
+      const modal=document.getElementById('exit-app-modal');
+      return !!modal&&!modal.classList.contains('hidden')&&getComputedStyle(modal).display!=='none';
+    },null,{timeout:5000});
+    const backMs=Date.now()-began;
+    await screenshot(page,'online-10-second-idle-exit-prompt.png');
+    await tap('#exit-app-modal button[onclick="stayInApp()"]','stay in app after connected idle exit prompt');
+    await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active')===true,null,{timeout:4000});
+
+    const readyAt=Number(idleAtTenSeconds.startup?.mainUiReadyAt||timerStart.readyAt);
+    const postWindowDelay=readyAt+15500-Date.now();
+    if(postWindowDelay>0)await page.waitForTimeout(postWindowDelay);
+    await stopOnlineStartupProfile();
+    const postWindow=await page.evaluate(()=>{
+      const w=window.__ASEEL_CONNECTED_IDLE_WATCH__||{};
+      if(w.timer)clearInterval(w.timer);
+      if(w.rafId)cancelAnimationFrame(w.rafId);
+      w.observer?.disconnect();
+      const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
+      return {
+        elapsedSinceMainUiReadyMs:startup?.mainUiReadyAt?Date.now()-startup.mainUiReadyAt:0,
+        online:navigator.onLine,
+        activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',
+        longTasks:(w.longTasks||[]).filter(item=>Number(item.duration)>=1000),
+        maxTimerGapMs:Math.round(w.maxTimerGapMs||0),
+        maxFrameGapMs:Math.round(w.maxFrameGapMs||0),
+        startupLongTasks:(startup?.longTasks||[]).filter(item=>Number(item.duration)>=1200),
+        refreshStarted:startup?.refreshStarted===true,
+        refreshFinishedAt:Number(startup?.refreshFinishedAt||0),
+        cloud:window.AseelSharedCloudSyncV57?.getState?.()||null
+      };
+    });
+    const pidAfter=adb(['shell','pidof',APP_ID]).trim();
+    postWindow.pidBefore=pidBefore;postWindow.pidAfter=pidAfter;
+    postWindow.sameProcess=!!pidBefore&&pidBefore===pidAfter;
+    const interactions={menuMs,homeMs,backPromptMs:backMs,exitPromptVisible:true};
+    report.androidDevice.onlineIdleInteractions=interactions;
+    report.androidDevice.onlineNoTouchPostWindow=postWindow;
+    if(!postWindow.online||postWindow.activeTab!=='tab-home'||!postWindow.sameProcess||
+       postWindow.longTasks.length||postWindow.startupLongTasks.length||
+       postWindow.maxTimerGapMs>1500||postWindow.maxFrameGapMs>1500||
+       !postWindow.refreshStarted||postWindow.cloud?.refreshInProgress===true||
+       menuMs>7000||homeMs>7000||backMs>5000){
+      throw new Error('Connected app did not stay responsive through its 10-second idle and cloud refresh: '+JSON.stringify({idleAtTenSeconds,interactions,postWindow}));
+    }
+    return JSON.stringify({idleAtTenSeconds,interactions,postWindow});
+  });
+  if(!onlineNoTouchStable)throw new Error('Connected 10-second no-input check failed; stopping before the rest of the suite.');
+
   await test('Post-login passkey prompt stays non-blocking and Android Back dismisses it', async () => {
     await page.evaluate(() => {
       document.activeElement?.blur();
