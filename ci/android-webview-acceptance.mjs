@@ -1766,7 +1766,8 @@ try {
         throw new Error('Offline checkout did not expose the in-app order-save option: '+JSON.stringify(methodChoice));
       report.androidDevice.offlineOrderMethod=methodChoice;
       await tap('#v557-order-method-dialog [data-v557-channel="application"]','choose in-app save for offline guest order');
-      await page.waitForFunction(phone=>{
+      try{
+        await page.waitForFunction(phone=>{
 
           const orders=JSON.parse(localStorage.getItem('almutamayiz_orders_v13')||'[]');
           return orders.some(order=>order.customerName==='زائرة اختبار'&&order.userPhone===phone);
