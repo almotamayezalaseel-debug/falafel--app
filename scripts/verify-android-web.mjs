@@ -182,7 +182,8 @@ if (!androidPatcher.includes('installImeVisibilityTracker') ||
     !androidPatcher.includes('dispatchKeyEvent(KeyEvent event)') ||
     !androidPatcher.includes('hideKeyboardBeforeAppBack') ||
     !androidPatcher.includes('getWindowVisibleDisplayFrame') ||
-    !androidPatcher.includes('InputMethodManager.HIDE_NOT_ALWAYS')) {
+    !androidPatcher.includes('decor.getWindowToken()') ||
+    !androidPatcher.includes('hideSoftInputFromWindow(windowToken, 0)')) {
   fail('Native Android Back must track IME visibility before and after Android dismisses the keyboard.');
 }
 
