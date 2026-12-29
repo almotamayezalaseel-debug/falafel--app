@@ -1738,6 +1738,7 @@ try {
               mode:localStorage.getItem('alaseel_v47_hours_mode'),status:localStorage.getItem('alaseel_restaurant_open_status_v40'),
               locked:window.v47PrelaunchOpenLocked?.()===true,gateDisabled:!!document.getElementById('v41-submit-order')?.disabled},
             keyboardBack
+          };
         });
         throw new Error('Order was not persisted before timeout; checkout diagnostic='+JSON.stringify(diagnostic)+'; cause='+String(error));
       }
