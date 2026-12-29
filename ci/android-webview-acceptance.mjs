@@ -1395,6 +1395,41 @@ try {
     });
   });
   if (!onlineStartupStable) throw new Error('Connected startup stability failed; stopping before offline acceptance to preserve a clear diagnosis.');
+  await test('Post-login passkey prompt stays non-blocking and Android Back dismisses it', async () => {
+    await page.evaluate(() => {
+      document.activeElement?.blur();
+      window.switchTab?.('home');
+      const uid='qa-post-login-passkey';
+      localStorage.removeItem('alaseel_v56_passkey_prompt_customer_'+uid);
+      document.getElementById('v56-passkey-prompt')?.remove();
+    });
+    await page.waitForTimeout(250);
+    const opened=await page.evaluate(() => {
+      const shown=window.v56OfferPasskeyAfterLogin?.('customer',{id:'qa-post-login-passkey',user_metadata:{}})===true;
+      const overlay=document.getElementById('v56-passkey-prompt');
+      const nav=document.getElementById('bnav-cart');
+      const rect=nav?.getBoundingClientRect();
+      const hit=rect?document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2):null;
+      return {shown,exists:!!overlay,display:overlay?getComputedStyle(overlay).display:'missing',pointerEvents:overlay?getComputedStyle(overlay).pointerEvents:'missing',ariaModal:overlay?.getAttribute('aria-modal')||null,navHit:!!nav&&!!hit&&(hit===nav||nav.contains(hit))};
+    });
+    if(!opened.shown||!opened.exists||opened.display==='none'||opened.pointerEvents!=='none'||opened.ariaModal!=='false'||!opened.navHit)
+      throw new Error('Post-login passkey UI blocks the app or bottom navigation: '+JSON.stringify(opened));
+    await tap('#bnav-cart','cart navigation remains tappable with optional passkey prompt visible');
+    await waitTab('cart');
+    adb(['shell','input','keyevent','4']);
+    await page.waitForTimeout(350);
+    const after=await page.evaluate(() => ({
+      exists:!!document.getElementById('v56-passkey-prompt'),
+      activeTabs:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(x=>x.id),
+      choice:localStorage.getItem('alaseel_v56_passkey_prompt_customer_qa-post-login-passkey'),
+      back:window.AseelAndroidSafeInteractions?.getState?.()||null
+    }));
+    if(after.exists||!after.activeTabs.includes('tab-cart')||after.choice!=='later')
+      throw new Error('Android Back did not dismiss only the optional passkey prompt: '+JSON.stringify(after));
+    await tap('#bnav-home','restore home after post-login prompt regression');
+    await waitTab('home');
+    return JSON.stringify({opened,after});
+  });
   enableOfflineModeForTest();
   await page.connection.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0,connectionType:'none'});
   report.androidDevice.webViewNetworkEmulation={method:'CDP Network.emulateNetworkConditions',offline:true};
@@ -1685,12 +1720,14 @@ try {
         keyboardBack.attempted=true;
         adb(['shell','input','keyevent','4']);
         await page.waitForTimeout(450);
-        keyboardBack=await page.evaluate(()=>{
+        const inputMethodAfter=adb(['shell','dumpsys','input_method']).slice(-12000);
+        const keyboardStillVisible=/mInputShown=true|mShowRequested=true|isInputViewShown=true/i.test(inputMethodAfter);
+        keyboardBack=await page.evaluate((keyboardStillVisible)=>{
           const router=window.AseelAndroidSafeInteractions?.getState?.()||null;
-          return {attempted:true,activeTabs:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(x=>x.id),nativeRouter:router};
-        });
-        if(!keyboardBack.activeTabs.includes('tab-cart'))
-          throw new Error('Android Back navigated away from checkout instead of dismissing the keyboard: '+JSON.stringify(keyboardBack));
+          return {attempted:true,keyboardStillVisible,activeTabs:[...document.querySelectorAll('.tab-section.active[id^="tab-"]')].map(x=>x.id),nativeRouter:router};
+        },keyboardStillVisible);
+        if(!keyboardBack.activeTabs.includes('tab-cart')||keyboardBack.keyboardStillVisible)
+          throw new Error('Android Back must dismiss the keyboard without leaving checkout: '+JSON.stringify(keyboardBack));
       }
       const submit=await page.evaluate(()=>document.getElementById('v41-submit-order')?'#v41-submit-order':'button[onclick="confirmOrderV21()"]');
       await page.evaluate(()=>{

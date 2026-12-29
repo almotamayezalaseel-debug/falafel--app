@@ -54,7 +54,8 @@
     '#v43-branch-picker', '#v45-owner-overlay', '#v45-settings-overlay',
     '#v45-auth-recovery-overlay', '#v52-redemption-modal', '#cart-calculator-modal',
     '#exit-app-modal', '#logout-confirm-modal', '#owner-logout-modal',
-    '#notifications-modal', '#notif-modal', '#v43-extra-join-modal'
+    '#notifications-modal', '#notif-modal', '#v43-extra-join-modal',
+    '#v56-passkey-prompt', '#v545-release-education', '#v56-owner-mfa-dialog'
   ];
   function visibleOverlays() {
     const found = new Set();
@@ -105,6 +106,15 @@
       } else if (el.id === 'v45-settings-overlay') {
         const close = el.querySelector('#v45-settings-close, [aria-label*="إغلاق"], [aria-label*="Close"]');
         if (close) close.click(); else el.style.display = 'none';
+      } else if (el.id === 'v56-passkey-prompt') {
+        const later = el.querySelector('#v56-passkey-later');
+        if (later) later.click(); else el.remove();
+      } else if (el.id === 'v545-release-education') {
+        const close = el.querySelector('[data-close]');
+        if (close) close.click(); else el.remove();
+      } else if (el.id === 'v56-owner-mfa-dialog') {
+        const cancel = el.querySelector('#v56-owner-mfa-cancel');
+        if (cancel) cancel.click(); else el.remove();
       } else if (el.id === 'exit-app-modal') {
         state.stayInApp();
       } else {

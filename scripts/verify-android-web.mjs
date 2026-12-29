@@ -175,10 +175,15 @@ if (!safeInteractions.includes('55.16.0') ||
 }
 
 const androidPatcher = await fs.readFile(path.join(ROOT, 'scripts/patch-android.mjs'), 'utf8');
-if (!androidPatcher.includes('hideKeyboardBeforeAppBack') ||
+if (!androidPatcher.includes('installImeVisibilityTracker') ||
+    !androidPatcher.includes('SOFT_INPUT_ADJUST_RESIZE') ||
+    !androidPatcher.includes('addOnGlobalLayoutListener') ||
+    !androidPatcher.includes('lastImeVisibleAtMs') ||
+    !androidPatcher.includes('dispatchKeyEvent(KeyEvent event)') ||
+    !androidPatcher.includes('hideKeyboardBeforeAppBack') ||
     !androidPatcher.includes('getWindowVisibleDisplayFrame') ||
     !androidPatcher.includes('InputMethodManager.HIDE_NOT_ALWAYS')) {
-  fail('Native Android Back must dismiss a visible keyboard before routing Back into the app.');
+  fail('Native Android Back must track IME visibility before and after Android dismisses the keyboard.');
 }
 
 const sharedSync = await fs.readFile(path.join(ROOT, 'APP_SHARED_CLOUD_SYNC_V57.js'), 'utf8');

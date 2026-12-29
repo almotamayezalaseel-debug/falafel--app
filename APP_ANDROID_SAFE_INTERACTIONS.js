@@ -32,7 +32,8 @@
     '#v43-branch-picker', '#v45-owner-overlay', '#v45-settings-overlay',
     '#v45-auth-recovery-overlay', '#v52-redemption-modal', '#cart-calculator-modal',
     '#exit-app-modal', '#logout-confirm-modal', '#owner-logout-modal',
-    '#notifications-modal', '#notif-modal', '#v43-extra-join-modal', '#v22-item-modal'
+    '#notifications-modal', '#notif-modal', '#v43-extra-join-modal', '#v22-item-modal',
+    '#v56-passkey-prompt', '#v545-release-education', '#v56-owner-mfa-dialog'
   ];
 
   function liftBottomNavigation() {
