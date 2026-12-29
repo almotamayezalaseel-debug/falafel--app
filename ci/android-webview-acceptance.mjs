@@ -831,7 +831,7 @@ async function connectToCurrentWebView(){
  page.on('console',message=>{if(message.type()==='error'&&/Uncaught|ReferenceError|TypeError|SyntaxError|is not a function|Cannot read properties/i.test(message.text()))report.consoleErrors.push(message.text());});
  webViewBounds=null;return target;
 }
-async function restartAppForFreshOnlineLaunch(){
+async function restartAppForFreshOnlineLaunch(trackNoTouch = false){
  const previousPid=report.androidDevice.appPid||'';
  // Calibrate against the currently visible native WebView BEFORE stopping it.
  // The same Activity, orientation, screen insets and device clock are reused by the fresh process.
@@ -883,6 +883,47 @@ async function restartAppForFreshOnlineLaunch(){
   report.androidDevice.onlineFreshLaunch.profilerStarted=true;
  }catch(error){
   report.androidDevice.onlineFreshLaunch.profilerWarning=String(error);
+ }
+ // When requested, attach the idle monitor before waiting for the main UI
+ // readiness event. CDP/WebView reconnection can complete after mainUiReadyAt;
+ // starting later would falsely shorten a ten-second no-input observation.
+ if(trackNoTouch){
+  await page.evaluate(()=>{
+   const watch={
+    startedAt:Date.now(),lastBeat:performance.now(),lastFrame:performance.now(),
+    ticks:0,frameCount:0,maxTimerGapMs:0,maxFrameGapMs:0,longTasks:[],
+    timer:null,rafId:0,observer:null
+   };
+   watch.timer=setInterval(()=>{
+    const now=performance.now(),gap=now-watch.lastBeat;
+    watch.lastBeat=now;watch.ticks++;
+    watch.maxTimerGapMs=Math.max(watch.maxTimerGapMs,gap);
+   },100);
+   const frame=now=>{
+    const gap=now-watch.lastFrame;watch.lastFrame=now;watch.frameCount++;
+    watch.maxFrameGapMs=Math.max(watch.maxFrameGapMs,gap);
+    watch.rafId=requestAnimationFrame(frame);
+   };
+   watch.rafId=requestAnimationFrame(frame);
+   try{
+    watch.observer=new PerformanceObserver(list=>{
+     for(const entry of list.getEntries())watch.longTasks.push({
+      duration:Math.round(entry.duration),startTime:Math.round(entry.startTime)
+     });
+    });
+    watch.observer.observe({entryTypes:['longtask']});
+   }catch(error){watch.observerError=String(error);}
+   window.__ASEEL_CONNECTED_IDLE_WATCH__=watch;
+   window.__ASEEL_CONNECTED_IDLE_PROBE__=new Promise(resolve=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open('GET','https://cvoicturjwrzqnqufjwu.supabase.co/rest/v1/app_settings?select=key&limit=1',true);
+    xhr.timeout=5000;
+    xhr.onload=()=>resolve({reachable:true,status:xhr.status});
+    xhr.onerror=()=>resolve({reachable:false,kind:'network-error'});
+    xhr.ontimeout=()=>resolve({reachable:false,kind:'timeout'});
+    try{xhr.send();}catch(error){resolve({reachable:false,kind:String(error&&error.message||error)});}
+   });
+  });
  }
  // Do not wait for every secondary local-boot flag before scheduling the
  // first native tap. The acceptance target is measured from mainUiReadyAt;
@@ -1754,49 +1795,21 @@ try {
   const onlineNoTouchStable = await test('Connected Android launch stays alive for 10 seconds without input, then menu, home and Back respond', async () => {
     // Use a second fresh process so no click can accidentally hide a freeze
     // before the requested ten-second connected idle window has elapsed.
-    await restartAppForFreshOnlineLaunch();
+    await restartAppForFreshOnlineLaunch(true);
     const pidBefore = String(report.androidDevice.appPid || adb(['shell','pidof',APP_ID]).trim());
     const timerStart = await page.evaluate(() => {
       const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
       const readyAt=Number(startup?.mainUiReadyAt||0);
-      if(!readyAt)throw new Error('Missing mainUiReadyAt for connected no-input test.');
-      const watch={
-        readyAt,startedAt:Date.now(),lastBeat:performance.now(),lastFrame:performance.now(),
-        ticks:0,frameCount:0,maxTimerGapMs:0,maxFrameGapMs:0,longTasks:[],
-        timer:null,rafId:0,observer:null
+      const watch=window.__ASEEL_CONNECTED_IDLE_WATCH__||{};
+      if(!readyAt||!watch.startedAt||!watch.timer)
+        throw new Error('Connected no-input monitor was not installed before main UI readiness: '+JSON.stringify({readyAt,watchStartedAt:watch.startedAt||0}));
+      const watchDeadline=watch.startedAt+10000;
+      const uiDeadline=readyAt+10000;
+      return {
+        readyAt,elapsedAtWatchStartMs:watch.startedAt-readyAt,
+        monitorDurationMs:Date.now()-watch.startedAt,
+        remainingMs:Math.max(0,Math.max(watchDeadline,uiDeadline)-Date.now())+100
       };
-      watch.timer=setInterval(()=>{
-        const now=performance.now(),gap=now-watch.lastBeat;
-        watch.lastBeat=now;watch.ticks++;
-        watch.maxTimerGapMs=Math.max(watch.maxTimerGapMs,gap);
-      },100);
-      const frame=now=>{
-        const gap=now-watch.lastFrame;watch.lastFrame=now;watch.frameCount++;
-        watch.maxFrameGapMs=Math.max(watch.maxFrameGapMs,gap);
-        watch.rafId=requestAnimationFrame(frame);
-      };
-      watch.rafId=requestAnimationFrame(frame);
-      try{
-        watch.observer=new PerformanceObserver(list=>{
-          for(const entry of list.getEntries())watch.longTasks.push({
-            duration:Math.round(entry.duration),startTime:Math.round(entry.startTime)
-          });
-        });
-        watch.observer.observe({entryTypes:['longtask']});
-      }catch(error){watch.observerError=String(error);}
-      window.__ASEEL_CONNECTED_IDLE_WATCH__=watch;
-      // Asynchronous network probe only; no buttons, touches, key events or swipes.
-      window.__ASEEL_CONNECTED_IDLE_PROBE__=new Promise(resolve=>{
-        const xhr=new XMLHttpRequest();
-        xhr.open('GET','https://cvoicturjwrzqnqufjwu.supabase.co/rest/v1/app_settings?select=key&limit=1',true);
-        xhr.timeout=5000;
-        xhr.onload=()=>resolve({reachable:true,status:xhr.status});
-        xhr.onerror=()=>resolve({reachable:false,kind:'network-error'});
-        xhr.ontimeout=()=>resolve({reachable:false,kind:'timeout'});
-        try{xhr.send();}catch(error){resolve({reachable:false,kind:String(error&&error.message||error)});}
-      });
-      return {readyAt,elapsedAtWatchStartMs:Date.now()-readyAt,
-        remainingMs:Math.max(0,readyAt+10000-Date.now())+100};
     });
     if(timerStart.remainingMs>0)await page.waitForTimeout(timerStart.remainingMs);
 
