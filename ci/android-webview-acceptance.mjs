@@ -884,11 +884,19 @@ async function restartAppForFreshOnlineLaunch(){
  }catch(error){
   report.androidDevice.onlineFreshLaunch.profilerWarning=String(error);
  }
- const boot=await waitForAndroidLocalStartup(45000);
- report.androidDevice.onlineFreshLaunch.boot=boot;
+ // Do not wait for every secondary local-boot flag before scheduling the
+ // first native tap. The acceptance target is measured from mainUiReadyAt;
+ // waiting for appItems/Supabase compatibility to settle here can miss the
+ // 5.5-second touch window even when the home UI is already visible.
+ const mainUiReadySignal=await page.waitForFunction(()=>{
+  const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
+  const at=Number(startup?.mainUiReadyAt||0);
+  return at>0?{mainUiReadyAt:at,activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||''}:null;
+ },null,{timeout:45000});
+ report.androidDevice.onlineFreshLaunch.mainUiReadySignal=mainUiReadySignal;
  report.androidDevice.appPid=pid;
  report.androidDevice.webViewSocket=socketName;
- return boot;
+ return mainUiReadySignal;
 }
 
 async function stopOnlineStartupProfile(){
@@ -1504,6 +1512,11 @@ try {
       offsetMs:8500,point:homeNativePoint,tab:'home',
       label:'Fresh online launch home touch at 8–10 seconds'
     });
+    // The timed input assertions above must run before waiting for the
+    // remaining local bundle checks; they are deliberately outside the
+    // 5.5s/8.5s interaction deadlines.
+    const completedLocalBoot=await waitForAndroidLocalStartup(45000);
+    report.androidDevice.onlineFreshLaunch.bootAfterTimedTouches=completedLocalBoot;
     const firstOnlineTapOffsetMs=firstTimedTap.sentOffsetMs;
     const secondOnlineTapOffsetMs=secondTimedTap.sentOffsetMs;
     report.androidDevice.onlineFreshLaunch.interactions={
