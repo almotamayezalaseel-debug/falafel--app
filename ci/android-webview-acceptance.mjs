@@ -833,6 +833,15 @@ async function connectToCurrentWebView(){
 }
 async function restartAppForFreshOnlineLaunch(){
  const previousPid=report.androidDevice.appPid||'';
+ // Calibrate against the currently visible native WebView BEFORE stopping it.
+ // The same Activity, orientation, screen insets and device clock are reused by the fresh process.
+ await discoverWebViewBounds();
+ const preflightBounds=webViewBounds?{...webViewBounds}:null;
+ const preflightViewport=await page.evaluate(()=>({browserNow:Date.now(),width:innerWidth,height:innerHeight}));
+ const preflightNodeNow=Date.now();
+ const browserNodeClockOffsetMs=Number(preflightViewport.browserNow)-preflightNodeNow;
+ if(!preflightBounds||!preflightViewport.width||!preflightViewport.height||!Number.isFinite(browserNodeClockOffsetMs))
+  throw new Error('Could not calibrate native WebView bounds and device clock before fresh online launch: '+JSON.stringify({preflightBounds,preflightViewport,browserNodeClockOffsetMs}));
  if(browser){try{await browser.close();}catch(_){}}
  browser=null;page=null;webViewBounds=null;
  if(devtoolsPortForwarded){try{adb(['forward','--remove','tcp:9222']);}catch(_){}devtoolsPortForwarded=false;}
@@ -849,25 +858,66 @@ async function restartAppForFreshOnlineLaunch(){
  const socketName=await waitUntil(()=>{
   try{
    const unixSockets=adb(['shell','cat','/proc/net/unix'],{timeout:12000});
-   const matches=[...unixSockets.matchAll(/(?:@|\/)webview_devtools_remote_(\d+)/g)].map(match=>({
+   const matches=[...unixSockets.matchAll(/(?:@|\\/)webview_devtools_remote_(\\d+)/g)].map(match=>({
     name:'webview_devtools_remote_'+match[1],pid:match[1]
    }));
-   return matches.find(match=>pid.split(/\s+/).includes(match.pid))?.name||null;
+   return matches.find(match=>pid.split(/\\s+/).includes(match.pid))?.name||null;
   }catch(_){return null;}
  },60000,'fresh online WebView remote debugging socket');
  adb(['forward','tcp:9222','localabstract:'+socketName]);
  devtoolsPortForwarded=true;
  report.androidDevice.previousAppPid=previousPid;
- report.androidDevice.onlineFreshLaunch={pid,socketName,networkMode:'online-cdp-and-android-radio'};
+ report.androidDevice.onlineFreshLaunch={
+  pid,socketName,networkMode:'online-cdp-and-android-radio',
+  preflightCalibration:{webViewBounds:preflightBounds,viewport:preflightViewport,
+    browserNodeClockOffsetMs,measuredAtNode:preflightNodeNow}
+ };
  await connectToCurrentWebView();
- // Capture the exact native WebView touch viewport before the measured startup window.
- // This keeps UIAutomator/dumpsys inspection outside the 5–10 second tap window.
- await discoverWebViewBounds();
+ // The WebView is recreated in the same Activity window; retain the native bounds
+ // already measured before launch, rather than running UIAutomator during the startup window.
+ webViewBounds=preflightBounds;
+ try{
+  await page.connection.send('Profiler.enable');
+  await page.connection.send('Profiler.setSamplingInterval',{interval:1000});
+  await page.connection.send('Profiler.start');
+  report.androidDevice.onlineFreshLaunch.profilerStarted=true;
+ }catch(error){
+  report.androidDevice.onlineFreshLaunch.profilerWarning=String(error);
+ }
  const boot=await waitForAndroidLocalStartup(45000);
  report.androidDevice.onlineFreshLaunch.boot=boot;
  report.androidDevice.appPid=pid;
  report.androidDevice.webViewSocket=socketName;
  return boot;
+}
+
+async function stopOnlineStartupProfile(){
+ const state=report.androidDevice?.onlineFreshLaunch;
+ if(!state?.profilerStarted||state.profilerStopped||!page?.connection)return null;
+ try{
+  const result=await page.connection.send('Profiler.stop');
+  const profile=result?.profile||{};
+  const samples=Array.isArray(profile.samples)?profile.samples:[];
+  const nodes=Array.isArray(profile.nodes)?profile.nodes:[];
+  const sampleCounts=new Map();
+  for(const nodeId of samples)sampleCounts.set(nodeId,(sampleCounts.get(nodeId)||0)+1);
+  const topFunctions=nodes.map(node=>({
+    id:node.id,
+    functionName:node.callFrame?.functionName||'(anonymous)',
+    url:node.callFrame?.url||'',
+    lineNumber:Number(node.callFrame?.lineNumber??-1)+1,
+    columnNumber:Number(node.callFrame?.columnNumber??-1)+1,
+    samples:sampleCounts.get(node.id)||Number(node.hitCount||0)
+  })).filter(node=>node.samples>0).sort((a,b)=>b.samples-a.samples).slice(0,40);
+  await fs.writeFile(path.join(EVIDENCE,'online-startup-v8-profile.json'),JSON.stringify(profile,null,2));
+  state.profilerStopped=true;
+  state.cpuProfile={sampleCount:samples.length,nodeCount:nodes.length,topFunctions};
+  return state.cpuProfile;
+ }catch(error){
+  state.profileError=String(error&&error.stack||error);
+  state.profilerStopped=true;
+  return null;
+ }
 }
 
 async function waitForAndroidLocalStartup(timeoutMs=45000){
@@ -1318,8 +1368,10 @@ try {
     // Reopen from a stopped process while Android Wi-Fi and CDP stay online.
     // This tests the reported 5–7 second freeze on a true fresh connected launch.
     await restartAppForFreshOnlineLaunch();
-    const freshOnlineProbe=await page.evaluate(async()=>{
-      const probe=await new Promise(resolve=>{
+    const freshOnlineProbe=await page.evaluate(()=>{
+      // Start the HTTP check without awaiting it. Waiting on Supabase here previously
+      // consumed ~2 seconds of the 5.5-second physical-touch deadline.
+      window.__ASEEL_FRESH_ONLINE_PROBE__=new Promise(resolve=>{
         const xhr=new XMLHttpRequest();
         xhr.open('GET','https://cvoicturjwrzqnqufjwu.supabase.co/rest/v1/app_settings?select=key&limit=1',true);
         xhr.timeout=8000;
@@ -1328,48 +1380,55 @@ try {
         xhr.ontimeout=()=>resolve({reachable:false,kind:'timeout'});
         try{xhr.send();}catch(error){resolve({reachable:false,kind:String(error&&error.message||error)});}
       });
-      const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
-      return {online:navigator.onLine,probe,startup,
-        activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||''};
-    });
-    const mainUiReadyAt=Number(freshOnlineProbe.startup?.mainUiReadyAt||0);
-    const startupLongTasks=(freshOnlineProbe.startup?.longTasks||[])
-      .filter(item=>Number(item?.duration??item)>=1200);
-    if(!freshOnlineProbe.online||!freshOnlineProbe.probe?.reachable||!mainUiReadyAt||startupLongTasks.length)
-      throw new Error('Fresh online launch did not complete without blocking the UI: '+JSON.stringify({freshOnlineProbe,startupLongTasks}));
-    report.androidDevice.onlineFreshLaunch.probe=freshOnlineProbe;
-    report.androidDevice.onlineFreshLaunch.startupLongTasks=startupLongTasks;
-    await page.evaluate(()=>{
       window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__=[];
       try{
         const observer=new PerformanceObserver(list=>{
-          for(const entry of list.getEntries())window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__.push(Math.round(entry.duration));
+          for(const entry of list.getEntries()){
+            const attribution=Array.isArray(entry.attribution)?entry.attribution.map(item=>({
+              name:item.name||'',entryType:item.entryType||'',containerType:item.containerType||'',
+              containerName:item.containerName||'',containerId:item.containerId||'',containerSrc:item.containerSrc||''
+            })):[];
+            window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__.push({
+              duration:Math.round(entry.duration),startTime:Math.round(entry.startTime),attribution
+            });
+          }
         });
         observer.observe({entryTypes:['longtask']});
       }catch(_){}
-    });
-    // Prepare the two fixed navigation hit points before the timed window.
-    // Do not call tap() here: it performs UIAutomator + dumpsys after each tap,
-    // which consumed ~6 seconds and made the second touch miss its deadline.
-    const onlineTouchViewport=await page.evaluate(()=>{
       const hitPoint=selector=>{
         const el=document.querySelector(selector),r=el?.getBoundingClientRect();
         if(!el||!r)return {exists:false};
-        const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
-        const cs=getComputedStyle(el);
+        const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y),cs=getComputedStyle(el);
         return {exists:true,x,y,width:r.width,height:r.height,
           visible:r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'&&cs.pointerEvents!=='none',
           receivesTouch:!!(hit&&(hit===el||el.contains(hit))),
           hit:hit?.id||hit?.getAttribute('aria-label')||hit?.tagName||'none',
           scrollTop:Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0)};
       };
-      return {width:innerWidth,height:innerHeight,menu:hitPoint('#bnav-menu'),home:hitPoint('#bnav-home')};
+      const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
+      return {online:navigator.onLine,startup,activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',
+        width:innerWidth,height:innerHeight,menu:hitPoint('#bnav-menu'),home:hitPoint('#bnav-home')};
     });
-    if(!webViewBounds||!onlineTouchViewport.width||!onlineTouchViewport.height||
+    const mainUiReadyAt=Number(freshOnlineProbe.startup?.mainUiReadyAt||0);
+    if(!freshOnlineProbe.online||!mainUiReadyAt)
+      throw new Error('Fresh online launch did not become ready: '+JSON.stringify(freshOnlineProbe));
+    report.androidDevice.onlineFreshLaunch.startupProbe={
+      online:freshOnlineProbe.online,activeTab:freshOnlineProbe.activeTab,
+      startupAtFirstRead:freshOnlineProbe.startup
+    };
+    const onlineTouchViewport={
+      width:freshOnlineProbe.width,height:freshOnlineProbe.height,
+      menu:freshOnlineProbe.menu,home:freshOnlineProbe.home
+    };
+    const preflight=report.androidDevice.onlineFreshLaunch.preflightCalibration;
+    const browserNodeClockOffsetMs=Number(preflight?.browserNodeClockOffsetMs);
+    if(!webViewBounds||!Number.isFinite(browserNodeClockOffsetMs)||
+       Math.abs(onlineTouchViewport.width-Number(preflight?.viewport?.width||0))>2||
+       Math.abs(onlineTouchViewport.height-Number(preflight?.viewport?.height||0))>2||
        !onlineTouchViewport.menu.visible||!onlineTouchViewport.menu.receivesTouch||
        !onlineTouchViewport.home.visible||!onlineTouchViewport.home.receivesTouch||
        onlineTouchViewport.menu.scrollTop>8||onlineTouchViewport.home.scrollTop>8){
-      throw new Error('Fresh online navigation hit targets are not physically ready: '+JSON.stringify({onlineTouchViewport,webViewBounds}));
+      throw new Error('Fresh online navigation hit targets or preflight viewport changed: '+JSON.stringify({onlineTouchViewport,preflight,webViewBounds}));
     }
     const toNativePoint=target=>{
       const point={
@@ -1382,17 +1441,16 @@ try {
     };
     const menuNativePoint=toNativePoint(onlineTouchViewport.menu);
     const homeNativePoint=toNativePoint(onlineTouchViewport.home);
-    // Date.now() in the emulator WebView can differ from the GitHub runner clock.
-    // Measure the offset once, then schedule ADB touches against the WebView clock.
-    const browserClockNow=await page.evaluate(()=>Date.now());
-    const nodeClockNow=Date.now();
-    const browserNodeClockOffsetMs=browserClockNow-nodeClockNow;
     report.androidDevice.onlineFreshLaunch.timedTouchCalibration={
-      webViewBounds,onlineTouchViewport,menuNativePoint,homeNativePoint,browserNodeClockOffsetMs
+      webViewBounds,onlineTouchViewport,menuNativePoint,homeNativePoint,browserNodeClockOffsetMs,
+      source:'native bounds and device clock measured before fresh process restart'
     };
     const timedPhysicalNavTap=async({offsetMs,point,tab,label})=>{
       const nodeDeadline=mainUiReadyAt+offsetMs-browserNodeClockOffsetMs;
       const delay=nodeDeadline-Date.now();
+      if(delay < -250){
+        throw new Error(label+' preflight completed after its deadline by '+Math.round(-delay)+'ms; no late touch was sent. '+JSON.stringify({offsetMs,mainUiReadyAt,browserNodeClockOffsetMs,onlineTouchViewport,webViewBounds}));
+      }
       if(delay>0)await page.waitForTimeout(delay);
       const sentNodeAt=Date.now();
       adb(['shell','input','tap',String(point.x),String(point.y)]);
@@ -1414,8 +1472,7 @@ try {
       return {
         sentOffsetMs:sentNodeAt+browserNodeClockOffsetMs-mainUiReadyAt,
         responseOffsetMs:browserResponseAt-mainUiReadyAt,
-        responseMs:responseNodeAt-sentNodeAt,
-        nativePoint:point,tab
+        responseMs:responseNodeAt-sentNodeAt,nativePoint:point,tab
       };
     };
     const firstTimedTap=await timedPhysicalNavTap({
@@ -1431,10 +1488,31 @@ try {
     report.androidDevice.onlineFreshLaunch.interactions={
       firstOnlineTapOffsetMs,secondOnlineTapOffsetMs,firstTimedTap,secondTimedTap
     };
+    // Give the 12-second native quiet-window boundary time to run, then capture
+    // the profile and long-task attribution. This does not delay either timed touch.
+    const postWindowDeadline=mainUiReadyAt+15500-browserNodeClockOffsetMs;
+    const postWindowDelay=postWindowDeadline-Date.now();
+    if(postWindowDelay>0)await page.waitForTimeout(postWindowDelay);
+    await stopOnlineStartupProfile();
+    const postStartup=await page.evaluate(async()=>{
+      const probe=await (window.__ASEEL_FRESH_ONLINE_PROBE__||Promise.resolve({reachable:false,kind:'missing-probe'}));
+      const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
+      const observed=window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__||[];
+      return {online:navigator.onLine,probe,startup,activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',observedLongTasks:observed};
+    });
+    const startupLongTasks=(postStartup.startup?.longTasks||[]).filter(item=>Number(item?.duration??item)>=1200);
+    const observedLongTasks=(postStartup.observedLongTasks||[]).filter(item=>Number(item?.duration??item)>=1200);
+    report.androidDevice.onlineFreshLaunch.probe=postStartup;
+    report.androidDevice.onlineFreshLaunch.startupLongTasks=startupLongTasks;
+    report.androidDevice.onlineFreshLaunch.observedLongTasks=observedLongTasks;
     if(firstOnlineTapOffsetMs<5000||firstOnlineTapOffsetMs>7000||
        secondOnlineTapOffsetMs<7000||secondOnlineTapOffsetMs>10000||
-       firstTimedTap.responseMs>1800||secondTimedTap.responseMs>1800){
-      throw new Error('Fresh online physical touch timing or response exceeded the measured startup window: '+JSON.stringify(report.androidDevice.onlineFreshLaunch.interactions));
+       firstTimedTap.responseMs>1800||secondTimedTap.responseMs>1800||
+       !postStartup.online||!postStartup.probe?.reachable||startupLongTasks.length||observedLongTasks.length){
+      throw new Error('Fresh online launch did not stay responsive through the 12-second cloud refresh boundary: '+JSON.stringify({
+        firstTimedTap,secondTimedTap,startupLongTasks,observedLongTasks,postStartup,
+        cpuProfile:report.androidDevice.onlineFreshLaunch.cpuProfile||null
+      }));
     }
     await screenshot(page,'online-startup-after-timed-taps.png').catch(()=>{});
     await tap('button[onclick="openSidebar()"]', 'open drawer during connected startup');
@@ -2153,6 +2231,7 @@ try {
       await screenshot(page, '99-final-state.png').catch(() => {});
     }
   } catch (_) {}
+  try { await stopOnlineStartupProfile(); } catch (_) {}
   try {
     if (browser) await browser.close();
   } catch (_) {}
