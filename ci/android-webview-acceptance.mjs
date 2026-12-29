@@ -1504,9 +1504,13 @@ try {
         responseMs:responseNodeAt-sentNodeAt,nativePoint:point,tab
       };
     };
+    // Android 14 exposes its fresh WebView debugging socket later than
+    // Android 8. Place the physical tap near the end of the reported 5–7s
+    // window so the measured target/clock preflight can complete first.
+    // The final acceptance still rejects any sent offset outside 5000–7000ms.
     const firstTimedTap=await timedPhysicalNavTap({
-      offsetMs:5500,point:menuNativePoint,tab:'menu',
-      label:'Fresh online launch menu touch at 5–7 seconds'
+      offsetMs:6900,point:menuNativePoint,tab:'menu',
+      label:'Fresh online launch menu touch within the 5–7 second window'
     });
     const secondTimedTap=await timedPhysicalNavTap({
       offsetMs:8500,point:homeNativePoint,tab:'home',
