@@ -1016,18 +1016,16 @@ try {
   record('Bundled Supabase SDK and client initialize locally without a CDN',boot.supabaseSdkReady&&boot.supabaseClientReady,JSON.stringify({sdk:boot.supabaseSdkReady,client:boot.supabaseClientReady}));
   record('Android 8 Chrome 69 JavaScript APIs are available',boot.chrome69CompatibilityReady,JSON.stringify({target:boot.androidJsTarget,compatibility:boot.compatibility}));
   record('Local startup splash is bounded and independent from cloud',boot.localBoot?.completed===true&&Number(boot.localBoot.elapsedMs)<=2500&&!boot.startupOverlayVisible,JSON.stringify(boot.localBoot));
-  record('Native Android uses the single 55.11 startup coordinator',await page.evaluate(()=>({
+  const nativeStartupOwnership=await page.evaluate(()=>({
     nativeAndroid:window.Capacitor?.isNativePlatform?.()===true&&window.Capacitor?.getPlatform?.()==='android',
     legacySkipped:window.__ASEEL_55_5_LEGACY_STARTUP_SKIPPED__===true,
     owner:window.__ASEEL_55_5_NATIVE_STARTUP_OWNER__||'',
     startupGate:!!window.AseelStartupGate
-  })).then(v=>v.nativeAndroid&&v.legacySkipped&&v.owner==='APP_STARTUP_GATE_V55_11.js'&&v.startupGate),
-    JSON.stringify(await page.evaluate(()=>({
-      nativeAndroid:window.Capacitor?.isNativePlatform?.()===true&&window.Capacitor?.getPlatform?.()==='android',
-      legacySkipped:window.__ASEEL_55_5_LEGACY_STARTUP_SKIPPED__===true,
-      owner:window.__ASEEL_55_5_NATIVE_STARTUP_OWNER__||'',
-      startupGate:!!window.AseelStartupGate
-    }))));
+  }));
+  record('Native Android uses the single 55.11 startup coordinator',
+    nativeStartupOwnership.nativeAndroid&&nativeStartupOwnership.legacySkipped&&
+    nativeStartupOwnership.owner==='APP_STARTUP_GATE_V55_11.js'&&nativeStartupOwnership.startupGate,
+    JSON.stringify(nativeStartupOwnership));
   if(!boot.nativeAndroid||boot.itemCount<10||!boot.localBoot?.localReady||!boot.policyControlsReady||!boot.supabaseClientReady||!boot.chrome69CompatibilityReady)throw new Error('Android local startup prerequisites failed: '+JSON.stringify(boot));
   await screenshot(page,'01-first-screen.png');
   const browserNetworkState = await page.evaluate(async () => {
