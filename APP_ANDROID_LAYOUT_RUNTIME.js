@@ -107,8 +107,73 @@
     html.aseel-native-android #v40-restaurant-status {
       display: block !important;
     }
+    /* Hide sticky chrome in the reduced software-keyboard viewport. */
+    html.aseel-native-android.aseel-keyboard-open #main-header {
+      transform: translate3d(0,-115%,0) !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    html.aseel-native-android.aseel-keyboard-open .bottom-nav {
+      transform: translate3d(0,115%,0) !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
   `;
   (document.head || document.documentElement).appendChild(style);
+
+  // Keep sticky chrome away from the reduced software-keyboard viewport.
+  // WebView releases report resize differently, so inspect both viewport APIs.
+  const imeViewport = {
+    baseline: Math.max(0, Number(window.innerHeight || document.documentElement.clientHeight) || 0),
+    open: false
+  };
+  const imeEditable = () => {
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = String(el.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' ||
+      el.isContentEditable === true;
+  };
+  const imeHeight = () => {
+    const values = [
+      Number(window.innerHeight || 0),
+      Number(document.documentElement?.clientHeight || 0),
+      Number(window.visualViewport?.height || 0)
+    ].filter(value => Number.isFinite(value) && value > 0);
+    return values.length ? Math.min(...values) : 0;
+  };
+  function updateKeyboardChrome() {
+    const height = imeHeight();
+    if (!height) return;
+    if (imeViewport.baseline <= 0) imeViewport.baseline = height;
+    const focused = imeEditable();
+    const shrink = imeViewport.baseline - height;
+    const keyboardOpen = focused && shrink > Math.max(110, imeViewport.baseline * 0.18);
+    imeViewport.open = keyboardOpen;
+    document.documentElement.classList.toggle('aseel-keyboard-open', keyboardOpen);
+    if (!keyboardOpen && !focused && height >= imeViewport.baseline - 80) {
+      imeViewport.baseline = height;
+    }
+    window.AseelAndroidLayoutIme = Object.freeze({
+      keyboardOpen,
+      focused,
+      baselineHeight: imeViewport.baseline,
+      currentHeight: height,
+      shrink
+    });
+  }
+  window.addEventListener('resize', updateKeyboardChrome, { passive: true });
+  window.visualViewport?.addEventListener('resize', updateKeyboardChrome, { passive: true });
+  document.addEventListener('focusin', () => window.setTimeout(updateKeyboardChrome, 80), true);
+  document.addEventListener('focusout', () => window.setTimeout(updateKeyboardChrome, 280), true);
+  window.addEventListener('orientationchange', () => {
+    window.setTimeout(() => {
+      const height = imeHeight();
+      if (height) imeViewport.baseline = height;
+      updateKeyboardChrome();
+    }, 450);
+  }, { passive: true });
+  updateKeyboardChrome();
 
   // Restore the original immersive scroll behavior on the customer home and menu.
   const chromeRoot = document.documentElement;
