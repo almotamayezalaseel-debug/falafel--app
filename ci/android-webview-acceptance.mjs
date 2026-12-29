@@ -1326,6 +1326,92 @@ try {
     record('Privacy consent already accepted on this fresh test install', true, 'No consent modal displayed');
   }
 
+  await test('Offline Android home stays alive for 10 seconds with zero user input', async () => {
+    const pidBefore=adb(['shell','pidof',APP_ID]).trim();
+    const waitMs=await page.evaluate(()=>{
+      const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
+      const readyAt=Number(startup?.mainUiReadyAt||0);
+      if(!readyAt)throw new Error('Missing native mainUiReadyAt; cannot time the no-input launch window.');
+      const watch={startedAt:Date.now(),readyAt,lastBeat:performance.now(),ticks:0,maxTimerGapMs:0,
+        maxFrameGapMs:0,frameCount:0,lastFrame:performance.now(),longTasks:[],timer:null,rafId:0,observer:null};
+      watch.timer=setInterval(()=>{
+        const now=performance.now(),gap=now-watch.lastBeat;watch.lastBeat=now;watch.ticks++;
+        watch.maxTimerGapMs=Math.max(watch.maxTimerGapMs,gap);
+      },100);
+      const frame=now=>{
+        const gap=now-watch.lastFrame;watch.lastFrame=now;watch.frameCount++;
+        watch.maxFrameGapMs=Math.max(watch.maxFrameGapMs,gap);
+        watch.rafId=requestAnimationFrame(frame);
+      };
+      watch.rafId=requestAnimationFrame(frame);
+      try{
+        watch.observer=new PerformanceObserver(list=>{
+          for(const entry of list.getEntries())watch.longTasks.push({
+            duration:Math.round(entry.duration),startTime:Math.round(entry.startTime)
+          });
+        });
+        watch.observer.observe({entryTypes:['longtask']});
+      }catch(error){watch.observerError=String(error);}
+      window.__ASEEL_OFFLINE_NO_TOUCH_WATCH__=watch;
+      return Math.max(0,10000-(Date.now()-readyAt))+200;
+    });
+    // Deliberately do not send taps, swipes, keyboard events, or DOM mutations
+    // during this interval. The app must keep its JS and paint loops alive alone.
+    await page.waitForTimeout(waitMs);
+    const result=await page.evaluate(()=>{
+      const watch=window.__ASEEL_OFFLINE_NO_TOUCH_WATCH__||{};
+      if(watch.timer)clearInterval(watch.timer);
+      if(watch.rafId)cancelAnimationFrame(watch.rafId);
+      watch.observer?.disconnect();
+      const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
+      return {
+        elapsedSinceMainUiReadyMs:startup?.mainUiReadyAt?Date.now()-startup.mainUiReadyAt:0,
+        ticks:watch.ticks||0,frameCount:watch.frameCount||0,
+        maxTimerGapMs:Math.round(watch.maxTimerGapMs||0),
+        maxFrameGapMs:Math.round(watch.maxFrameGapMs||0),
+        longTasks:(watch.longTasks||[]).filter(item=>Number(item.duration)>=1000),
+        observerError:watch.observerError||'',
+        online:navigator.onLine,visibility:document.visibilityState,
+        activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',
+        startup
+      };
+    });
+    const pidAfter=adb(['shell','pidof',APP_ID]).trim();
+    result.pidBefore=pidBefore;result.pidAfter=pidAfter;result.sameProcess=!!pidBefore&&pidBefore===pidAfter;
+    report.androidDevice.offlineNoTouchIdle=result;
+    if(result.elapsedSinceMainUiReadyMs<10000||result.ticks<85||result.frameCount<150||
+       result.maxTimerGapMs>1500||result.maxFrameGapMs>1500||result.longTasks.length||
+       result.online!==false||result.visibility!=='visible'||result.activeTab!=='tab-home'||!result.sameProcess){
+      throw new Error('Offline app froze or stopped painting during the 10-second zero-input launch window: '+JSON.stringify(result));
+    }
+    return JSON.stringify(result);
+  });
+
+  await test('After the offline 10-second idle wait, menu, home and Android Back respond', async () => {
+    let started=Date.now();
+    await tap('#bnav-menu','first real menu touch after 10-second offline idle');
+    await waitTab('menu');
+    const menuMs=Date.now()-started;
+    started=Date.now();
+    await tap('#bnav-home','home touch after offline idle menu touch');
+    await waitTab('home');
+    const homeMs=Date.now()-started;
+    started=Date.now();
+    adb(['shell','input','keyevent','4']);
+    await page.waitForFunction(()=>{
+      const modal=document.getElementById('exit-app-modal');
+      return !!modal&&!modal.classList.contains('hidden')&&getComputedStyle(modal).display!=='none';
+    },null,{timeout:5000});
+    const backMs=Date.now()-started;
+    await screenshot(page,'offline-10-second-idle-exit-prompt.png');
+    await tap('#exit-app-modal button[onclick="stayInApp()"]','stay in app after offline idle exit prompt');
+    await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active')===true,null,{timeout:4000});
+    const result={menuMs,homeMs,backPromptMs:backMs,exitPromptVisible:true};
+    report.androidDevice.offlineIdleInteractions=result;
+    if(menuMs>7000||homeMs>7000||backMs>5000)throw new Error('Offline post-idle controls exceeded their response windows: '+JSON.stringify(result));
+    return JSON.stringify(result);
+  });
+
   await test('Offline guest remains responsive after a 36-second post-entry wait', async () => {
     await page.evaluate(() => {
       const watch={startedAt:Date.now(),lastBeat:performance.now(),maxGapMs:0,gaps:[],longTasks:[],mutationRecords:0,addedNodes:0,ticks:0,timer:null,observer:null,mutationObserver:null};
