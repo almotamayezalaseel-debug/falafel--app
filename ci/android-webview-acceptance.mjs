@@ -1044,7 +1044,11 @@ try {
   });
   report.androidDevice.browserNetworkState = browserNetworkState;
   const isolation = report.androidDevice.networkIsolation || {};
-  const offlineConfirmed = isolation.airplaneMode === '1' && isolation.wifiSetting === '0' &&
+  // Some Android emulator images do not expose the legacy global wifi_on setting
+  // even after svc/cmd wifi disable succeeded. Confirm actual isolation using the
+  // airplane-mode state, WebView's navigator.onLine, and a real HTTPS reachability probe.
+  const offlineConfirmed = isolation.airplaneMode === '1' &&
+    browserNetworkState.online === false &&
     browserNetworkState.probe && browserNetworkState.probe.reachable === false;
   record('WebView is offline by real network probe before local interaction tests', offlineConfirmed,
     JSON.stringify({ browserNetworkState: browserNetworkState, emulator: isolation }));
