@@ -148,7 +148,7 @@
     if (imeViewport.baseline <= 0) imeViewport.baseline = height;
     const focused = imeEditable();
     const shrink = imeViewport.baseline - height;
-    const keyboardOpen = focused && shrink > Math.max(110, imeViewport.baseline * 0.18);
+    const keyboardOpen = shrink > Math.max(110, imeViewport.baseline * 0.18);
     imeViewport.open = keyboardOpen;
     document.documentElement.classList.toggle('aseel-keyboard-open', keyboardOpen);
     if (!keyboardOpen && !focused && height >= imeViewport.baseline - 80) {
