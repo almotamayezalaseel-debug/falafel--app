@@ -1735,7 +1735,7 @@ try {
           const baseline=window.__ASEEL_QA_VIEWPORT_BASELINE__?.height||ime?.baselineHeight||0;
           const height=Math.min(window.innerHeight||0,window.visualViewport?.height||window.innerHeight||0);
           const router=window.AseelAndroidSafeInteractions?.getState?.()||null;
-          const signals=(inputMethodAfter.match(/mInputShown=[^,\\s}]+|mShowRequested=[^,\\s}]+|isInputViewShown=[^,\\s}]+/g)||[]).slice(-8);
+          const signals=inputMethodAfter.split(String.fromCharCode(10)).filter(line=>line.includes('mInputShown')||line.includes('mShowRequested')||line.includes('isInputViewShown')).slice(-8);
           return {attempted:true,keyboardStillVisible:!!ime?.keyboardOpen||(baseline>0&&height<baseline-80),
             viewport:{height,baseline,innerHeight:window.innerHeight,visualHeight:window.visualViewport?.height||0},
             ime,focus:document.activeElement?.id||document.activeElement?.tagName||'',
