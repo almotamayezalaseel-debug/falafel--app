@@ -283,8 +283,13 @@
       else if (current) item.img = localAsset(current);
     });
     doc.querySelectorAll('img').forEach(patchImage);
-    try { root.renderHomeItems?.(); } catch (_) {}
-    try { root.renderMenu?.(); } catch (_) {}
+    // Native startup/menu routing has a single owner. Image data is normalized
+    // above and newly inserted images are handled by imageObserver; repainting
+    // both full grids here duplicates startup rendering and blocks WebView.
+    if (!isNativeAndroid()) {
+      try { root.renderHomeItems?.(); } catch (_) {}
+      try { root.renderMenu?.(); } catch (_) {}
+    }
   }
   const imageObserver = new MutationObserver(records => {
     for (const record of records) for (const node of record.addedNodes || []) {
@@ -661,8 +666,14 @@
     bindSettingsLauncher();
     applySavedAppearance();
     refreshPackagedImages();
-    setTimeout(refreshPackagedImages, 350);
-    setTimeout(refreshPackagedImages, 1100);
+    // Android renders the home once through APP_STARTUP_GATE_V55_11 and the
+    // menu on demand through APP_ANDROID_SAFE_INTERACTIONS. The image observer
+    // covers later DOM insertions, so repeated 350/1100ms full refreshes are
+    // needed only by the legacy browser/PWA startup path.
+    if (!isNativeAndroid()) {
+      setTimeout(refreshPackagedImages, 350);
+      setTimeout(refreshPackagedImages, 1100);
+    }
     // Enter Home once after the existing app scripts have completed their DOM boot.
     // Repeated forced routing caused tab changes to be overwritten during startup.
     if (!isNativeAndroid() && readConsent()) requestAnimationFrame(() => { if (readConsent()) enterHome(); });
