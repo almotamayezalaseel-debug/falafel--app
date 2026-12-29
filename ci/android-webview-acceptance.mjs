@@ -1756,7 +1756,7 @@ try {
           return orders.some(order=>order.customerName==='زائرة اختبار'&&order.userPhone===phone);
         },expectedPhone,{timeout:10000});
       }catch(error){
-        const diagnostic=await page.evaluate(()=>{
+        const diagnostic=await page.evaluate((keyboardBack)=>{
           const read=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return 'parse-error:'+e.message}};
           const orders=read('almutamayiz_orders_v13'),queue=read('almutamayiz_order_outbox_v41_1'),b=document.getElementById('v41-submit-order'),r=b?.getBoundingClientRect();
           return {trace:window.__ASEEL_QA_ORDER_TRACE__||null,alerts:window.__ASEEL_QA_ALERTS__||[],
@@ -1776,7 +1776,7 @@ try {
               locked:window.v47PrelaunchOpenLocked?.()===true,gateDisabled:!!document.getElementById('v41-submit-order')?.disabled},
             keyboardBack
           };
-        });
+        },keyboardBack);
         throw new Error('Order was not persisted before timeout; checkout diagnostic='+JSON.stringify(diagnostic)+'; cause='+String(error));
       }
       const saved=await page.evaluate(phone=>{
