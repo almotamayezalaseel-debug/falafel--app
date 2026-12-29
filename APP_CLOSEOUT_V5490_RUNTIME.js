@@ -801,11 +801,16 @@
     paintOwnerChrome(); ensureExternalActions();
     if(isOwner()){ensureRamadanControl();root.v45RefreshOwnerSidebar?.();root.renderOwnerOrdersPanelV21?.();refreshOwnerBadge().catch(()=>{});}
     renderExternalDraftConfirmation();
-    // Repaint the visible menu after local image fallbacks are attached, so
-    // stale/missing remote image URLs immediately switch to bundled assets.
-    try { root.renderMenu?.(); } catch (error) { console.warn('V54.9 menu repaint:',error?.message||error); }
-    try { root.renderHomeItems?.(); } catch (error) { console.warn('V54.9 home repaint:',error?.message||error); }
-    renderHomeRepresentatives();
+    // Native Android has one startup renderer: APP_STARTUP_GATE_V55_11
+    // renders the home after consent/local boot, and the safe router renders
+    // the menu when opened. Repainting both grids here (and again on window.load)
+    // duplicates work during the exact launch window that must remain responsive.
+    // Preserve the existing browser/PWA repaint behavior.
+    if (!nativeAndroid) {
+      try { root.renderMenu?.(); } catch (error) { console.warn('V54.9 menu repaint:',error?.message||error); }
+      try { root.renderHomeItems?.(); } catch (error) { console.warn('V54.9 home repaint:',error?.message||error); }
+      renderHomeRepresentatives();
+    }
     loadExternalOutbox().catch(()=>{});
     if(root.navigator.onLine)loadOwnerQueues(false).catch(()=>{});
     fixForgotVisibility();
