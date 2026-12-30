@@ -585,7 +585,7 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
           <span id="header-login-text" class="text-[11px]">الدخول</span>
         </button>
         <button type="button" id="header-robot-btn" onclick="toggleBot()" aria-label="افتح المساعد الذكي" title="المساعد الذكي" class="shrink-0 h-9 w-9 rounded-full border border-amber-400/80 bg-gradient-to-br from-black via-gray-900 to-amber-700 shadow-lg flex items-center justify-center active:scale-95" style="box-shadow:0 0 0 2px rgba(212,175,55,.14),0 5px 14px #0008">
-          <img src="assets/originals/assistant-robot-gold.png" alt="المساعد الذكي" width="30" height="30" decoding="async" fetchpriority="high" style="width:30px;height:30px;object-fit:contain">
+          <img loading="lazy" src="assets/originals/assistant-robot-gold.png" alt="المساعد الذكي" width="30" height="30" decoding="async" fetchpriority="high" style="width:30px;height:30px;object-fit:contain">
         </button>
       </div>
     </div>
@@ -620,7 +620,7 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
 
   <!-- القائمة الجانبية الاحترافية -->
   <aside id="sidebar" class="sidebar">
-    <div id="sidebar-cover" class="w-full h-36 rounded-2xl bg-gray-900 border-2 border-amber-500/50 mt-1 mb-3 flex items-center justify-center text-xs text-gray-400 bg-cover bg-center shadow-lg" style="background-image: url(&quot;5e8a75377e913c03.png&quot;);"></div>
+    <div id="sidebar-cover" class="w-full h-36 rounded-2xl bg-gray-900 border-2 border-amber-500/50 mt-1 mb-3 flex items-center justify-center text-xs text-gray-400 bg-cover bg-center shadow-lg"></div>
     
     <div class="relative w-24 h-24 mx-auto my-2">
       <div class="profile-circle" id="sidebar-avatar" style="width: 88px; height: 88px; margin: 0 auto;">👤</div>
@@ -689,7 +689,7 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
 
 <section id="tab-chat" class="tab-section flex flex-col bg-[#111927] rounded-2xl shadow-xl border-2 border-amber-400 overflow-hidden" style="min-height:calc(100dvh - 170px)">
     <div class="bg-gradient-to-r from-amber-500 to-yellow-600 text-black p-3.5 flex justify-between items-center font-black text-xs shadow">
-      <div class="flex items-center gap-2"><img src="assets/originals/assistant-robot-gold.png" alt="مساعد المتميز الأصيل" width="44" height="44" loading="eager" decoding="async" style="width:44px;height:44px;object-fit:contain;border-radius:12px;background:#090e17;border:1px solid rgba(212,175,55,.55);padding:2px"><span>مساعد المتميز الأصيل الذكي</span></div>
+      <div class="flex items-center gap-2"><img src="assets/originals/assistant-robot-gold.png" alt="مساعد المتميز الأصيل" width="44" height="44" loading="lazy" decoding="async" style="width:44px;height:44px;object-fit:contain;border-radius:12px;background:#090e17;border:1px solid rgba(212,175,55,.55);padding:2px"><span>مساعد المتميز الأصيل الذكي</span></div>
     </div>
 
     <div id="bot-msgs" class="flex-grow min-h-[38vh] p-3.5 overflow-y-auto space-y-3 text-xs bg-[#090e17]">
@@ -749,942 +749,8 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
       </div>
 
       <div id="menu-items-grid" class="grid grid-cols-2 gap-3.5">
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/523ffb1ff920aefa.jpg" alt="4 حبات فلافل">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              100 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">4 حبات فلافل</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">4 حبات فلافل ساخنة ومقرمشة طازجة</p>
-            </div>
-            <button type="button" onclick="addToCart(101)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
+          <p class="col-span-2 text-center text-gray-400 py-8" data-aseel-menu-deferred="true">سيتم تحميل الأصناف عند فتح المنيو.</p>
         </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/523ffb1ff920aefa.jpg" alt="8 حبات فلافل">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              200 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">8 حبات فلافل</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">8 حبات فلافل ساخنة ومقرمشة طازجة</p>
-            </div>
-            <button type="button" onclick="addToCart(102)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/523ffb1ff920aefa.jpg" alt="10 حبات فلافل">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              250 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">10 حبات فلافل</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">10 حبات فلافل ساخنة ومقرمشة طازجة</p>
-            </div>
-            <button type="button" onclick="addToCart(103)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/523ffb1ff920aefa.jpg" alt="12 حبة فلافل">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              300 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">12 حبة فلافل</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">12 حبة فلافل ساخنة ومقرمشة طازجة</p>
-            </div>
-            <button type="button" onclick="addToCart(104)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/af2148418e28551e.jpg" alt="سندوتش فلافل عادي">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              100 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">سندوتش فلافل عادي</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">سندوتش فلافل ساخن مع السلطة</p>
-            </div>
-            <button type="button" onclick="addToCart(105)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/af2148418e28551e.jpg" alt="سندوتش شبس + فلافل">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              100 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">سندوتش شبس + فلافل</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">خلطة الفلافل المقرمشة مع الشبس</p>
-            </div>
-            <button type="button" onclick="addToCart(106)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/af2148418e28551e.jpg" alt="سندوتش شبس + فلافل دبل">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              150 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">سندوتش شبس + فلافل دبل</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">فلافل دبل ساخنة مع الشبس</p>
-            </div>
-            <button type="button" onclick="addToCart(107)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/523ffb1ff920aefa.jpg" alt="صحن فلافل مع الشيبس">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              حسب الطلب
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">صحن فلافل مع الشيبس</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">صحن فلافل مع الشيبس والفلافل حسب الطلب</p>
-            </div>
-            <button type="button" onclick="addToCart(108)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/523ffb1ff920aefa.jpg" alt="صحن فلافل مع الشيبس والسلطة والخبز">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              500 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">صحن فلافل مع الشيبس والسلطة والخبز</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">صحن فلافل مع الشيبس مع السلطة مع كيس الخبز</p>
-            </div>
-            <button type="button" onclick="addToCart(109)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/af2148418e28551e.jpg" alt="سندوتش فلافل مع السلطة">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              100 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">سندوتش فلافل مع السلطة</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">سندوتش فلافل طازج ومقرمش</p>
-            </div>
-            <button type="button" onclick="addToCart(201)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/af2148418e28551e.jpg" alt="سندوتش بيض">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              150 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">سندوتش بيض</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">سندوتش بيض مسلوق طازج مع البهارات الخاصة</p>
-            </div>
-            <button type="button" onclick="addToCart(202)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/af2148418e28551e.jpg" alt="سندوتش بيض + جبن">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              200 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">سندوتش بيض + جبن</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">بيض طازج مع جبن غني</p>
-            </div>
-            <button type="button" onclick="addToCart(203)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/af2148418e28551e.jpg" alt="سندوتش بيض + شبس">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              200 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">سندوتش بيض + شبس</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">بيض طازج مع شبس مقرمش</p>
-            </div>
-            <button type="button" onclick="addToCart(204)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/af2148418e28551e.jpg" alt="سندوتش بيض + جبن + شبس">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              250 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">سندوتش بيض + جبن + شبس</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">وجبة متكاملة ولذيذة جداً</p>
-            </div>
-            <button type="button" onclick="addToCart(205)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/48225d8f66a836a4.jpg" alt="سندوتشات بطاط مسلوق وجبن">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              150 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">سندوتشات بطاط مسلوق وجبن</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">بطاط مسلوق طازج مع الجبن الذائب</p>
-            </div>
-            <button type="button" onclick="addToCart(206)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/48225d8f66a836a4.jpg" alt="سندوتشات بطاط مسلوق وبيض وجبن">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              250 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">سندوتشات بطاط مسلوق وبيض وجبن</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">تشكيلة فاخرة ومشبعة من البطاط المسلوق والبيض والجبن</p>
-            </div>
-            <button type="button" onclick="addToCart(207)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/af2148418e28551e.jpg" alt="سندوتشات ماكس">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              300 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">سندوتشات ماكس</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">سندوتش ماكس الملكي الخاص</p>
-            </div>
-            <button type="button" onclick="addToCart(208)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/48225d8f66a836a4.jpg" alt="صحن بطاط مسلوق">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              100 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">صحن بطاط مسلوق</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">بطاط مسلوق ساخن بالبهارات (من 100 ريال وما فوق حسب الحجم)</p>
-            </div>
-            <button type="button" onclick="addToCart(301)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/48225d8f66a836a4.jpg" alt="صحن بطاط مسلوق مع البيض">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              200 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">صحن بطاط مسلوق مع البيض</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">صحن بطاط مسلوق طازج مع البيض المسلوق</p>
-            </div>
-            <button type="button" onclick="addToCart(302)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/48225d8f66a836a4.jpg" alt="صحن بطاط مسلوق مع الجبن">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              250 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">صحن بطاط مسلوق مع الجبن</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">بطاط مسلوق ساخن مع الجبن الذائب</p>
-            </div>
-            <button type="button" onclick="addToCart(303)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/48225d8f66a836a4.jpg" alt="سندوتش بطاط مسلوق مع الجبن">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              150 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">سندوتش بطاط مسلوق مع الجبن</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">سندوتش بطاط مسلوق طازج مع الجبن</p>
-            </div>
-            <button type="button" onclick="addToCart(304)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/48225d8f66a836a4.jpg" alt="بطاط مسلوق متنوع">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              100 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">بطاط مسلوق متنوع</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">بطاط مسلوق ساخن من 100 ريال وما فوق حسب الطلب</p>
-            </div>
-            <button type="button" onclick="addToCart(305)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/57704030fc63e38e.jpg" alt="بيض مسلوق الحبة">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              100 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">بيض مسلوق الحبة</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">حبة بيض مسلوق طازج</p>
-            </div>
-            <button type="button" onclick="addToCart(401)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/57704030fc63e38e.jpg" alt="صحن بيض مسلوق">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              200 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">صحن بيض مسلوق</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">صحن بيض مسلوق طازج حسب الطلب</p>
-            </div>
-            <button type="button" onclick="addToCart(402)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/57704030fc63e38e.jpg" alt="صحن بطاط مسلوق وبيض">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              200 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">صحن بطاط مسلوق وبيض</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">صحن بطاط مسلوق طازج مع البيض</p>
-            </div>
-            <button type="button" onclick="addToCart(403)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/57704030fc63e38e.jpg" alt="سندوتش بيض صافي">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              150 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">سندوتش بيض صافي</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">سندوتش بيض طازج</p>
-            </div>
-            <button type="button" onclick="addToCart(404)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/f9918d8a6ed7c54f.jpg" alt="شيبس بـ 100 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              100 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شيبس بـ 100 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شيبس مقرمش ساخن</p>
-            </div>
-            <button type="button" onclick="addToCart(501)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/f9918d8a6ed7c54f.jpg" alt="شيبس بـ 200 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              200 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شيبس بـ 200 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شيبس مقرمش حجم وسط</p>
-            </div>
-            <button type="button" onclick="addToCart(502)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/9ca59a70d2f4b28e.jpg" alt="شيبس بـ 300 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              300 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شيبس بـ 300 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شيبس مقرمش ساخن</p>
-            </div>
-            <button type="button" onclick="addToCart(503)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/9ca59a70d2f4b28e.jpg" alt="شيبس بـ 400 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              400 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شيبس بـ 400 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شيبس مقرمش فاخر</p>
-            </div>
-            <button type="button" onclick="addToCart(504)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/bfcdef6aceb382e3.jpg" alt="شيبس بـ 500 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              500 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شيبس بـ 500 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شيبس مقرمش كمية كبيرة</p>
-            </div>
-            <button type="button" onclick="addToCart(505)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/bfcdef6aceb382e3.jpg" alt="شيبس بـ 600 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              600 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شيبس بـ 600 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شيبس عائلي مقرمش</p>
-            </div>
-            <button type="button" onclick="addToCart(506)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/bfcdef6aceb382e3.jpg" alt="شيبس بـ 700 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              700 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شيبس بـ 700 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شيبس إكسترا مقرمش ساخن</p>
-            </div>
-            <button type="button" onclick="addToCart(507)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/bfcdef6aceb382e3.jpg" alt="شيبس بـ 800 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              800 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شيبس بـ 800 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شيبس فاخر كبير</p>
-            </div>
-            <button type="button" onclick="addToCart(508)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/bfcdef6aceb382e3.jpg" alt="شيبس بـ 900 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              900 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شيبس بـ 900 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شيبس خاص مقرمش</p>
-            </div>
-            <button type="button" onclick="addToCart(509)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/bfcdef6aceb382e3.jpg" alt="شيبس بـ 1000 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              1000 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شيبس بـ 1000 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شيبس إكسترا عائلي ضخم</p>
-            </div>
-            <button type="button" onclick="addToCart(510)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/bfcdef6aceb382e3.jpg" alt="صحن شيبس بـ 400 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              400 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">صحن شيبس بـ 400 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">صحن شيبس ساخن</p>
-            </div>
-            <button type="button" onclick="addToCart(511)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/bfcdef6aceb382e3.jpg" alt="صحن شيبس بـ 500 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              500 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">صحن شيبس بـ 500 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">صحن شيبس فاخر</p>
-            </div>
-            <button type="button" onclick="addToCart(512)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/bfcdef6aceb382e3.jpg" alt="شيبس إكسترا خاص بـ 1200">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              1200 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شيبس إكسترا خاص بـ 1200</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شيبس إكسترا خاص فاخر</p>
-            </div>
-            <button type="button" onclick="addToCart(513)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/bfcdef6aceb382e3.jpg" alt="شيبس سفاري إكسترا بـ 1500">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              1500 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شيبس سفاري إكسترا بـ 1500</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شيبس سفاري إكسترا عائلي</p>
-            </div>
-            <button type="button" onclick="addToCart(514)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/bfcdef6aceb382e3.jpg" alt="شيبس ملكي خاص بـ 2000">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              2000 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شيبس ملكي خاص بـ 2000</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شيبس ملكي ضخم خاص</p>
-            </div>
-            <button type="button" onclick="addToCart(515)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/09027aed180d67e0.jpg" alt="مدهش بـ 100 ريال وما فوق">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              100 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">مدهش بـ 100 ريال وما فوق</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">مدهش مقرمش طازج ساخن حسب الطلب</p>
-            </div>
-            <button type="button" onclick="addToCart(601)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/09027aed180d67e0.jpg" alt="مدهش بـ 200 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              200 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">مدهش بـ 200 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">مدهش وسط ساخن</p>
-            </div>
-            <button type="button" onclick="addToCart(602)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/09027aed180d67e0.jpg" alt="مدهش بـ 300 ريال">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              300 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">مدهش بـ 300 ريال</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">مدهش كبير فاخر</p>
-            </div>
-            <button type="button" onclick="addToCart(603)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/97740b1f7f48514e.jpg" alt="شرائح البطاطس المدور بـ 100">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              100 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شرائح البطاطس المدور بـ 100</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شرائح بطاطس مدورة مقرمشة</p>
-            </div>
-            <button type="button" onclick="addToCart(604)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/97740b1f7f48514e.jpg" alt="شرائح البطاطس المدور بـ 200">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              200 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شرائح البطاطس المدور بـ 200</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شرائح بطاطس مدورة مقرمشة</p>
-            </div>
-            <button type="button" onclick="addToCart(605)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/275b476a0c3f1732.jpg" alt="شرائح البطاطس المدور بـ 300">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              300 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شرائح البطاطس المدور بـ 300</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شرائح بطاطس مدورة مقرمشة</p>
-            </div>
-            <button type="button" onclick="addToCart(606)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/275b476a0c3f1732.jpg" alt="شرائح البطاطس المدور بـ 400">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              400 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">شرائح البطاطس المدور بـ 400</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">شرائح بطاطس مدورة مقرمشة</p>
-            </div>
-            <button type="button" onclick="addToCart(607)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/af2148418e28551e.jpg" alt="صحن منوع بـ 700 مع كيس خبز">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              700 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">صحن منوع بـ 700 مع كيس خبز</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">صحن منوع فاخر مع كيس خبز طازج</p>
-            </div>
-            <button type="button" onclick="addToCart(608)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/af2148418e28551e.jpg" alt="صحن منوع بـ 800 مع كيس خبز">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              800 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">صحن منوع بـ 800 مع كيس خبز</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">صحن منوع مميز مع كيس خبز طازج</p>
-            </div>
-            <button type="button" onclick="addToCart(609)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/af2148418e28551e.jpg" alt="صحن منوع مع كيسين خبز بـ 1000">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              1000 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">صحن منوع مع كيسين خبز بـ 1000</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">صحن منوع من كل شيء (بطاط مسلوق، بيض، جبن، سلطة) مع كيسين خبز</p>
-            </div>
-            <button type="button" onclick="addToCart(610)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      
-        <div class="product-card">
-          <div class="product-img-box">
-            <img src="assets/embedded/af2148418e28551e.jpg" alt="صحن ماكس إكسترا منوع بـ 1200">
-            <span class="absolute top-2.5 right-2.5 bg-black/85 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow">
-              1200 ريال
-            </span>
-          </div>
-          <div class="p-3.5 flex flex-col justify-between flex-grow gap-2.5">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-white leading-snug">صحن ماكس إكسترا منوع بـ 1200</h3>
-              <p class="text-[11px] text-gray-400 mt-1 line-clamp-2">بطاط مسلوق، شيبس، بيض، جبن، سلطة، فلافل منوع إكسترا فاخر مع الخبز</p>
-            </div>
-            <button type="button" onclick="addToCart(611)" class="w-full bg-gradient-to-r from-amber-400 to-yellow-600 text-black py-2.5 rounded-xl text-xs font-black active:scale-95 transition shadow flex items-center justify-center gap-1.5 hover:from-amber-300 hover:to-yellow-500">
-              <i class="fa fa-plus"></i> أضف للسلة
-            </button>
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- 2. بوابة الحسابات المحسنة -->
@@ -2292,9 +1358,40 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
     let authMode = 'login';
     let currentUser = JSON.parse(localStorage.getItem('almutamayiz_user_v9')) || null;
 
+    function isAseelNativeAndroid() {
+      try {
+        const cap = window.Capacitor;
+        return !!(cap && typeof cap.isNativePlatform === 'function' &&
+          cap.isNativePlatform() && typeof cap.getPlatform === 'function' &&
+          cap.getPlatform() === 'android');
+      } catch (_) { return false; }
+    }
+
+    function applySidebarCoverIfVisible() {
+      const coverNode = document.getElementById('sidebar-cover');
+      if (!coverNode) return;
+      const sidebarNode = document.getElementById('sidebar');
+      if (isAseelNativeAndroid() && !sidebarNode?.classList.contains('open')) {
+        coverNode.style.backgroundImage = 'none';
+        coverNode.innerText = '';
+        return;
+      }
+      const savedCover = localStorage.getItem('almutamayiz_cover');
+      coverNode.style.backgroundImage = savedCover
+        ? 'url("' + savedCover + '")'
+        : 'url("5e8a75377e913c03.png")';
+      coverNode.style.backgroundSize = 'cover';
+      coverNode.style.backgroundPosition = 'center center';
+      coverNode.style.backgroundRepeat = 'no-repeat';
+      coverNode.innerText = '';
+    }
+    window.isAseelNativeAndroid = isAseelNativeAndroid;
+    window.applySidebarCoverIfVisible = applySidebarCoverIfVisible;
+
     function openSidebar() {
       document.getElementById('sidebar').classList.add('open');
       document.getElementById('sidebar-backdrop').classList.add('open');
+      applySidebarCoverIfVisible();
     }
 
     function closeSidebar() {
@@ -2840,9 +1937,7 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
       localStorage.removeItem('almutamayiz_cover');
       const cov = document.getElementById('sidebar-cover');
       if (cov) {
-        cov.style.backgroundImage = 'url("5e8a75377e913c03.png")';
-        cov.style.backgroundSize = 'cover';
-        cov.style.backgroundPosition = 'center center';
+        applySidebarCoverIfVisible();
         cov.innerText = '';
       }
       alert('✅ تم الرجوع إلى صورة هوية المتميز الأصيل الافتراضية.');
@@ -2951,10 +2046,7 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
       }
       const cov = document.getElementById('sidebar-cover');
       if (cov) {
-        cov.style.backgroundImage = cover ? `url(${cover})` : 'url("5e8a75377e913c03.png")';
-        cov.style.backgroundSize = 'cover';
-        cov.style.backgroundPosition = 'center center';
-        cov.style.backgroundRepeat = 'no-repeat';
+        applySidebarCoverIfVisible();
         cov.innerText = '';
       }
     }
@@ -4470,10 +3562,13 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
     console.info('المتميز الأصيل للفلافل v21: طبقة الواجهة المحلية جاهزة؛ لم يتم ادعاء مزامنة سحابية غير موصولة.');
 
 
+    const __aseelNativeAndroidStartup = isAseelNativeAndroid();
     applySavedTheme();
     applyUserSession();
-    renderMenu();
-    renderHomeItems();
+    if (!__aseelNativeAndroidStartup) {
+      renderMenu();
+      renderHomeItems();
+    }
     renderUserOrders();
     updateNotifBadge();
   
@@ -10295,7 +9390,7 @@ async function v54UploadDataImage(dataUrl,scope){
  await v54UploadObject(path,blob,blob.type||'image/webp');return V54_SB_URL+'/storage/v1/object/public/'+V54_CONTENT_BUCKET+'/'+v54EncodedPath(path);
 }
 function v54MergeRows(base,updates){const rows=Array.isArray(base)?base.slice():[];for(const update of updates){const i=rows.findIndex(x=>x.section_key===update.section_key&&x.item_key===update.item_key);if(i>=0){const oldTime=Date.parse(rows[i].updated_at||0)||0,newTime=Date.parse(update.updated_at||0)||0;if(newTime>=oldTime)rows[i]={...rows[i],...update};}else rows.push(update);}return rows;}
-function v54ApplySharedSettings(settings,skipKeys=[]){if(!settings||typeof settings!=='object')return;const skip=new Set(Array.isArray(skipKeys)?skipKeys:[]);v54ApplyingRemoteSettings=true;try{for(const key of V54_SHARED_SETTING_KEYS){if(!skip.has(key)&&Object.prototype.hasOwnProperty.call(settings,key)){const value=settings[key];if(value===null)v54NativeStorageRemoveItem.call(localStorage,key);else if(typeof value==='string')v54NativeStorageSetItem.call(localStorage,key,value);}}}catch(e){console.warn('V54 shared settings local cache postponed:',e?.message||e);}finally{v54ApplyingRemoteSettings=false;}try{window.applySavedTheme?.();if(Object.prototype.hasOwnProperty.call(settings,'almutamayiz_logo')&&settings.almutamayiz_logo===null){const img=$('header-logo-img'),badge=$('default-logo-badge');if(img){img.src=window.ASEEL_RELEASE.headerLogo||'icon-192.png';img.classList.remove('hidden','rounded-full');img.style.borderRadius='0';img.style.objectFit='contain';}badge?.classList.add('hidden');}if(Object.prototype.hasOwnProperty.call(settings,'almutamayiz_cover')&&settings.almutamayiz_cover===null){const cover=$('sidebar-cover');if(cover){cover.style.backgroundImage='url("5e8a75377e913c03.png")';cover.style.backgroundSize='cover';cover.style.backgroundPosition='center center';cover.textContent='';}}const scale=Number(localStorage.getItem('alaseel_font_scale_v45')||1);if(Number.isFinite(scale))document.documentElement.style.fontSize=(Math.min(1.35,Math.max(.85,scale))*16)+'px';window.renderHomeItems?.();window.renderMenu?.();window.renderUpdatesTab?.();window.v47ApplySharedSettings?.();try{document.dispatchEvent(new CustomEvent('v54-shared-settings-applied'));}catch(_){} }catch(e){console.warn('V54 apply shared settings postponed:',e?.message||e);}}
+function v54ApplySharedSettings(settings,skipKeys=[]){if(!settings||typeof settings!=='object')return;const skip=new Set(Array.isArray(skipKeys)?skipKeys:[]);v54ApplyingRemoteSettings=true;try{for(const key of V54_SHARED_SETTING_KEYS){if(!skip.has(key)&&Object.prototype.hasOwnProperty.call(settings,key)){const value=settings[key];if(value===null)v54NativeStorageRemoveItem.call(localStorage,key);else if(typeof value==='string')v54NativeStorageSetItem.call(localStorage,key,value);}}}catch(e){console.warn('V54 shared settings local cache postponed:',e?.message||e);}finally{v54ApplyingRemoteSettings=false;}try{window.applySavedTheme?.();if(Object.prototype.hasOwnProperty.call(settings,'almutamayiz_logo')&&settings.almutamayiz_logo===null){const img=$('header-logo-img'),badge=$('default-logo-badge');if(img){img.src=window.ASEEL_RELEASE.headerLogo||'icon-192.png';img.classList.remove('hidden','rounded-full');img.style.borderRadius='0';img.style.objectFit='contain';}badge?.classList.add('hidden');}if(Object.prototype.hasOwnProperty.call(settings,'almutamayiz_cover')&&settings.almutamayiz_cover===null){const cover=$('sidebar-cover');if(cover){window.applySidebarCoverIfVisible?.();cover.textContent='';}}const scale=Number(localStorage.getItem('alaseel_font_scale_v45')||1);if(Number.isFinite(scale))document.documentElement.style.fontSize=(Math.min(1.35,Math.max(.85,scale))*16)+'px';const nativeAndroid=window.isAseelNativeAndroid?.()===true;const activeTabId=document.querySelector('.tab-section.active[id^="tab-"]')?.id||'';if(!nativeAndroid||activeTabId==='tab-home')window.renderHomeItems?.();if(!nativeAndroid||activeTabId==='tab-menu')window.renderMenu?.();if(!nativeAndroid||activeTabId==='tab-updates')window.renderUpdatesTab?.();window.v47ApplySharedSettings?.();try{document.dispatchEvent(new CustomEvent('v54-shared-settings-applied'));}catch(_){} }catch(e){console.warn('V54 apply shared settings postponed:',e?.message||e);}}
 function v54CurrentSharedDatasets(){try{return window.v31V22API?.getSharedOwnerConfig?.()||{stationOptions:[],addons:[],training:[]};}catch(e){console.warn('V54 shared dataset snapshot unavailable:',e?.message||e);return {stationOptions:[],addons:[],training:[]};}}
 function v54StableJson(value){if(Array.isArray(value))return '['+value.map(v54StableJson).join(',')+']';if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+v54StableJson(value[k])).join(',')+'}';return JSON.stringify(value===undefined?null:value);}
 function v54ApplySharedDatasets(datasets,skipKeys=[]){if(!datasets||typeof datasets!=='object'||typeof window.v31V22API?.applySharedOwnerConfig!=='function')return false;const skip=new Set(skipKeys);const selected={};for(const key of ['stationOptions','addons','training'])if(Array.isArray(datasets[key])&&!skip.has(({stationOptions:'almutamayiz_station_catalog_v22',addons:'almutamayiz_addons_v22',training:'almutamayiz_bot_training_v22'})[key]))selected[key]=datasets[key];if(!Object.keys(selected).length)return false;v54ApplyingRemoteDatasets=true;try{window.v31V22API.applySharedOwnerConfig(selected);return true;}finally{v54ApplyingRemoteDatasets=false;}}

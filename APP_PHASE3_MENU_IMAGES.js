@@ -118,7 +118,14 @@
     if (typeof original !== 'function' || original.__v55ImageRepair) return false;
     const wrapped = function (items) {
       const mapped = Array.isArray(items) ? items.map(mappedItem) : items;
-      return original.apply(this, [mapped, ...Array.prototype.slice.call(arguments, 1)]);
+      const rendered = original.apply(this, [mapped, ...Array.prototype.slice.call(arguments, 1)]);
+      if (typeof rendered !== 'string') return rendered;
+      return rendered.replace(/<img\\b([^>]*)>/gi, (tag, attrs) => {
+        let next = attrs;
+        if (!/\\bloading\\s*=/.test(next)) next += ' loading="lazy"';
+        if (!/\\bdecoding\\s*=/.test(next)) next += ' decoding="async"';
+        return '<img' + next + '>';
+      });
     };
     wrapped.__v55ImageRepair = true;
     window.renderProductCards = wrapped;

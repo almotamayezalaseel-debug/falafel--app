@@ -21,6 +21,73 @@ function adb(args, options = {}) {
   });
 }
 
+function parseNativeGfxInfo(output) {
+  const pick = (pattern) => {
+    const match = String(output || '').match(pattern);
+    return match ? Number(match[1].replace(/,/g,'')) : null;
+  };
+  const totalFrames = pick(/Total frames rendered:\s*([\d,]+)/i);
+  const jankyFrames = pick(/Janky frames:\s*([\d,]+)/i);
+  const jankyPercentMatch = String(output || '').match(/Janky frames:\s*[\d,]+\s*\(([\d.]+)%\)/i);
+  const profile = String(output || '').split('---PROFILEDATA---')[1]?.split('---PROFILEDATA---')[0] || '';
+  const frameDurations = [];
+  for (const line of profile.split(/\r?\n/)) {
+    const cells = line.split(',');
+    if (cells.length < 14) continue;
+    const intended = Number(cells[1]);
+    const completed = Number(cells[13]);
+    if (Number.isFinite(intended) && Number.isFinite(completed) && intended > 0 && completed >= intended) {
+      frameDurations.push((completed - intended) / 1e6);
+    }
+  }
+  frameDurations.sort((a,b)=>a-b);
+  const percentile = p => frameDurations.length
+    ? Math.round(frameDurations[Math.min(frameDurations.length-1,Math.ceil(frameDurations.length*p)-1)]*10)/10 : null;
+  return {
+    totalFrames, jankyFrames,
+    jankyPercent: jankyPercentMatch ? Number(jankyPercentMatch[1]) : null,
+    slowUiThread: pick(/Number Slow UI thread:\s*(\d+)/i),
+    slowBitmapUploads: pick(/Number Slow bitmap uploads:\s*(\d+)/i),
+    slowDrawCommands: pick(/Number Slow issue draw commands:\s*(\d+)/i),
+    parsedFrameCount: frameDurations.length,
+    maxFrameMs: frameDurations.length ? Math.round(frameDurations[frameDurations.length-1]*10)/10 : null,
+    p99FrameMs: percentile(0.99),
+    framesOver1500Ms: frameDurations.filter(x=>x>1500).length
+  };
+}
+function resetNativeFrameObservation() {
+  const result = { gfxInfoReset:false, logcatCleared:false, errors:[] };
+  try { adb(['shell','dumpsys','gfxinfo',APP_ID,'reset'],{timeout:12000}); result.gfxInfoReset=true; }
+  catch(error) { result.errors.push('gfxinfo reset: '+String(error?.message||error)); }
+  try { adb(['logcat','-c'],{timeout:12000}); result.logcatCleared=true; }
+  catch(error) { result.errors.push('logcat clear: '+String(error?.message||error)); }
+  return result;
+}
+async function captureNativeFrameObservation(label, appPid) {
+  const result = { label, appPid:String(appPid||''), gfxInfo:null, choreographerSkippedFrames:[], captureErrors:[] };
+  try {
+    const raw = adb(['shell','dumpsys','gfxinfo',APP_ID,'framestats'],{timeout:20000,maxBuffer:16*1024*1024});
+    await fs.writeFile(path.join(EVIDENCE,label+'-gfxinfo-framestats.txt'),raw);
+    result.gfxInfo = parseNativeGfxInfo(raw);
+  } catch(error) { result.captureErrors.push('gfxinfo: '+String(error?.message||error)); }
+  try {
+    const raw = adb(['logcat','-d','-v','threadtime','-s','Choreographer:I'],{timeout:20000,maxBuffer:16*1024*1024});
+    await fs.writeFile(path.join(EVIDENCE,label+'-choreographer-logcat.txt'),raw);
+    const pid = String(appPid||'').trim();
+    const pattern = /^\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+\s+(\d+)\s+\d+\s+I\s+Choreographer:\s+Skipped\s+(\d+)\s+frames/i;
+    for (const line of raw.split(/\r?\n/)) {
+      const match = line.match(pattern);
+      if (match && match[1]===pid) result.choreographerSkippedFrames.push({line,frames:Number(match[2])});
+    }
+  } catch(error) { result.captureErrors.push('Choreographer logcat: '+String(error?.message||error)); }
+  result.maxChoreographerSkippedFrames = result.choreographerSkippedFrames.reduce((m,x)=>Math.max(m,x.frames),0);
+  result.nativeFreezeDetected = !!(
+    (result.gfxInfo?.maxFrameMs!=null && result.gfxInfo.maxFrameMs>1500) ||
+    result.maxChoreographerSkippedFrames>=90
+  );
+  return result;
+}
+
 let webViewNetworkOffline = true;
 function enableOfflineModeForTest() {
   const attempts = [];
@@ -700,6 +767,9 @@ async function tap(selector, label, position = {x:0.5,y:0.5}, options = {}) {
   report.lastTap=record;
   report.tapHistory ||= [];
   report.tapHistory.push(record);
+  report.tapResponseHistory ||= [];
+  report.tapResponseHistory.push({label,responseMs:tapResponseMs});
+  process.stdout.write('TAP_RESPONSE '+label+' '+tapResponseMs+'ms\\n');
   return record;
 }
 async function tapWithTopOffsetFallback(selector,label,expected){
@@ -1045,13 +1115,8 @@ try {
   await new Promise(resolve => setTimeout(resolve, 1200));
   adb(['shell', 'am', 'force-stop', APP_ID]);
   adb(['shell', 'monkey', '-p', APP_ID, '-c', 'android.intent.category.LAUNCHER', '1'], { timeout: 20000 });
-  try {
-    adb(['shell','sh','-c','screenrecord --size 720x1560 --bit-rate 1600000 --time-limit 180 /sdcard/aseel-android-webview-acceptance.mp4 >/dev/null 2>&1 &'], {timeout:10000});
-    report.videoRecordingStarted = true;
-  } catch (error) {
-    report.videoRecordingStarted = false;
-    report.videoRecordingWarning = String(error);
-  }
+  report.videoRecordingStarted = false;
+  report.videoRecordingWarning = 'Disabled during responsiveness benchmark to avoid adding emulator graphics load; PNG screenshots and logs remain enabled.';
 
   const pid = await waitUntil(() => {
     try {
@@ -1362,6 +1427,21 @@ try {
   }
 
   if (boot.policyVisible) {
+    await test('Native Android defers hidden menu and sidebar imagery until requested', async () => {
+      const state=await page.evaluate(()=>({
+        nativeAndroid:!!(window.Capacitor&&window.Capacitor.isNativePlatform?.()&&window.Capacitor.getPlatform?.()==='android'),
+        menuCards:document.querySelectorAll('#menu-items-grid .product-card').length,
+        menuImages:document.querySelectorAll('#menu-items-grid img').length,
+        homeCards:document.querySelectorAll('#home-items-grid .product-card').length,
+        sidebarBackground:getComputedStyle(document.getElementById('sidebar-cover')||document.body).backgroundImage,
+        chatRobotLoading:document.querySelector('#tab-chat img[src*="assistant-robot-gold"]')?.loading||'missing'
+      }));
+      if(!state.nativeAndroid)throw new Error('Native Android environment was not detected.');
+      if(state.menuCards||state.menuImages||state.homeCards||state.sidebarBackground!=='none'||state.chatRobotLoading!=='lazy')
+        throw new Error('Hidden media was rendered/loaded before customer interaction: '+JSON.stringify(state));
+      return JSON.stringify(state);
+    });
+
     const consentPassed=await test('Privacy policy can be read to the end and accepted using Android touch input', async () => {
       const initialConsent=await page.evaluate(()=>({
         checkboxDisabled:window.document.getElementById('policy-consent-check-v21')?.disabled===true,
@@ -1386,6 +1466,7 @@ try {
 
   await test('Offline Android home stays alive for 10 seconds with zero user input', async () => {
     const pidBefore=adb(['shell','pidof',APP_ID]).trim();
+    const nativeFrameReset=resetNativeFrameObservation();
     const waitMs=await page.evaluate(()=>{
       const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
       const readyAt=Number(startup?.mainUiReadyAt||0);
@@ -1434,11 +1515,14 @@ try {
         startup
       };
     });
+    result.nativeFrameReset=nativeFrameReset;
+    result.nativeFrameStats=await captureNativeFrameObservation('offline-10-second-idle',pidBefore);
     const pidAfter=adb(['shell','pidof',APP_ID]).trim();
     result.pidBefore=pidBefore;result.pidAfter=pidAfter;result.sameProcess=!!pidBefore&&pidBefore===pidAfter;
     report.androidDevice.offlineNoTouchIdle=result;
     if(result.elapsedSinceMainUiReadyMs<10000||result.ticks<85||result.frameCount<150||
        result.maxTimerGapMs>1500||result.maxFrameGapMs>1500||result.longTasks.length||
+       result.nativeFrameStats.nativeFreezeDetected||
        result.online!==false||result.visibility!=='visible'||result.activeTab!=='tab-home'||!result.sameProcess){
       throw new Error('Offline app froze or stopped painting during the 10-second zero-input launch window: '+JSON.stringify(result));
     }
@@ -1449,10 +1533,16 @@ try {
     const menuTap=await tap('#bnav-menu','first real menu touch after 10-second offline idle',
       {x:0.5,y:0.5},{refreshNativeBounds:false,lightweight:true,responseTimeoutMs:2500});
     const menuMs=menuTap.tapResponseMs;
+    const menuRenderStarted=Date.now();
+    await page.waitForFunction(()=>document.querySelectorAll('#menu-items-grid .product-card').length>0,null,{timeout:4000});
+    const menuRenderMs=Date.now()-menuRenderStarted;
     const homeTap=await tap('#bnav-home','home touch after offline idle menu touch',
       {x:0.5,y:0.5},{refreshNativeBounds:false,lightweight:true,responseTimeoutMs:2500});
     const homeMs=homeTap.tapResponseMs;
-    started=Date.now();
+    const homeRenderStarted=Date.now();
+    await page.waitForFunction(()=>document.querySelectorAll('#home-items-grid .product-card').length>0,null,{timeout:4000});
+    const homeRenderMs=Date.now()-homeRenderStarted;
+    const started=Date.now();
     adb(['shell','input','keyevent','4']);
     await page.waitForFunction(()=>{
       const modal=document.getElementById('exit-app-modal');
@@ -1462,7 +1552,7 @@ try {
     await screenshot(page,'offline-10-second-idle-exit-prompt.png');
     await tap('#exit-app-modal button[onclick="stayInApp()"]','stay in app after offline idle exit prompt');
     await page.waitForFunction(()=>document.getElementById('tab-home')?.classList.contains('active')===true,null,{timeout:4000});
-    const result={menuMs,homeMs,backPromptMs:backMs,exitPromptVisible:true};
+    const result={menuMs,homeMs,menuRenderMs,homeRenderMs,backPromptMs:backMs,exitPromptVisible:true};
     report.androidDevice.offlineIdleInteractions=result;
     if(menuMs>7000||homeMs>7000||backMs>5000)throw new Error('Offline post-idle controls exceeded their response windows: '+JSON.stringify(result));
     return JSON.stringify(result);
@@ -1810,6 +1900,7 @@ try {
   const onlineNoTouchStable = await test('Connected Android launch stays alive for 10 seconds without input, then menu, home and Back respond', async () => {
     // Use a second fresh process so no click can accidentally hide a freeze
     // before the requested ten-second connected idle window has elapsed.
+    const nativeFrameReset = resetNativeFrameObservation();
     await restartAppForFreshOnlineLaunch(true);
     const pidBefore = String(report.androidDevice.appPid || adb(['shell','pidof',APP_ID]).trim());
     const timerStart = await page.evaluate(() => {
@@ -1886,6 +1977,8 @@ try {
         startup
       };
     });
+    idleAtTenSeconds.nativeFrameReset=nativeFrameReset;
+    idleAtTenSeconds.nativeFrameStats=await captureNativeFrameObservation('online-10-second-idle',pidBefore);
     const pidAfterIdle=adb(['shell','pidof',APP_ID]).trim();
     const probe=await page.evaluate(async()=>{
       try{return await Promise.race([
@@ -1905,6 +1998,7 @@ try {
     if(idleAtTenSeconds.elapsedSinceMainUiReadyMs<10000||idleAtTenSeconds.observedMs<10000||
        idleAtTenSeconds.ticks<85||idleAtTenSeconds.frameCount<150||
        idleAtTenSeconds.maxTimerGapMs>1500||idleAtTenSeconds.longTasks.length||
+       idleAtTenSeconds.nativeFrameStats.nativeFreezeDetected||
        idleAtTenSeconds.online!==true||idleAtTenSeconds.visibility!=='visible'||
        idleAtTenSeconds.activeTab!=='tab-home'||!idleAtTenSeconds.sameProcess||!probe.reachable){
       throw new Error('Connected app froze or stopped painting during the 10-second zero-input window: '+JSON.stringify(idleAtTenSeconds));
@@ -1914,10 +2008,16 @@ try {
     const menuTap=await tap('#bnav-menu','first physical menu touch after 10-second connected idle',
       {x:0.5,y:0.5},{refreshNativeBounds:false,lightweight:true,responseTimeoutMs:2500});
     const menuMs=menuTap.tapResponseMs;
+    const menuRenderStarted=Date.now();
+    await page.waitForFunction(()=>document.querySelectorAll('#menu-items-grid .product-card').length>0,null,{timeout:4000});
+    const menuRenderMs=Date.now()-menuRenderStarted;
     const homeTap=await tap('#bnav-home','home touch after 10-second connected idle',
       {x:0.5,y:0.5},{refreshNativeBounds:false,lightweight:true,responseTimeoutMs:2500});
     const homeMs=homeTap.tapResponseMs;
-    began=Date.now();
+    const homeRenderStarted=Date.now();
+    await page.waitForFunction(()=>document.querySelectorAll('#home-items-grid .product-card').length>0,null,{timeout:4000});
+    const homeRenderMs=Date.now()-homeRenderStarted;
+    const began=Date.now();
     adb(['shell','input','keyevent','4']);
     await page.waitForFunction(()=>{
       const modal=document.getElementById('exit-app-modal');
@@ -1955,7 +2055,7 @@ try {
     postWindow.pidBefore=pidBefore;postWindow.pidAfter=pidAfter;
     postWindow.sameProcess=!!pidBefore&&pidBefore===pidAfter;
     postWindow.renderFrameGapWarning=postWindow.maxFrameGapMs>1500;
-    const interactions={menuMs,homeMs,backPromptMs:backMs,exitPromptVisible:true};
+    const interactions={menuMs,homeMs,menuRenderMs,homeRenderMs,backPromptMs:backMs,exitPromptVisible:true};
     report.androidDevice.onlineIdleInteractions=interactions;
     report.androidDevice.onlineNoTouchPostWindow=postWindow;
     // When WebView frame production stalls, preserve native graphics and
@@ -2596,14 +2696,7 @@ try {
   try {
     if (browser) await browser.close();
   } catch (_) {}
-  try {
-    adb(['shell','sh','-c','pkill -INT screenrecord >/dev/null 2>&1 || true'], {timeout:10000});
-    await new Promise(resolve=>setTimeout(resolve,1800));
-    adb(['pull','/sdcard/aseel-android-webview-acceptance.mp4',path.join(EVIDENCE,'android-webview-interaction.mp4')],{timeout:30000});
-    report.videoFile = 'android-webview-interaction.mp4';
-  } catch (error) {
-    report.videoPullWarning = String(error);
-  }
+  // Continuous screen recording is intentionally disabled during frame timing tests.
   if (devtoolsPortForwarded) {
     try { adb(['forward', '--remove', 'tcp:9222']); } catch (_) {}
   }
