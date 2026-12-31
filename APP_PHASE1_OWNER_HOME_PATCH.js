@@ -57,14 +57,29 @@
 
   function renderHomeAssortment() {
     const grid = $('home-items-grid');
-    if (!grid) return;
+    if (!grid) return false;
+    const cap=window.Capacitor;
+    const nativeAndroid=!!(cap&&cap.isNativePlatform?.()&&cap.getPlatform?.()==='android');
+    if(nativeAndroid){
+      let consent=window.extra21HasConsent?.()===true||window.AseelStartupGate?.hasConsent?.()===true;
+      if(!consent){
+        try{const saved=JSON.parse(localStorage.getItem('almutamayiz_policy_consent_v21')||'null');consent=!!(saved&&saved.version==='44.0'&&saved.acceptedAt);}catch(_){}
+      }
+      const activeTab=document.querySelector('.tab-section.active[id^="tab-"]')?.id||'';
+      if(!consent||activeTab!=='tab-home'){
+        window.__ASEEL_HOME_ASSORTMENT_DEFERRED__={consent,activeTab,at:Date.now()};
+        return false;
+      }
+    }
     const items = selectHomeAssortment(window.appItems || (typeof appItems !== 'undefined' ? appItems : []));
     const renderer = window.renderProductCards || window.renderProductCardsV22;
     if (typeof renderer === 'function') {
       grid.innerHTML = items.length
         ? renderer(items, 'home')
         : '<p class="col-span-2 text-center text-gray-400 py-8">لا توجد أصناف متاحة حالياً.</p>';
+      return true;
     }
+    return false;
   }
 
   // Replace the global renderer as well as the classic-script binding where available.

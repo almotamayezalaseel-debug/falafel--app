@@ -78,6 +78,30 @@
     const b=$('policy-accept-v21'), c=$('policy-consent-check-v21');
     if(b)b.disabled=!(c && c.checked && !busy);
   }
+  function installNativeRenderGuards() {
+    if(!nativeAndroid()||window.__ASEEL_NATIVE_RENDER_GUARD__?.installed)return;
+    const state={installed:true,version:'55.20.0',blocked:{renderHomeItems:0,renderMenu:0},lastBlock:{}};
+    const bind=(name,tab)=>{
+      const original=window[name];
+      if(typeof original!=='function'||original.__aseelNativeConsentGuard)return;
+      const guarded=function(){
+        const active=document.querySelector('.tab-section.active[id^="tab-"]')?.id||'';
+        if(!hasConsent()||active!=='tab-'+tab){
+          state.blocked[name]=(state.blocked[name]||0)+1;
+          state.lastBlock[name]={activeTab:active,consent:hasConsent(),at:Date.now()};
+          return false;
+        }
+        return original.apply(this,arguments);
+      };
+      guarded.__aseelNativeConsentGuard=true;
+      guarded.__aseelOriginal=original;
+      window[name]=guarded;
+      try{if(name==='renderHomeItems')renderHomeItems=guarded;else if(name==='renderMenu')renderMenu=guarded;}catch(_){}
+    };
+    bind('renderHomeItems','home');
+    bind('renderMenu','menu');
+    window.__ASEEL_NATIVE_RENDER_GUARD__=state;
+  }
   function enterHome() {
     hide('privacy-policy-modal');
     hide('v39-first-screen');
@@ -204,6 +228,7 @@
       event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();accept();
     },true);
     if(nativeAndroid())$('v52-install-help')?.remove();
+    installNativeRenderGuards();
     window.extra21HasConsent=hasConsent;
     window.extra21GetConsent=record;
     window.showPrivacyPolicyV21=showConsent;

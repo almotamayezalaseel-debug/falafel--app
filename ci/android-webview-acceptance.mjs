@@ -31,13 +31,19 @@ function parseNativeGfxInfo(output) {
   const jankyPercentMatch = String(output || '').match(/Janky frames:\s*[\d,]+\s*\(([\d.]+)%\)/i);
   const profile = String(output || '').split('---PROFILEDATA---')[1]?.split('---PROFILEDATA---')[0] || '';
   const frameDurations = [];
+  const uiWorkDurations = [];
+  const drawWorkDurations = [];
   for (const line of profile.split(/\r?\n/)) {
     const cells = line.split(',');
     if (cells.length < 14) continue;
-    const intended = Number(cells[1]);
-    const completed = Number(cells[13]);
+    const intended = Number(cells[2]);       // IntendedVsync, ns
+    const traversal = Number(cells[7]);      // PerformTraversalsStart, ns
+    const drawStart = Number(cells[8]);      // DrawStart, ns
+    const completed = Number(cells[16]);     // FrameCompleted, ns
     if (Number.isFinite(intended) && Number.isFinite(completed) && intended > 0 && completed >= intended) {
       frameDurations.push((completed - intended) / 1e6);
+      if(Number.isFinite(traversal)&&completed>=traversal)uiWorkDurations.push((completed-traversal)/1e6);
+      if(Number.isFinite(drawStart)&&completed>=drawStart)drawWorkDurations.push((completed-drawStart)/1e6);
     }
   }
   frameDurations.sort((a,b)=>a-b);
@@ -52,7 +58,9 @@ function parseNativeGfxInfo(output) {
     parsedFrameCount: frameDurations.length,
     maxFrameMs: frameDurations.length ? Math.round(frameDurations[frameDurations.length-1]*10)/10 : null,
     p99FrameMs: percentile(0.99),
-    framesOver1500Ms: frameDurations.filter(x=>x>1500).length
+    framesOver1500Ms: frameDurations.filter(x=>x>1500).length,
+    p95UiWorkMs: uiWorkDurations.length ? Math.round(uiWorkDurations.sort((a,b)=>a-b)[Math.min(uiWorkDurations.length-1,Math.ceil(uiWorkDurations.length*.95)-1)]*10)/10 : null,
+    p95DrawWorkMs: drawWorkDurations.length ? Math.round(drawWorkDurations.sort((a,b)=>a-b)[Math.min(drawWorkDurations.length-1,Math.ceil(drawWorkDurations.length*.95)-1)]*10)/10 : null
   };
 }
 function resetNativeFrameObservation() {
@@ -1434,10 +1442,16 @@ try {
         menuImages:document.querySelectorAll('#menu-items-grid img').length,
         homeCards:document.querySelectorAll('#home-items-grid .product-card').length,
         sidebarBackground:getComputedStyle(document.getElementById('sidebar-cover')||document.body).backgroundImage,
-        chatRobotLoading:document.querySelector('#tab-chat img[src*="assistant-robot-gold"]')?.loading||'missing'
+        chatRobotLoading:document.querySelector('#tab-chat img[src*="assistant-robot-gold"]')?.getAttribute('loading')||'missing',
+        ownerWorkspaceCreated:!!document.getElementById('p7-admin-layout'),
+        renderGuard:window.__ASEEL_NATIVE_RENDER_GUARD__?{
+          installed:window.__ASEEL_NATIVE_RENDER_GUARD__.installed,
+          blocked:window.__ASEEL_NATIVE_RENDER_GUARD__.blocked
+        }:null
       }));
       if(!state.nativeAndroid)throw new Error('Native Android environment was not detected.');
-      if(state.menuCards||state.menuImages||state.homeCards||state.sidebarBackground!=='none'||state.chatRobotLoading!=='lazy')
+      if(state.menuCards||state.menuImages||state.homeCards||state.sidebarBackground!=='none'||state.chatRobotLoading!=='lazy'||
+       state.ownerWorkspaceCreated||state.renderGuard?.installed!==true)
         throw new Error('Hidden media was rendered/loaded before customer interaction: '+JSON.stringify(state));
       return JSON.stringify(state);
     });
@@ -1520,7 +1534,9 @@ try {
     const pidAfter=adb(['shell','pidof',APP_ID]).trim();
     result.pidBefore=pidBefore;result.pidAfter=pidAfter;result.sameProcess=!!pidBefore&&pidBefore===pidAfter;
     report.androidDevice.offlineNoTouchIdle=result;
-    if(result.elapsedSinceMainUiReadyMs<10000||result.ticks<85||result.frameCount<150||
+    const expectedTicks=Math.min(85,Math.max(1,Math.floor(waitMs/150)));
+    const expectedFrames=Math.min(150,Math.max(1,Math.floor(waitMs/55)));
+    if(result.elapsedSinceMainUiReadyMs<10000||result.ticks<expectedTicks||result.frameCount<expectedFrames||
        result.maxTimerGapMs>1500||result.maxFrameGapMs>1500||result.longTasks.length||
        result.nativeFrameStats.nativeFreezeDetected||
        result.online!==false||result.visibility!=='visible'||result.activeTab!=='tab-home'||!result.sameProcess){

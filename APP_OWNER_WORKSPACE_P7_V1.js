@@ -482,11 +482,12 @@
     }
   }
   function schedule() {
+    if (!active()) return false;
     if (rebuildTimer) clearTimeout(rebuildTimer);
     rebuildTimer = setTimeout(() => {
       rebuildTimer = null;
       const view = ensureLayout(); if (!view) return;
-      moveSearch(view.sidebar); renderNav(view.sidebar); cleanLegacyLocalAdmin(); applyArabicOwnerMode();
+      moveSearch(view.sidebar); renderNav(view.sidebar); applyArabicOwnerMode();
       if (!mainObserver && view.main) {
         mainObserver = new MutationObserver(() => { schedule(); });
         mainObserver.observe(view.main,{childList:true,subtree:true});
@@ -494,24 +495,51 @@
     },90);
   }
 
-  function boot() {
-    if (!$(ROOT_ID)) return;
-    addStyles(); ensureLayout(); startObservers(); schedule();
+  function startAuthorizedWorkspace() {
+    if (workspaceStarted || !active()) return false;
+    workspaceStarted = true;
+    addStyles();
+    ensureLayout();
+    startObservers();
     document.addEventListener('v46-owner-ready',schedule);
     document.addEventListener('v45-owner-ready',schedule);
+    schedule();
+    return true;
+  }
+
+  function boot() {
+    const root=$(ROOT_ID);
+    if (!root) return;
+    // One-time removal of retired local-owner entry; never build/scan the hidden
+    // admin workspace for an ordinary customer launch.
+    cleanLegacyLocalAdmin();
+    const check=()=>{
+      applyArabicOwnerMode();
+      if(active())startAuthorizedWorkspace();
+    };
+    document.addEventListener('v46-owner-ready',check);
+    document.addEventListener('v45-owner-ready',check);
+    document.addEventListener('aseel:android-safe-tab-changed',check);
+    const routeObserver=new MutationObserver(check);
+    routeObserver.observe(root,{attributes:true,attributeFilter:['class']});
     document.addEventListener('click',e=>{
-      if (e.target.closest('#v56-owner-drawer-open')) { e.preventDefault(); setSidebarOpen(true); }
-      const manage=e.target.closest('[data-v46-owner-action=\"manage\"]');
-      if (manage) { const navButton=[...document.querySelectorAll('#p7-owner-nav button[data-target]')].find(b=>b.dataset.target==='v46-content-manager'); if(navButton){e.preventDefault();navButton.click();} }
+      const target=e.target;
+      if(!target?.closest)return;
+      if(target.closest('#v56-owner-drawer-open')){e.preventDefault();setSidebarOpen(true);}
+      const manage=target.closest('[data-v46-owner-action="manage"]');
+      if(manage){
+        const navButton=[...document.querySelectorAll('#p7-owner-nav button[data-target]')].find(b=>b.dataset.target==='v46-content-manager');
+        if(navButton){e.preventDefault();navButton.click();}
+      }
     },true);
-    const check = () => { applyArabicOwnerMode(); if (active()) schedule(); };
     document.addEventListener('keydown',e=>{if(e.key==='Escape')setSidebarOpen(false);});
     document.addEventListener('visibilitychange',check);
     window.addEventListener('pageshow',check);
     window.addEventListener('focus',check);
     window.addEventListener('online',check);
     window.addEventListener('popstate',check);
-    stateCheckTimer = setInterval(check,5000);
+    stateCheckTimer=setInterval(check,5000);
+    check();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',boot,{once:true}); else boot();

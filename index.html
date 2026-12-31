@@ -4150,7 +4150,20 @@ body#app-body #p2-general-settings .p2-toggle-row input[type=checkbox]{box-sizin
     };
 
     async function flushCustomerPendingV21(){await flushOrderQueueV21();}
-    function v21ShouldPauseBackgroundCloud(){try{const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__;if(startup?.installed&&startup.quiet===true)return true;return !navigator.onLine||sessionStorage.getItem('v45_offline_owner_active')==='1'||window.v45OfflineOwnerMode===true||window.currentUser?.offline===true;}catch(_){return !navigator.onLine||window.v45OfflineOwnerMode===true||window.currentUser?.offline===true;}}
+    function v21ShouldPauseBackgroundCloud(){
+      try{
+        const cap=window.Capacitor;
+        const nativeAndroid=!!(cap&&cap.isNativePlatform?.()&&cap.getPlatform?.()==='android');
+        if(nativeAndroid){
+          let consent=false;
+          try{const value=JSON.parse(localStorage.getItem('almutamayiz_policy_consent_v21')||'null');consent=!!(value&&value.version==='44.0'&&value.acceptedAt);}catch(_){}
+          if(!consent)return true;
+        }
+        const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__;
+        if(startup?.installed&&startup.quiet===true)return true;
+        return !navigator.onLine||sessionStorage.getItem('v45_offline_owner_active')==='1'||window.v45OfflineOwnerMode===true||window.currentUser?.offline===true;
+      }catch(_){return !navigator.onLine||window.v45OfflineOwnerMode===true||window.currentUser?.offline===true;}
+    }
     window.v45ShouldPauseBackgroundCloud=v21ShouldPauseBackgroundCloud;
     window.addEventListener('online',()=>{if(v21ShouldPauseBackgroundCloud())return;flushCustomerPendingV21().catch(()=>{});});
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!v21ShouldPauseBackgroundCloud()){}});
@@ -6132,7 +6145,14 @@ window.addEventListener('load',()=>setTimeout(v32RemoveOwnerSpecificEntry,300));
   window.setCatFilter=function(cat){activeCategory=CATEGORIES.some(x=>x.id===cat)?cat:'all';if(activeCategory==='ramadan-day'&&!ramadanIsOpen())activeCategory='all';try{currentCat=activeCategory;currentSubCat=null;}catch(_){}buildCategoryNav();renderMenuByCategory();};
   window.addMenuCategories=buildCategoryNav;
   window.renderMenu=renderMenuByCategory;
-  function initCategories(){buildCategoryNav();renderMenuByCategory();const search=$('menu-search-input');if(search&&!search.dataset.v37Bound){search.dataset.v37Bound='1';search.addEventListener('input',renderMenuByCategory);}}
+  function initCategories(){
+    buildCategoryNav();
+    const nativeAndroid=window.isAseelNativeAndroid?.()===true;
+    const menuIsActive=$('tab-menu')?.classList.contains('active')===true;
+    if(!nativeAndroid||menuIsActive)renderMenuByCategory();
+    const search=$('menu-search-input');
+    if(search&&!search.dataset.v37Bound){search.dataset.v37Bound='1';search.addEventListener('input',renderMenuByCategory);}
+  }
 
   // B. Owner access: ten consecutive taps on the upper-right header logo, then Supabase Auth + owner_access only.
   async function timedFetch(url,options={},timeoutMs=12000){
