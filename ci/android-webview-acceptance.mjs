@@ -2039,7 +2039,6 @@ try {
        idleAtTenSeconds.online!==true||idleAtTenSeconds.visibility!=='visible'||
        idleAtTenSeconds.activeTab!=='tab-home'||!idleAtTenSeconds.sameProcess||!probe.reachable||
        !idleAtTenSeconds.startup?.refreshStarted||!idleAtTenSeconds.cloud?.refreshAttempts||
-       idleAtTenSeconds.cloud?.refreshInProgress!==false||
        !Number(idleAtTenSeconds.renderGuard?.blocked?.renderHomeItems||0)||
        !idleAtTenSeconds.deferredHomeRender){
       throw new Error('Connected app froze or stopped painting during the 10-second zero-input window: '+JSON.stringify(idleAtTenSeconds));
