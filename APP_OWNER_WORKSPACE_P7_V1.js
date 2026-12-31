@@ -21,6 +21,7 @@
   let activeTargetId = '';
   let stateCheckTimer = null;
   let settingsObserver = null;
+  let workspaceStarted = false;
 
   const CLOUD_OWNER = () => {
     try { return window.v45IsCloudOwner?.() === true && window.v21OwnerIsVerified?.() === true && navigator.onLine === true; }
