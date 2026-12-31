@@ -145,6 +145,11 @@
     : typeof root.loadV22Public==='function' ? root.loadV22Public : null;
   let menuJobIndex=-1;
   refreshInProgress=true;
+  const nativeAndroid=!!(root.Capacitor&&root.Capacitor.isNativePlatform?.()&&root.Capacitor.getPlatform?.()==='android');
+  if(nativeAndroid){
+   root.__ASEEL_NATIVE_CLOUD_REFRESH_ACTIVE__=true;
+   root.__ASEEL_NATIVE_CLOUD_REFRESH_STARTED_AT__=Date.now();
+  }
   // V24 lives in a private script scope; the stable public bridge is loadPublicCloudDataV21.
   if(publicMenuAllowed&&typeof menuLoader==='function'){
    menuJobIndex=jobs.length;
@@ -171,7 +176,14 @@
    }
    if(failed.length)console.warn('[V57] Shared cloud refresh partially postponed:',failed.map(x=>x.name+': '+String(x.reason||'not_confirmed')).join(' | '),reason);
    return failed.length===0;
-  })().finally(()=>{refreshInProgress=false;refreshFlight=null;});
+  })().finally(()=>{
+   refreshInProgress=false;
+   refreshFlight=null;
+   if(nativeAndroid){
+    root.__ASEEL_NATIVE_CLOUD_REFRESH_ACTIVE__=false;
+    root.__ASEEL_NATIVE_CLOUD_REFRESH_FINISHED_AT__=Date.now();
+   }
+  });
   return refreshFlight;
  }
  function onResume(reason){
@@ -195,7 +207,9 @@
    return {installed:true,version:VERSION,pollIntervalMs:POLL_INTERVAL,debounceMs:DEBOUNCE,
     ownerVerified:ownerVerified(),ownerMenuPending:menu.pending,ownerMenuPendingReason:menu.reason,
     pendingCount:pendingCount(),ownerAttempts,refreshAttempts,lastOwnerSyncAt,lastRefreshAt,lastOwnerResult,
-    ownerBusy:!!ownerFlight,refreshBusy:!!refreshFlight,refreshInProgress};
+    ownerBusy:!!ownerFlight,refreshBusy:!!refreshFlight,refreshInProgress,
+    nativeCloudRefreshActive:root.__ASEEL_NATIVE_CLOUD_REFRESH_ACTIVE__===true,
+    nativeHomeRenderDeferred:root.__ASEEL_NATIVE_HOME_RENDER_DEFERRED__||null};
   }
  });
  root.addEventListener('online',()=>onResume('network-online'));

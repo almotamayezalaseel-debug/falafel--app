@@ -32,18 +32,27 @@ function parseNativeGfxInfo(output) {
   const profile = String(output || '').split('---PROFILEDATA---')[1]?.split('---PROFILEDATA---')[0] || '';
   const frameDurations = [];
   const uiWorkDurations = [];
-  const drawWorkDurations = [];
+  const renderSyncWaitDurations = [];
+  const swapBuffersDurations = [];
+  const gpuWorkDurations = [];
   for (const line of profile.split(/\r?\n/)) {
     const cells = line.split(',');
-    if (cells.length < 14) continue;
-    const intended = Number(cells[2]);       // IntendedVsync, ns
-    const traversal = Number(cells[7]);      // PerformTraversalsStart, ns
-    const drawStart = Number(cells[8]);      // DrawStart, ns
-    const completed = Number(cells[16]);     // FrameCompleted, ns
+    if (cells.length < 20) continue;
+    const intended = Number(cells[2]);        // IntendedVsync, ns
+    const traversal = Number(cells[7]);       // PerformTraversalsStart, ns
+    const drawStart = Number(cells[8]);       // DrawStart, ns
+    const syncQueued = Number(cells[12]);     // SyncQueued, ns
+    const syncStart = Number(cells[13]);      // SyncStart, ns
+    const issueDraw = Number(cells[14]);      // IssueDrawCommandsStart, ns
+    const swapBuffers = Number(cells[15]);    // SwapBuffers, ns
+    const completed = Number(cells[16]);      // FrameCompleted, ns
+    const gpuCompleted = Number(cells[19]);  // GpuCompleted, ns
     if (Number.isFinite(intended) && Number.isFinite(completed) && intended > 0 && completed >= intended) {
       frameDurations.push((completed - intended) / 1e6);
-      if(Number.isFinite(traversal)&&completed>=traversal)uiWorkDurations.push((completed-traversal)/1e6);
-      if(Number.isFinite(drawStart)&&completed>=drawStart)drawWorkDurations.push((completed-drawStart)/1e6);
+      if(Number.isFinite(traversal)&&Number.isFinite(drawStart)&&drawStart>=traversal)uiWorkDurations.push((drawStart-traversal)/1e6);
+      if(Number.isFinite(syncQueued)&&Number.isFinite(syncStart)&&syncStart>=syncQueued)renderSyncWaitDurations.push((syncStart-syncQueued)/1e6);
+      if(Number.isFinite(issueDraw)&&Number.isFinite(swapBuffers)&&swapBuffers>=issueDraw)swapBuffersDurations.push((swapBuffers-issueDraw)/1e6);
+      if(Number.isFinite(issueDraw)&&Number.isFinite(gpuCompleted)&&gpuCompleted>=issueDraw)gpuWorkDurations.push((gpuCompleted-issueDraw)/1e6);
     }
   }
   frameDurations.sort((a,b)=>a-b);
@@ -59,8 +68,10 @@ function parseNativeGfxInfo(output) {
     maxFrameMs: frameDurations.length ? Math.round(frameDurations[frameDurations.length-1]*10)/10 : null,
     p99FrameMs: percentile(0.99),
     framesOver1500Ms: frameDurations.filter(x=>x>1500).length,
-    p95UiWorkMs: uiWorkDurations.length ? Math.round(uiWorkDurations.sort((a,b)=>a-b)[Math.min(uiWorkDurations.length-1,Math.ceil(uiWorkDurations.length*.95)-1)]*10)/10 : null,
-    p95DrawWorkMs: drawWorkDurations.length ? Math.round(drawWorkDurations.sort((a,b)=>a-b)[Math.min(drawWorkDurations.length-1,Math.ceil(drawWorkDurations.length*.95)-1)]*10)/10 : null
+    p95UiTraversalMs: uiWorkDurations.length ? Math.round(uiWorkDurations.sort((a,b)=>a-b)[Math.min(uiWorkDurations.length-1,Math.ceil(uiWorkDurations.length*.95)-1)]*10)/10 : null,
+    p95RenderSyncWaitMs: renderSyncWaitDurations.length ? Math.round(renderSyncWaitDurations.sort((a,b)=>a-b)[Math.min(renderSyncWaitDurations.length-1,Math.ceil(renderSyncWaitDurations.length*.95)-1)]*10)/10 : null,
+    p95SwapBuffersMs: swapBuffersDurations.length ? Math.round(swapBuffersDurations.sort((a,b)=>a-b)[Math.min(swapBuffersDurations.length-1,Math.ceil(swapBuffersDurations.length*.95)-1)]*10)/10 : null,
+    p95GpuWorkMs: gpuWorkDurations.length ? Math.round(gpuWorkDurations.sort((a,b)=>a-b)[Math.min(gpuWorkDurations.length-1,Math.ceil(gpuWorkDurations.length*.95)-1)]*10)/10 : null
   };
 }
 function resetNativeFrameObservation() {
@@ -932,10 +943,21 @@ async function restartAppForFreshOnlineLaunch(trackNoTouch = false){
  // The same Activity, orientation, screen insets and device clock are reused by the fresh process.
  await discoverWebViewBounds();
  const preflightBounds=webViewBounds?{...webViewBounds}:null;
- const preflightViewport=await page.evaluate(()=>({browserNow:Date.now(),width:innerWidth,height:innerHeight}));
+ const preflightViewport=await page.evaluate(()=>{
+  const hitPoint=selector=>{
+   const el=document.querySelector(selector),r=el?.getBoundingClientRect();
+   if(!el||!r)return {exists:false};
+   const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y),cs=getComputedStyle(el);
+   return {exists:true,x,y,width:r.width,height:r.height,
+    visible:r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'&&cs.pointerEvents!=='none',
+    receivesTouch:!!(hit&&(hit===el||el.contains(hit)))};
+  };
+  return {browserNow:Date.now(),width:innerWidth,height:innerHeight,
+   menu:hitPoint('#bnav-menu'),home:hitPoint('#bnav-home')};
+ });
  const preflightNodeNow=Date.now();
  const browserNodeClockOffsetMs=Number(preflightViewport.browserNow)-preflightNodeNow;
- if(!preflightBounds||!preflightViewport.width||!preflightViewport.height||!Number.isFinite(browserNodeClockOffsetMs))
+ if(!preflightBounds||!preflightViewport.width||!preflightViewport.height||!preflightViewport.menu?.visible||!preflightViewport.menu?.receivesTouch||!preflightViewport.home?.visible||!preflightViewport.home?.receivesTouch||!Number.isFinite(browserNodeClockOffsetMs))
   throw new Error('Could not calibrate native WebView bounds and device clock before fresh online launch: '+JSON.stringify({preflightBounds,preflightViewport,browserNodeClockOffsetMs}));
  if(browser){try{await browser.close();}catch(_){}}
  browser=null;page=null;webViewBounds=null;
@@ -1027,7 +1049,43 @@ async function restartAppForFreshOnlineLaunch(trackNoTouch = false){
  const mainUiReadySignal=await page.waitForFunction(()=>{
   const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
   const at=Number(startup?.mainUiReadyAt||0);
-  return at>0?{mainUiReadyAt:at,activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||''}:null;
+  if(at<=0)return null;
+  if(!window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__){
+   window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__=[];
+   try{
+    const observer=new PerformanceObserver(list=>{
+     for(const entry of list.getEntries()){
+      const attribution=Array.isArray(entry.attribution)?entry.attribution.map(item=>({
+       name:item.name||'',entryType:item.entryType||'',containerType:item.containerType||'',
+       containerName:item.containerName||'',containerId:item.containerId||'',containerSrc:item.containerSrc||''
+      })):[];
+      window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__.push({
+       duration:Math.round(entry.duration),startTime:Math.round(entry.startTime),attribution
+      });
+     }
+    });
+    observer.observe({entryTypes:['longtask']});
+   }catch(_){}
+  }
+  if(!window.__ASEEL_FRESH_ONLINE_PROBE__){
+   window.__ASEEL_FRESH_ONLINE_PROBE__=new Promise(resolve=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open('GET','https://cvoicturjwrzqnqufjwu.supabase.co/rest/v1/app_settings?select=key&limit=1',true);
+    xhr.timeout=8000;
+    xhr.onload=()=>resolve({reachable:true,status:xhr.status});
+    xhr.onerror=()=>resolve({reachable:false,kind:'network-error'});
+    xhr.ontimeout=()=>resolve({reachable:false,kind:'timeout'});
+    try{xhr.send();}catch(error){resolve({reachable:false,kind:String(error&&error.message||error)});}
+   });
+  }
+  return {
+   mainUiReadyAt:at,activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',
+   online:navigator.onLine,startup,
+   legacyStartupSkipped:window.__ASEEL_55_5_LEGACY_STARTUP_SKIPPED__===true,
+   startupOwner:window.__ASEEL_55_5_NATIVE_STARTUP_OWNER__||'',
+   startupGate:!!window.AseelStartupGate,
+   width:innerWidth,height:innerHeight
+  };
  },null,{timeout:45000});
  report.androidDevice.onlineFreshLaunch.mainUiReadySignal=mainUiReadySignal;
  report.androidDevice.appPid=pid;
@@ -1638,51 +1696,10 @@ try {
     // Reopen from a stopped process while Android Wi-Fi and CDP stay online.
     // This tests the reported 5–7 second freeze on a true fresh connected launch.
     await restartAppForFreshOnlineLaunch();
-    const freshOnlineProbe=await page.evaluate(()=>{
-      // Start the HTTP check without awaiting it. Waiting on Supabase here previously
-      // consumed ~2 seconds of the 5.5-second physical-touch deadline.
-      window.__ASEEL_FRESH_ONLINE_PROBE__=new Promise(resolve=>{
-        const xhr=new XMLHttpRequest();
-        xhr.open('GET','https://cvoicturjwrzqnqufjwu.supabase.co/rest/v1/app_settings?select=key&limit=1',true);
-        xhr.timeout=8000;
-        xhr.onload=()=>resolve({reachable:true,status:xhr.status});
-        xhr.onerror=()=>resolve({reachable:false,kind:'network-error'});
-        xhr.ontimeout=()=>resolve({reachable:false,kind:'timeout'});
-        try{xhr.send();}catch(error){resolve({reachable:false,kind:String(error&&error.message||error)});}
-      });
-      window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__=[];
-      try{
-        const observer=new PerformanceObserver(list=>{
-          for(const entry of list.getEntries()){
-            const attribution=Array.isArray(entry.attribution)?entry.attribution.map(item=>({
-              name:item.name||'',entryType:item.entryType||'',containerType:item.containerType||'',
-              containerName:item.containerName||'',containerId:item.containerId||'',containerSrc:item.containerSrc||''
-            })):[];
-            window.__ASEEL_ONLINE_STARTUP_LONG_TASKS__.push({
-              duration:Math.round(entry.duration),startTime:Math.round(entry.startTime),attribution
-            });
-          }
-        });
-        observer.observe({entryTypes:['longtask']});
-      }catch(_){}
-      const hitPoint=selector=>{
-        const el=document.querySelector(selector),r=el?.getBoundingClientRect();
-        if(!el||!r)return {exists:false};
-        const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y),cs=getComputedStyle(el);
-        return {exists:true,x,y,width:r.width,height:r.height,
-          visible:r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'&&cs.pointerEvents!=='none',
-          receivesTouch:!!(hit&&(hit===el||el.contains(hit))),
-          hit:hit?.id||hit?.getAttribute('aria-label')||hit?.tagName||'none',
-          scrollTop:Math.max(document.scrollingElement?.scrollTop||0,document.body?.scrollTop||0,document.documentElement?.scrollTop||0)};
-      };
-      const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__?.getDiagnostics?.()||null;
-      return {online:navigator.onLine,startup,
-        legacyStartupSkipped:window.__ASEEL_55_5_LEGACY_STARTUP_SKIPPED__===true,
-        startupOwner:window.__ASEEL_55_5_NATIVE_STARTUP_OWNER__||'',
-        startupGate:!!window.AseelStartupGate,
-        activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',
-        width:innerWidth,height:innerHeight,menu:hitPoint('#bnav-menu'),home:hitPoint('#bnav-home')};
-    });
+    const freshOnlineProbe={
+      ...mainUiReadySignal,
+      menu:preflight.viewport.menu,home:preflight.viewport.home
+    };
     const mainUiReadyAt=Number(freshOnlineProbe.startup?.mainUiReadyAt||0);
     if(!freshOnlineProbe.online||!mainUiReadyAt||
        freshOnlineProbe.legacyStartupSkipped!==true||
@@ -1694,14 +1711,14 @@ try {
       startupAtFirstRead:freshOnlineProbe.startup
     };
     const onlineTouchViewport={
-      width:freshOnlineProbe.width,height:freshOnlineProbe.height,
-      menu:freshOnlineProbe.menu,home:freshOnlineProbe.home
+      width:preflight?.viewport?.width,height:preflight?.viewport?.height,
+      menu:preflight?.viewport?.menu,home:preflight?.viewport?.home
     };
     const preflight=report.androidDevice.onlineFreshLaunch.preflightCalibration;
     const browserNodeClockOffsetMs=Number(preflight?.browserNodeClockOffsetMs);
     if(!webViewBounds||!Number.isFinite(browserNodeClockOffsetMs)||
-       Math.abs(onlineTouchViewport.width-Number(preflight?.viewport?.width||0))>2||
-       Math.abs(onlineTouchViewport.height-Number(preflight?.viewport?.height||0))>2||
+       Math.abs(Number(freshOnlineProbe.width)-Number(onlineTouchViewport.width))>2||
+       Math.abs(Number(freshOnlineProbe.height)-Number(onlineTouchViewport.height))>2||
        !onlineTouchViewport.menu.visible||!onlineTouchViewport.menu.receivesTouch||
        !onlineTouchViewport.home.visible||!onlineTouchViewport.home.receivesTouch||
        onlineTouchViewport.menu.scrollTop>8||onlineTouchViewport.home.scrollTop>8){
@@ -1990,7 +2007,14 @@ try {
         observerError:w.observerError||'',
         online:navigator.onLine,visibility:document.visibilityState,
         activeTab:document.querySelector('.tab-section.active[id^="tab-"]')?.id||'',
-        startup
+        startup,
+        cloud:window.AseelSharedCloudSyncV57?.getState?.()||null,
+        renderGuard:window.__ASEEL_NATIVE_RENDER_GUARD__?{
+          blocked:{...window.__ASEEL_NATIVE_RENDER_GUARD__.blocked}
+        }:null,
+        homeCards:document.querySelectorAll('#home-items-grid .product-card').length,
+        homeImages:document.querySelectorAll('#home-items-grid img').length,
+        deferredHomeRender:window.__ASEEL_NATIVE_HOME_RENDER_DEFERRED__||null
       };
     });
     idleAtTenSeconds.nativeFrameReset=nativeFrameReset;
@@ -2016,7 +2040,11 @@ try {
        idleAtTenSeconds.maxTimerGapMs>1500||idleAtTenSeconds.longTasks.length||
        idleAtTenSeconds.nativeFrameStats.nativeFreezeDetected||
        idleAtTenSeconds.online!==true||idleAtTenSeconds.visibility!=='visible'||
-       idleAtTenSeconds.activeTab!=='tab-home'||!idleAtTenSeconds.sameProcess||!probe.reachable){
+       idleAtTenSeconds.activeTab!=='tab-home'||!idleAtTenSeconds.sameProcess||!probe.reachable||
+       !idleAtTenSeconds.startup?.refreshStarted||!idleAtTenSeconds.cloud?.refreshAttempts||
+       idleAtTenSeconds.cloud?.refreshInProgress!==false||
+       !Number(idleAtTenSeconds.renderGuard?.blocked?.renderHomeItems||0)||
+       !idleAtTenSeconds.deferredHomeRender){
       throw new Error('Connected app froze or stopped painting during the 10-second zero-input window: '+JSON.stringify(idleAtTenSeconds));
     }
 

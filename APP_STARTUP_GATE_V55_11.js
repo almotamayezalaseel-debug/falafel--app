@@ -86,9 +86,11 @@
       if(typeof original!=='function'||original.__aseelNativeConsentGuard)return;
       const guarded=function(){
         const active=document.querySelector('.tab-section.active[id^="tab-"]')?.id||'';
-        if(!hasConsent()||active!=='tab-'+tab){
+        const cloudRefreshPause=name==='renderHomeItems'&&window.__ASEEL_NATIVE_CLOUD_REFRESH_ACTIVE__===true;
+        if(!hasConsent()||active!=='tab-'+tab||cloudRefreshPause){
           state.blocked[name]=(state.blocked[name]||0)+1;
-          state.lastBlock[name]={activeTab:active,consent:hasConsent(),at:Date.now()};
+          state.lastBlock[name]={activeTab:active,consent:hasConsent(),cloudRefreshPause,at:Date.now()};
+          if(cloudRefreshPause)window.__ASEEL_NATIVE_HOME_RENDER_DEFERRED__={reason:'cloud-refresh',at:Date.now()};
           return false;
         }
         return original.apply(this,arguments);
