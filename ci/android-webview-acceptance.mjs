@@ -1695,11 +1695,9 @@ try {
     if (!onlineNetwork.reachable) throw new Error('Emulator internet probe did not reach Supabase REST after CDP/Wi-Fi reconnect: ' + JSON.stringify(onlineNetwork));
     // Reopen from a stopped process while Android Wi-Fi and CDP stay online.
     // This tests the reported 5–7 second freeze on a true fresh connected launch.
-    await restartAppForFreshOnlineLaunch();
-    const freshOnlineProbe={
-      ...mainUiReadySignal,
-      menu:preflight.viewport.menu,home:preflight.viewport.home
-    };
+    const mainUiReadySignal=await restartAppForFreshOnlineLaunch();
+    const preflight=report.androidDevice.onlineFreshLaunch.preflightCalibration;
+    const freshOnlineProbe={...mainUiReadySignal};
     const mainUiReadyAt=Number(freshOnlineProbe.startup?.mainUiReadyAt||0);
     if(!freshOnlineProbe.online||!mainUiReadyAt||
        freshOnlineProbe.legacyStartupSkipped!==true||
@@ -1714,7 +1712,6 @@ try {
       width:preflight?.viewport?.width,height:preflight?.viewport?.height,
       menu:preflight?.viewport?.menu,home:preflight?.viewport?.home
     };
-    const preflight=report.androidDevice.onlineFreshLaunch.preflightCalibration;
     const browserNodeClockOffsetMs=Number(preflight?.browserNodeClockOffsetMs);
     if(!webViewBounds||!Number.isFinite(browserNodeClockOffsetMs)||
        Math.abs(Number(freshOnlineProbe.width)-Number(onlineTouchViewport.width))>2||
