@@ -121,14 +121,35 @@
       window.dispatchEvent(new CustomEvent('aseel:policy-accepted'));
       window.dispatchEvent(new CustomEvent('aseel:main-ui-ready'));
     }
-    setTimeout(()=>{
+    const renderHomeWhenCloudSettles=(startedAt)=>{
+      const native=nativeAndroid();
+      const cloud=window.AseelSharedCloudSyncV57;
+      const state=cloud?.getState?.()||null;
+      const online=native&&window.navigator?.onLine!==false;
+      const refreshStarted=Number(state?.refreshAttempts||0)>0;
+      const refreshBusy=state?.refreshInProgress===true||window.__ASEEL_NATIVE_CLOUD_REFRESH_ACTIVE__===true;
+      // On a connected native launch, do not decode/rebuild the home catalogue
+      // alongside the first cloud refresh. Keep the existing local shell visible.
+      if(online&&(!refreshStarted||refreshBusy)&&Date.now()-startedAt<20000){
+        window.__ASEEL_NATIVE_HOME_RENDER_DEFERRED__={
+          reason:refreshBusy?'first-cloud-refresh':'waiting-for-first-cloud-refresh',
+          at:Date.now(),refreshAttempts:Number(state?.refreshAttempts||0)
+        };
+        setTimeout(()=>renderHomeWhenCloudSettles(startedAt),180);
+        return;
+      }
+      if(native&&window.__ASEEL_NATIVE_HOME_RENDER_DEFERRED__){
+        window.__ASEEL_NATIVE_HOME_RENDER_DEFERRED__.releasedAt=Date.now();
+        window.__ASEEL_NATIVE_HOME_RENDER_DEFERRED__.reason='first-cloud-refresh-settled';
+      }
       try { if(typeof window.renderHomeItems==='function')window.renderHomeItems(); }
       catch(error){
         console.error('[55.16] Deferred home render failed:',error);
         const host=$('home-items-grid');
         if(host&&!host.children.length){host.textContent='تعذر تحميل الأصناف الآن. أعد المحاولة من زر تحديث الصفحة.';host.style.cssText='color:#fcd34d;text-align:center;padding:18px;font-size:13px';}
       }
-    },180);
+    };
+    setTimeout(()=>renderHomeWhenCloudSettles(Date.now()),180);
     return true;
   }
   function accept() {
