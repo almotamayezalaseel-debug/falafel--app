@@ -229,6 +229,7 @@ jobs:
           ASEEL_TEST_LABEL: ${{ matrix.label }}
           ASEEL_EXPECT_SAFE_ROUTER: ${{ matrix.expect_safe_router }}
           ASEEL_EXPECT_AUTO_HOURS: ${{ matrix.expect_auto_hours }}
+          ASEEL_ANDROID_RENDER_AB: 'true'
 
       - name: Upload real Android WebView logs and screenshots
         if: always()

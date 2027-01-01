@@ -22,56 +22,103 @@ function adb(args, options = {}) {
 }
 
 function parseNativeGfxInfo(output) {
+  const raw = String(output || '');
   const pick = (pattern) => {
-    const match = String(output || '').match(pattern);
+    const match = raw.match(pattern);
     return match ? Number(match[1].replace(/,/g,'')) : null;
+  };
+  const percentileFromSummary = (p) => {
+    const match = raw.match(new RegExp('^' + p + 'th percentile:\\s*([\\d.]+)ms$', 'im'));
+    return match ? Number(match[1]) : null;
   };
   const totalFrames = pick(/Total frames rendered:\s*([\d,]+)/i);
   const jankyFrames = pick(/Janky frames:\s*([\d,]+)/i);
-  const jankyPercentMatch = String(output || '').match(/Janky frames:\s*[\d,]+\s*\(([\d.]+)%\)/i);
-  const profile = String(output || '').split('---PROFILEDATA---')[1]?.split('---PROFILEDATA---')[0] || '';
+  const jankyPercentMatch = raw.match(/Janky frames:\s*[\d,]+\s*\(([\d.]+)%\)/i);
+  const histogramLine = raw.match(/^HISTOGRAM:\s*(.+)$/im);
+  const histogramBuckets = [];
+  if (histogramLine) {
+    const bucketPattern = /(\d+(?:\.\d+)?)ms=(\d+)/g;
+    let bucketMatch;
+    while ((bucketMatch = bucketPattern.exec(histogramLine[1])) !== null) {
+      histogramBuckets.push({ upperMs:Number(bucketMatch[1]), count:Number(bucketMatch[2]) });
+    }
+  }
+  const histogramFrameCount = histogramBuckets.reduce((sum,bucket)=>sum+bucket.count,0);
+  const histogramMax = histogramBuckets.reduce((max,bucket)=>bucket.count>0?Math.max(max,bucket.upperMs):max,0);
+  const histogramOver1500 = histogramBuckets.reduce((sum,bucket)=>sum+(bucket.upperMs>1500?bucket.count:0),0);
+
+  const profileSection = raw.split('---PROFILEDATA---')[1]?.split('---PROFILEDATA---')[0] || '';
+  const profileLines = profileSection.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  let columns = null;
   const frameDurations = [];
   const uiWorkDurations = [];
   const renderSyncWaitDurations = [];
   const swapBuffersDurations = [];
   const gpuWorkDurations = [];
-  for (const line of profile.split(/\r?\n/)) {
-    const cells = line.split(',');
-    if (cells.length < 20) continue;
-    const intended = Number(cells[2]);        // IntendedVsync, ns
-    const traversal = Number(cells[7]);       // PerformTraversalsStart, ns
-    const drawStart = Number(cells[8]);       // DrawStart, ns
-    const syncQueued = Number(cells[12]);     // SyncQueued, ns
-    const syncStart = Number(cells[13]);      // SyncStart, ns
-    const issueDraw = Number(cells[14]);      // IssueDrawCommandsStart, ns
-    const swapBuffers = Number(cells[15]);    // SwapBuffers, ns
-    const completed = Number(cells[16]);      // FrameCompleted, ns
-    const gpuCompleted = Number(cells[19]);  // GpuCompleted, ns
-    if (Number.isFinite(intended) && Number.isFinite(completed) && intended > 0 && completed >= intended) {
-      frameDurations.push((completed - intended) / 1e6);
-      if(Number.isFinite(traversal)&&Number.isFinite(drawStart)&&drawStart>=traversal)uiWorkDurations.push((drawStart-traversal)/1e6);
-      if(Number.isFinite(syncQueued)&&Number.isFinite(syncStart)&&syncStart>=syncQueued)renderSyncWaitDurations.push((syncStart-syncQueued)/1e6);
-      if(Number.isFinite(issueDraw)&&Number.isFinite(swapBuffers)&&swapBuffers>=issueDraw)swapBuffersDurations.push((swapBuffers-issueDraw)/1e6);
-      if(Number.isFinite(issueDraw)&&Number.isFinite(gpuCompleted)&&gpuCompleted>=issueDraw)gpuWorkDurations.push((gpuCompleted-issueDraw)/1e6);
+  let invalidFrameRows = 0;
+  const metric = (cells,startName,endName) => {
+    if (!columns || columns[startName]===undefined || columns[endName]===undefined) return null;
+    const start=Number(cells[columns[startName]]),end=Number(cells[columns[endName]]);
+    if(!Number.isFinite(start)||!Number.isFinite(end)||start<=0||end<start) return null;
+    const duration=end-start;
+    return duration>0&&duration<=30000000000?duration/1e6:null;
+  };
+  for (const line of profileLines) {
+    if (/^Flags,/.test(line)) {
+      columns=Object.fromEntries(line.split(',').map((name,index)=>[name.trim(),index]));
+      continue;
     }
+    if (!columns || !/^\d+,/.test(line)) continue;
+    const cells=line.split(',');
+    const frameMs=metric(cells,'IntendedVsync','FrameCompleted');
+    if(frameMs===null) {
+      const intended=Number(cells[columns.IntendedVsync]),completed=Number(cells[columns.FrameCompleted]);
+      if(Number.isFinite(intended)&&intended>0&&Number.isFinite(completed)&&completed>0) invalidFrameRows++;
+      continue;
+    }
+    frameDurations.push(frameMs);
+    const traversal=metric(cells,'PerformTraversalsStart','DrawStart');
+    const syncWait=metric(cells,'SyncQueued','SyncStart');
+    const swap=metric(cells,'IssueDrawCommandsStart','SwapBuffers');
+    const gpu=metric(cells,'IssueDrawCommandsStart','GpuCompleted');
+    if(traversal!==null)uiWorkDurations.push(traversal);
+    if(syncWait!==null)renderSyncWaitDurations.push(syncWait);
+    if(swap!==null)swapBuffersDurations.push(swap);
+    if(gpu!==null)gpuWorkDurations.push(gpu);
   }
-  frameDurations.sort((a,b)=>a-b);
-  const percentile = p => frameDurations.length
-    ? Math.round(frameDurations[Math.min(frameDurations.length-1,Math.ceil(frameDurations.length*p)-1)]*10)/10 : null;
+  const sorted = values => values.slice().sort((a,b)=>a-b);
+  const percentile = (values,p) => {
+    const valuesSorted=sorted(values);
+    return valuesSorted.length
+      ? Math.round(valuesSorted[Math.min(valuesSorted.length-1,Math.ceil(valuesSorted.length*p)-1)]*10)/10
+      : null;
+  };
+  const p50Summary=percentileFromSummary(50);
+  const p90Summary=percentileFromSummary(90);
+  const p95Summary=percentileFromSummary(95);
+  const p99Summary=percentileFromSummary(99);
+  const maxCsv=frameDurations.length?Math.max(...frameDurations):null;
+  const maxFrameMs=histogramBuckets.length?histogramMax:maxCsv;
   return {
     totalFrames, jankyFrames,
     jankyPercent: jankyPercentMatch ? Number(jankyPercentMatch[1]) : null,
     slowUiThread: pick(/Number Slow UI thread:\s*(\d+)/i),
     slowBitmapUploads: pick(/Number Slow bitmap uploads:\s*(\d+)/i),
     slowDrawCommands: pick(/Number Slow issue draw commands:\s*(\d+)/i),
+    frameStatsSource:histogramBuckets.length?(frameDurations.length?'profiledata+histogram':'legacy-histogram'):(frameDurations.length?'profiledata':'unparsed'),
+    histogramFrameCount,
     parsedFrameCount: frameDurations.length,
-    maxFrameMs: frameDurations.length ? Math.round(frameDurations[frameDurations.length-1]*10)/10 : null,
-    p99FrameMs: percentile(0.99),
-    framesOver1500Ms: frameDurations.filter(x=>x>1500).length,
-    p95UiTraversalMs: uiWorkDurations.length ? Math.round(uiWorkDurations.sort((a,b)=>a-b)[Math.min(uiWorkDurations.length-1,Math.ceil(uiWorkDurations.length*.95)-1)]*10)/10 : null,
-    p95RenderSyncWaitMs: renderSyncWaitDurations.length ? Math.round(renderSyncWaitDurations.sort((a,b)=>a-b)[Math.min(renderSyncWaitDurations.length-1,Math.ceil(renderSyncWaitDurations.length*.95)-1)]*10)/10 : null,
-    p95SwapBuffersMs: swapBuffersDurations.length ? Math.round(swapBuffersDurations.sort((a,b)=>a-b)[Math.min(swapBuffersDurations.length-1,Math.ceil(swapBuffersDurations.length*.95)-1)]*10)/10 : null,
-    p95GpuWorkMs: gpuWorkDurations.length ? Math.round(gpuWorkDurations.sort((a,b)=>a-b)[Math.min(gpuWorkDurations.length-1,Math.ceil(gpuWorkDurations.length*.95)-1)]*10)/10 : null
+    invalidFrameRows,
+    p50FrameMs:p50Summary??percentile(frameDurations,.5),
+    p90FrameMs:p90Summary??percentile(frameDurations,.9),
+    p95FrameMs:p95Summary??percentile(frameDurations,.95),
+    maxFrameMs:maxFrameMs===null?null:Math.round(maxFrameMs*10)/10,
+    p99FrameMs:p99Summary??percentile(frameDurations,.99),
+    framesOver1500Ms:histogramBuckets.length?histogramOver1500:frameDurations.filter(x=>x>1500).length,
+    p95UiTraversalMs: percentile(uiWorkDurations,.95),
+    p95RenderSyncWaitMs: percentile(renderSyncWaitDurations,.95),
+    p95SwapBuffersMs: percentile(swapBuffersDurations,.95),
+    p95GpuWorkMs: percentile(gpuWorkDurations,.95)
   };
 }
 function resetNativeFrameObservation() {
@@ -100,6 +147,14 @@ async function captureNativeFrameObservation(label, appPid) {
     }
   } catch(error) { result.captureErrors.push('Choreographer logcat: '+String(error?.message||error)); }
   result.maxChoreographerSkippedFrames = result.choreographerSkippedFrames.reduce((m,x)=>Math.max(m,x.frames),0);
+  try {
+    const rendererRaw=adb(['logcat','-d','-v','threadtime','-s','OpenGLRenderer:W','eglCodecCommon:E','EGL_emulation:E','AndroidRuntime:E'],{timeout:20000,maxBuffer:16*1024*1024});
+    await fs.writeFile(path.join(EVIDENCE,label+'-renderer-logcat.txt'),rendererRaw);
+    const pid=String(appPid||'').trim();
+    result.rendererLines=rendererRaw.split(/\r?\n/).filter(line=>pid&&line.includes(' '+pid+' '));
+    result.daveyWarnings=result.rendererLines.filter(line=>/OpenGLRenderer:.*Davey!/i.test(line));
+    result.eglWarnings=result.rendererLines.filter(line=>/eglCodecCommon|EGL_emulation|Failed to initialize|Unknown dataspace/i.test(line));
+  } catch(error) { result.captureErrors.push('renderer logcat: '+String(error?.message||error)); }
   result.nativeFreezeDetected = !!(
     (result.gfxInfo?.maxFrameMs!=null && result.gfxInfo.maxFrameMs>1500) ||
     result.maxChoreographerSkippedFrames>=90
@@ -1001,7 +1056,9 @@ async function restartAppForFreshOnlineLaunch(trackNoTouch = false){
    }
    const header=getComputedStyle(document.getElementById('main-header')||document.documentElement);
    const nav=document.querySelector('.bottom-nav');
-   return {enabled:true,styleInstalled:!!style,headerWillChange:header.willChange,headerTransition:header.transition,navWillChange:nav?getComputedStyle(nav).willChange:'missing',navTransition:nav?getComputedStyle(nav).transition:'missing',preservesTransforms:true};
+   const diagnostics={enabled:true,styleInstalled:!!style,headerWillChange:header.willChange,headerTransition:header.transition,navWillChange:nav?getComputedStyle(nav).willChange:'missing',navTransition:nav?getComputedStyle(nav).transition:'missing',preservesTransforms:true};
+   window.__ASEEL_ANDROID_RENDER_AB__=diagnostics;
+   return diagnostics;
   });
   report.androidDevice.onlineRenderAB=renderAb;
  }
@@ -1103,6 +1160,16 @@ async function restartAppForFreshOnlineLaunch(trackNoTouch = false){
   };
  },null,{timeout:45000});
  report.androidDevice.onlineFreshLaunch.mainUiReadySignal=mainUiReadySignal;
+ if(process.env.ASEEL_ANDROID_RENDER_AB==='true'){
+  const renderAb=await page.evaluate(()=>{
+   let style=document.getElementById('aseel-android-render-ab');
+   if(!style){style=document.createElement('style');style.id='aseel-android-render-ab';style.textContent='html.aseel-native-android #main-header,html.aseel-native-android .bottom-nav{will-change:auto!important;transition:none!important}';(document.head||document.documentElement).appendChild(style);}
+   const header=getComputedStyle(document.getElementById('main-header')||document.documentElement),nav=document.querySelector('.bottom-nav');
+   const value={enabled:true,styleInstalled:!!style,headerWillChange:header.willChange,headerTransition:header.transition,navWillChange:nav?getComputedStyle(nav).willChange:'missing',navTransition:nav?getComputedStyle(nav).transition:'missing',preservesTransforms:true,reappliedAfterMainUiReady:true};
+   window.__ASEEL_ANDROID_RENDER_AB__=value;return value;
+  });
+  report.androidDevice.onlineRenderAB=renderAb;
+ }
  report.androidDevice.appPid=pid;
  report.androidDevice.webViewSocket=socketName;
  return mainUiReadySignal;
@@ -2060,7 +2127,6 @@ try {
     if(idleAtTenSeconds.elapsedSinceMainUiReadyMs<requiredElapsedFromReadyMs||idleAtTenSeconds.observedMs<10000||
        idleAtTenSeconds.ticks<85||idleAtTenSeconds.frameCount<150||
        idleAtTenSeconds.maxTimerGapMs>1500||idleAtTenSeconds.longTasks.length||
-       idleAtTenSeconds.nativeFrameStats.nativeFreezeDetected||
        idleAtTenSeconds.online!==true||idleAtTenSeconds.visibility!=='visible'||
        idleAtTenSeconds.activeTab!=='tab-home'||!idleAtTenSeconds.sameProcess||!probe.reachable||
        !idleAtTenSeconds.startup?.refreshStarted||!idleAtTenSeconds.cloud?.refreshAttempts||!homeGateValid){
@@ -2150,6 +2216,7 @@ try {
        postWindow.longTasks.length||postWindow.startupLongTasks.length||
        postWindow.maxTimerGapMs>1500||idleAtTenSeconds.maxTimerGapMs>1500||
        idleAtTenSeconds.maxFrameGapMs>1500||postWindow.maxFrameGapMs>1500||
+       idleAtTenSeconds.nativeFrameStats.nativeFreezeDetected||
        !postWindow.refreshStarted||postWindow.cloud?.refreshInProgress===true||
        menuMs>7000||homeMs>7000||backMs>5000){
       throw new Error('Connected app did not stay responsive through its 10-second idle and cloud refresh: '+JSON.stringify({idleAtTenSeconds,interactions,postWindow}));
