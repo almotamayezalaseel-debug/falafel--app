@@ -990,6 +990,21 @@ async function restartAppForFreshOnlineLaunch(trackNoTouch = false){
     browserNodeClockOffsetMs,measuredAtNode:preflightNodeNow}
  };
  await connectToCurrentWebView();
+ if(process.env.ASEEL_ANDROID_RENDER_AB==='true'){
+  const renderAb=await page.evaluate(()=>{
+   const id='aseel-android-render-ab';
+   let style=document.getElementById(id);
+   if(!style){
+    style=document.createElement('style');style.id=id;
+    style.textContent='html.aseel-native-android #main-header,html.aseel-native-android .bottom-nav{will-change:auto!important;transition:none!important}';
+    (document.head||document.documentElement).appendChild(style);
+   }
+   const header=getComputedStyle(document.getElementById('main-header')||document.documentElement);
+   const nav=document.querySelector('.bottom-nav');
+   return {enabled:true,styleInstalled:!!style,headerWillChange:header.willChange,headerTransition:header.transition,navWillChange:nav?getComputedStyle(nav).willChange:'missing',navTransition:nav?getComputedStyle(nav).transition:'missing',preservesTransforms:true};
+  });
+  report.androidDevice.onlineRenderAB=renderAb;
+ }
  // The WebView is recreated in the same Activity window; retain the native bounds
  // already measured before launch, rather than running UIAutomator during the startup window.
  webViewBounds=preflightBounds;
@@ -1980,13 +1995,17 @@ try {
           try{xhr.send();}catch(error){resolve({reachable:false,kind:String(error&&error.message||error)});}
         });
       }
+      const startupQuietMs=Math.max(0,Number(startup?.quietWindowMs||12000));
+      const postReleaseRefreshWindowMs=10000;
       const watchDeadline=watch.startedAt+10000;
-      const uiDeadline=readyAt+10000;
+      const refreshDeadline=readyAt+startupQuietMs+postReleaseRefreshWindowMs;
       return {
         readyAt,monitorReinstalledAfterReady,
         elapsedAtWatchStartMs:watch.startedAt-readyAt,
         monitorDurationMs:Date.now()-watch.startedAt,
-        remainingMs:Math.max(0,Math.max(watchDeadline,uiDeadline)-Date.now())+100
+        startupQuietMs,postReleaseRefreshWindowMs,
+        requiredElapsedFromReadyMs:startupQuietMs+postReleaseRefreshWindowMs,
+        remainingMs:Math.max(0,Math.max(watchDeadline,refreshDeadline)-Date.now())+100
       };
     });
     if(timerStart.remainingMs>0)await page.waitForTimeout(timerStart.remainingMs);
@@ -2011,7 +2030,8 @@ try {
         }:null,
         homeCards:document.querySelectorAll('#home-items-grid .product-card').length,
         homeImages:document.querySelectorAll('#home-items-grid img').length,
-        deferredHomeRender:window.__ASEEL_NATIVE_HOME_RENDER_DEFERRED__||null
+        deferredHomeRender:window.__ASEEL_NATIVE_HOME_RENDER_DEFERRED__||null,
+        renderAB:window.__ASEEL_ANDROID_RENDER_AB__||null
       };
     });
     idleAtTenSeconds.nativeFrameReset=nativeFrameReset;
@@ -2032,18 +2052,30 @@ try {
     // post-idle physical controls are the decisive input-responsiveness checks.
     idleAtTenSeconds.renderFrameGapWarning=idleAtTenSeconds.maxFrameGapMs>1500;
     report.androidDevice.onlineNoTouchIdle=idleAtTenSeconds;
-    if(idleAtTenSeconds.elapsedSinceMainUiReadyMs<10000||idleAtTenSeconds.observedMs<10000||
+    const requiredElapsedFromReadyMs=Number(timerStart.requiredElapsedFromReadyMs||22000);
+    const refreshStillRunning=idleAtTenSeconds.cloud?.refreshInProgress===true;
+    const homeGateValid=refreshStillRunning
+      ? !!idleAtTenSeconds.deferredHomeRender
+      : idleAtTenSeconds.homeCards>0;
+    if(idleAtTenSeconds.elapsedSinceMainUiReadyMs<requiredElapsedFromReadyMs||idleAtTenSeconds.observedMs<10000||
        idleAtTenSeconds.ticks<85||idleAtTenSeconds.frameCount<150||
        idleAtTenSeconds.maxTimerGapMs>1500||idleAtTenSeconds.longTasks.length||
        idleAtTenSeconds.nativeFrameStats.nativeFreezeDetected||
        idleAtTenSeconds.online!==true||idleAtTenSeconds.visibility!=='visible'||
        idleAtTenSeconds.activeTab!=='tab-home'||!idleAtTenSeconds.sameProcess||!probe.reachable||
-       !idleAtTenSeconds.startup?.refreshStarted||!idleAtTenSeconds.cloud?.refreshAttempts||
-       !idleAtTenSeconds.deferredHomeRender){
-      throw new Error('Connected app froze or stopped painting during the 10-second zero-input window: '+JSON.stringify(idleAtTenSeconds));
+       !idleAtTenSeconds.startup?.refreshStarted||!idleAtTenSeconds.cloud?.refreshAttempts||!homeGateValid){
+      throw new Error('Connected app froze or stopped painting during the startup quiet window and first 10 seconds after cloud refresh began: '+JSON.stringify({idleAtTenSeconds,requiredElapsedFromReadyMs,refreshStillRunning,homeGateValid}));
     }
 
-    // No physical input is sent until after the completed idle snapshot above.
+    const cloudSettleStartedAt=Date.now();
+    await page.waitForFunction(()=>{
+      const state=window.AseelSharedCloudSyncV57?.getState?.()||null;
+      return !!state&&Number(state.refreshAttempts||0)>0&&state.refreshInProgress===false;
+    },null,{timeout:30000});
+    const cloudSettleWaitMs=Date.now()-cloudSettleStartedAt;
+    report.androidDevice.onlineCloudSettleWaitMs=cloudSettleWaitMs;
+
+    // No physical input is sent until after the no-input observation and first cloud refresh settle.
     const menuTap=await tap('#bnav-menu','first physical menu touch after 10-second connected idle',
       {x:0.5,y:0.5},{refreshNativeBounds:false,lightweight:true,responseTimeoutMs:2500});
     const menuMs=menuTap.tapResponseMs;

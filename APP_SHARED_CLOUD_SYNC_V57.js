@@ -17,7 +17,7 @@
   'alaseel_v47_hours_config','alaseel_v47_hours_mode','alaseel_restaurant_open_status_v40'
  ]);
  let ownerTimer=null,ownerFlight=null,refreshFlight=null,refreshInProgress=false;
- let lastRefreshAt=0,lastOwnerSyncAt=0,lastOwnerResult=null,ownerAttempts=0,refreshAttempts=0;
+ let lastRefreshAt=0,lastOwnerSyncAt=0,lastOwnerResult=null,ownerAttempts=0,refreshAttempts=0,lastRefreshDiagnostics=null;
  function read(key,fallback=null){
   try{const raw=root.localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}
   catch(_){return fallback;}
@@ -162,11 +162,23 @@
    jobs.push({name:'service-hours-and-status',run:()=>root.v47RefreshCloudSettings()});
   }
   if(!jobs.length){refreshInProgress=false;return false;}
+  lastRefreshDiagnostics={reason:String(reason||'refresh'),startedAt:Date.now(),finishedAt:0,status:'running',jobs:[]};
+  if(nativeAndroid)root.__ASEEL_NATIVE_CLOUD_REFRESH_DIAGNOSTICS__=lastRefreshDiagnostics;
   refreshFlight=(async()=>{
    const results=[];
    for(const job of jobs){
-    try{results.push({status:'fulfilled',value:await job.run()});}
-    catch(error){results.push({status:'rejected',reason:error});}
+    const phase={name:job.name,startedAt:Date.now(),finishedAt:0,durationMs:0,status:'running'};
+    lastRefreshDiagnostics.jobs.push(phase);
+    try{
+     const value=await job.run();
+     phase.finishedAt=Date.now();phase.durationMs=phase.finishedAt-phase.startedAt;
+     phase.status=value===false?'returned-false':'fulfilled';
+     results.push({status:'fulfilled',value});
+    }catch(error){
+     phase.finishedAt=Date.now();phase.durationMs=phase.finishedAt-phase.startedAt;
+     phase.status='rejected';phase.error=String(error?.message||error||'refresh-error').slice(0,180);
+     results.push({status:'rejected',reason:error});
+    }
    }
    lastRefreshAt=Date.now();
    const failed=results.map((value,index)=>({name:jobs[index].name,...value}))
@@ -175,8 +187,14 @@
     if(!saveMenuBaseline())console.warn('[V57] Could not refresh owner menu baseline after verified remote refresh.');
    }
    if(failed.length)console.warn('[V57] Shared cloud refresh partially postponed:',failed.map(x=>x.name+': '+String(x.reason||'not_confirmed')).join(' | '),reason);
+   lastRefreshDiagnostics.finishedAt=Date.now();
+   lastRefreshDiagnostics.status=failed.length?'partial':'complete';
+   lastRefreshDiagnostics.durationMs=lastRefreshDiagnostics.finishedAt-lastRefreshDiagnostics.startedAt;
    return failed.length===0;
-  })().finally(()=>{
+  })().catch(error=>{
+   if(lastRefreshDiagnostics){lastRefreshDiagnostics.finishedAt=Date.now();lastRefreshDiagnostics.durationMs=lastRefreshDiagnostics.finishedAt-lastRefreshDiagnostics.startedAt;lastRefreshDiagnostics.status='failed';lastRefreshDiagnostics.error=String(error?.message||error||'refresh-error').slice(0,180);}
+   throw error;
+  }).finally(()=>{
    refreshInProgress=false;
    refreshFlight=null;
    if(nativeAndroid){
@@ -209,6 +227,7 @@
     pendingCount:pendingCount(),ownerAttempts,refreshAttempts,lastOwnerSyncAt,lastRefreshAt,lastOwnerResult,
     ownerBusy:!!ownerFlight,refreshBusy:!!refreshFlight,refreshInProgress,
     nativeCloudRefreshActive:root.__ASEEL_NATIVE_CLOUD_REFRESH_ACTIVE__===true,
+    refreshDiagnostics:lastRefreshDiagnostics?{...lastRefreshDiagnostics,jobs:lastRefreshDiagnostics.jobs.map(job=>({...job}))}:null,
     nativeHomeRenderDeferred:root.__ASEEL_NATIVE_HOME_RENDER_DEFERRED__||null};
   }
  });
