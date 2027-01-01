@@ -66,8 +66,24 @@
         try{const saved=JSON.parse(localStorage.getItem('almutamayiz_policy_consent_v21')||'null');consent=!!(saved&&saved.version==='44.0'&&saved.acceptedAt);}catch(_){}
       }
       const activeTab=document.querySelector('.tab-section.active[id^="tab-"]')?.id||'';
-      if(!consent||activeTab!=='tab-home'){
-        window.__ASEEL_HOME_ASSORTMENT_DEFERRED__={consent,activeTab,at:Date.now()};
+      const startup=window.__ASEEL_NATIVE_STARTUP_STABILITY__||null;
+      const cloudRefreshActive=window.__ASEEL_NATIVE_CLOUD_REFRESH_ACTIVE__===true;
+      const homeGate=window.__ASEEL_NATIVE_HOME_RENDER_DEFERRED__||null;
+      // Phase 1 replaces the global home renderer after the native gate is installed.
+      // Enforce the same first-online-refresh barrier here so the replacement cannot
+      // decode all representative product photos during the protected launch window.
+      // Offline customers still render the cached assortment immediately.
+      const waitForOnlineRefresh=navigator.onLine!==false&&(
+        startup?.quiet===true||
+        cloudRefreshActive||
+        homeGate?.reason!=='first-cloud-refresh-settled'
+      );
+      if(!consent||activeTab!=='tab-home'||waitForOnlineRefresh){
+        window.__ASEEL_HOME_ASSORTMENT_DEFERRED__={
+          consent,activeTab,at:Date.now(),
+          reason:!consent?'consent-required':activeTab!=='tab-home'?'inactive-tab':
+            cloudRefreshActive?'cloud-refresh-active':startup?.quiet?'startup-quiet-window':'waiting-for-first-cloud-refresh'
+        };
         return false;
       }
     }
